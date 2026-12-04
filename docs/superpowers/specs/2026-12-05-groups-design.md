@@ -1,6 +1,6 @@
 # Groups and overall rankings — design
 
-**Date:** 2026-12-05 · **Status:** draft — sign-in decided (C); waiting for Kean's approval
+**Date:** 2026-12-05 · **Status:** approved 2026-12-05; implemented (plan `docs/superpowers/plans/2026-12-05-groups.md`) — deploy pending Kean's `PIN_PEPPER` secret
 **Replaces:** the single hidden group (`JOIN_CODE` secret, `players.joined_at`) and the master prompt's "one shared group join code" (§1, §5, §15).
 
 ## Why
