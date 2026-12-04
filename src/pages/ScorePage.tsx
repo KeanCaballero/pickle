@@ -247,7 +247,7 @@ function CorrectSheet({
     setTeam(state.servingTeam)
     setNum(state.serverNumber)
     setServer(state.serverId)
-  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open]) // only re-seed the form when the sheet opens
 
   const roster = state.teams[team]
   const doubles = state.format === 'doubles'
