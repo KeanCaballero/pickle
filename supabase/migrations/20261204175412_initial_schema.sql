@@ -5,7 +5,7 @@
 --
 -- ROLLBACK (only safe before real data exists — this drops everything):
 --   drop function if exists public.take_over_scoring(uuid);
---   drop function if exists public.is_admin();
+--   drop function if exists public.is_admin();  -- (moved to private.* by 20261204175458)
 --   drop function if exists public.is_member();
 --   drop table if exists public.match_events, public.match_players,
 --     public.matches, public.app_admins, public.players cascade;
