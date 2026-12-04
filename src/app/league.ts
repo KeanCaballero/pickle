@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type MatchPlayerRow, type MatchRow, type PlayerRow } from '../db/schema'
-import { computeRatings, START_RATING, type RatedMatch } from '../domain/rating'
+import { computeRatings, START_RATING, validRoster, type RatedMatch } from '../domain/rating'
 import { playerRecord, type PlayerRecord } from '../domain/stats'
 import type { TeamId } from '../domain/types'
 
@@ -36,6 +36,7 @@ export function buildLeague(players: PlayerRow[], matches: MatchRow[], roster: M
       match: m,
       rated: { id: m.id, finished_at: m.finished_at!, winner: m.winner!, teams: teamsOf(byMatch.get(m.id) ?? []) },
     }))
+    .filter(({ match, rated }) => validRoster({ format: match.format, teams: rated.teams }))
 
   const { ratings, changes } = computeRatings(completed.map((c) => c.rated))
 

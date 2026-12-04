@@ -28,3 +28,14 @@ describe('buildLeague', () => {
     expect(league.ratingOf('c')).toBe(1000)
   })
 })
+
+describe('buildLeague with a broken roster', () => {
+  it('skips a completed match missing a side (no NaN ratings)', () => {
+    const players = [p('a'), p('b')]
+    const matches = [match('bad', '2026-01-01', 'A'), match('ok', '2026-01-02', 'A')]
+    const roster = [r('bad', 'a', 'A'), r('ok', 'a', 'A'), r('ok', 'b', 'B')]
+    const league = buildLeague(players, matches, roster)
+    expect(league.completed.map((c) => c.match.id)).toEqual(['ok'])
+    expect(league.ratingOf('a')).toBe(1016)
+  })
+})

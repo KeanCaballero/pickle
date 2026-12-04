@@ -42,6 +42,16 @@ export interface RatingResult {
   changes: Record<string, Record<string, number>>
 }
 
+/**
+ * A completed match counts only with a full roster: 1 player per side for
+ * singles, 2 for doubles. (The server can hold a match whose roster upload was
+ * refused; it must never feed a rating.)
+ */
+export const validRoster = (m: { format: 'singles' | 'doubles'; teams: Record<TeamId, string[]> }) => {
+  const n = m.format === 'doubles' ? 2 : 1
+  return m.teams.A.length === n && m.teams.B.length === n
+}
+
 export const expectedScore = (team: number, opponent: number) => 1 / (1 + 10 ** ((opponent - team) / 400))
 
 const roundHalfAway = (x: number) => Math.sign(x) * Math.round(Math.abs(x))
@@ -53,6 +63,7 @@ export function computeRatings(matches: readonly RatedMatch[]): RatingResult {
   const avg = (ps: string[]) => ps.reduce((s, p) => s + get(p), 0) / ps.length
 
   for (const match of [...matches].sort(byFinishOrder)) {
+    if (!match.teams.A.length || !match.teams.B.length) continue // never average an empty team
     const ra = avg(match.teams.A)
     const rb = avg(match.teams.B)
     const delta: Record<TeamId, number> = {
