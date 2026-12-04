@@ -1,47 +1,60 @@
-import { Search } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useLeague } from '../app/league'
-import { FindGroupCard, GroupCodeCard, useMyGroups } from '../app/groups'
-import { Avatar } from '../components/Avatar'
+import { FindGroupCard, GroupChoice, useMyGroups } from '../app/groups'
+import { useSession } from '../app/session'
+import { Sheet } from '../components/Sheet'
+import { db } from '../db/schema'
 
+/** My groups (the "Groups" tab), each → its group page. */
 export function PlayersPage() {
-  const [q, setQ] = useState('')
-  const league = useLeague()
-  const myGroups = useMyGroups()
-  if (!league) return null
-  const shown = [...league.players]
-    .sort((a, b) => a.display_name.localeCompare(b.display_name))
-    .filter((p) => p.display_name.toLowerCase().includes(q.trim().toLowerCase()))
+  const groups = useMyGroups()
+  const { playerId } = useSession()
+  const [open, setOpen] = useState(false)
+  const info = useLiveQuery(async () => {
+    const out = new Map<string, { members: number; host: boolean }>()
+    for (const g of groups ?? []) {
+      const members = await db.group_members.where('group_id').equals(g.id).toArray()
+      out.set(g.id, { members: members.length, host: members.some((m) => m.player_id === playerId && m.role === 'host') })
+    }
+    return out
+  }, [groups, playerId])
 
   return (
     <div>
-      <h1 className="display text-6xl">Players</h1>
-      {myGroups?.[0] && <GroupCodeCard group={myGroups[0]} />}
-      <FindGroupCard reason="Join or start a group to see who plays with you." />
-      <div className="relative mt-5">
-        <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted" aria-hidden />
-        <label htmlFor="q" className="sr-only">Search players</label>
-        <input id="q" className="field pl-12" placeholder="Search players" value={q} onChange={(e) => setQ(e.target.value)} />
-      </div>
-      <ul className="mt-4 flex flex-col gap-2">
-        {shown.map((p) => {
-          const rec = league.recordOf(p.id)
-          return (
-            <li key={p.id}>
-              <Link to={`/players/${p.id}`} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:bg-raised">
-                <Avatar avatar={p.avatar} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-bold uppercase">{p.display_name}</span>
-                  <span className="numeric text-sm text-muted">{rec.games ? `${rec.wins}–${rec.losses}` : 'No games yet'}</span>
-                </span>
-                <span className="display numeric text-3xl">{league.ratingOf(p.id)}</span>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-      {league.players.length > 0 && shown.length === 0 && <p className="mt-6 text-muted">No player matches “{q}”.</p>}
+      <h1 className="display text-6xl">Groups</h1>
+      <FindGroupCard />
+      {groups && groups.length > 0 && (
+        <>
+          <ul className="mt-6 flex flex-col gap-2">
+            {groups.map((g) => {
+              const i = info?.get(g.id)
+              return (
+                <li key={g.id}>
+                  <Link to={`/groups/${g.id}`} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-4 hover:bg-raised">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-lg font-extrabold">{g.name}</span>
+                      {i && (
+                        <span className="text-sm text-muted">
+                          {i.members} {i.members === 1 ? 'member' : 'members'}{i.host && ' · You host'}
+                        </span>
+                      )}
+                    </span>
+                    <ChevronRight className="size-5 text-muted" aria-hidden />
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+          <button className="btn btn-ghost mt-4 w-full" onClick={() => setOpen(true)}>
+            <Plus className="size-5" aria-hidden /> Join or start a group
+          </button>
+          <Sheet open={open} onClose={() => setOpen(false)} title="Join or start a group">
+            {open && <GroupChoice onDone={() => setOpen(false)} />}
+          </Sheet>
+        </>
+      )}
     </div>
   )
 }

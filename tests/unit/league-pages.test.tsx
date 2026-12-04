@@ -128,6 +128,33 @@ describe('Player profile', () => {
   })
 })
 
+describe('Home', () => {
+  it('shows my overall rating, a card per group with my rank, and recent matches tagged by group', async () => {
+    await playDoubles()
+    at('/home')
+    const overall = await screen.findByRole('link', { name: /overall/i })
+    expect(within(overall).getByText('1016')).toBeInTheDocument()
+    const mine = (await screen.findByRole('heading', { name: /your groups/i })).parentElement!
+    const card = await within(mine).findByRole('link', { name: /crew/i })
+    expect(card).toHaveAttribute('href', `/groups/${gid}`)
+    expect(within(card).getByText('#2')).toBeInTheDocument()
+    const recent = (await screen.findByRole('heading', { name: /recent matches/i })).closest('section')!
+    expect(within(recent).getByText(/vs mark \+ jay/i)).toBeInTheDocument()
+    expect(within(recent).getByText('Crew')).toBeInTheDocument()
+  })
+
+  it('keeps my matches from a group I left', async () => {
+    await playDoubles()
+    // what a pull leaves behind after leaving: the matches, but not the group
+    await db.groups.delete(gid)
+    await db.group_members.where('group_id').equals(gid).delete()
+    at('/home')
+    const recent = (await screen.findByRole('heading', { name: /recent matches/i })).closest('section')!
+    expect(within(recent).getByText(/vs mark \+ jay/i)).toBeInTheDocument()
+    expect(within(recent).getByText('Former group')).toBeInTheDocument()
+  })
+})
+
 describe('Group page', () => {
   it('shows host tools to the host only', async () => {
     const user = userEvent.setup()
@@ -183,15 +210,17 @@ describe('Match detail', () => {
   })
 })
 
-describe('Players list', () => {
-  it('shows each player’s rating and record', async () => {
-    await playDoubles()
+describe('Groups list', () => {
+  it('lists my groups with member counts and lets me join or start another', async () => {
+    const user = userEvent.setup()
     at('/players')
-    const zoe = (await screen.findByText('Zoe')).closest('a')!
-    expect(within(zoe).getByText('No games yet')).toBeInTheDocument()
-    expect(within(zoe).getByText('1000')).toBeInTheDocument()
-    const jay = screen.getByText('Jay').closest('a')!
-    expect(within(jay).getByText('0–1')).toBeInTheDocument()
-    expect(within(jay).getByText('984')).toBeInTheDocument()
+    const nav = await screen.findByRole('navigation', { name: 'Primary' })
+    expect(within(nav).getByRole('link', { name: 'Groups' })).toHaveAttribute('href', '/players')
+    const crew = await screen.findByRole('link', { name: /crew/i })
+    expect(crew).toHaveAttribute('href', `/groups/${gid}`)
+    expect(await within(crew).findByText(/5 members · You host/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /join or start a group/i }))
+    const sheet = await screen.findByRole('dialog', { name: /join or start a group/i })
+    expect(within(sheet).getByRole('button', { name: /join with a code/i })).toBeInTheDocument()
   })
 })
