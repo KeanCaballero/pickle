@@ -6,6 +6,7 @@ import { useSession } from '../app/session'
 import { MatchCard } from '../components/MatchCard'
 import { listMatches } from '../db/repo'
 import { db } from '../db/schema'
+import { playerRecord } from '../domain/stats'
 
 function greeting(d = new Date()) {
   const h = d.getHours()
@@ -28,8 +29,13 @@ export function HomePage() {
     }
   }, [playerId])
 
-  const games = data?.mine.length ?? 0
-  const wins = data?.mine.filter((m) => m.winner === data.myTeams.get(m.id)).length ?? 0
+  const record = playerRecord(
+    (data?.mine ?? []).flatMap((m) => {
+      const myTeam = data?.myTeams.get(m.id)
+      return myTeam && m.winner && m.finished_at ? [{ id: m.id, finished_at: m.finished_at, myTeam, winner: m.winner }] : []
+    }),
+  )
+  const games = record.games
   const rosterOf = (id: string) => data?.roster.filter((r) => r.match_id === id) ?? []
 
   return (
@@ -59,8 +65,8 @@ export function HomePage() {
       ) : (
         <dl className="mt-6 grid grid-cols-3 gap-2">
           <Stat label="Games" value={String(games)} />
-          <Stat label="Wins" value={String(wins)} />
-          <Stat label="Win rate" value={games ? `${Math.round((wins / games) * 100)}%` : '—'} />
+          <Stat label="Win rate" value={record.winRate === null ? '—' : `${Math.round(record.winRate * 100)}%`} />
+          <Stat label="Streak" value={record.streak ? `${record.streak.result}${record.streak.count}` : '—'} />
         </dl>
       )}
 

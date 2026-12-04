@@ -20,6 +20,8 @@ export function Sheet({ open, onClose, title, children }: Props) {
   return (
     <dialog
       ref={ref}
+      role="dialog"
+      aria-modal="true"
       aria-label={title}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
