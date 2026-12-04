@@ -93,7 +93,7 @@ export function ScorePage() {
       <Sheet open={sheet === 'finish'} onClose={() => setSheet(null)} title="Finish match?">
         {state.winner && (
           <p className="text-lg">
-            <strong>{teamName(state.teams[state.winner], players)}</strong> win{' '}
+            <strong>{teamName(state.teams[state.winner], players)}</strong> {state.teams[state.winner].length > 1 ? 'win' : 'wins'}{' '}
             <span className="numeric font-bold">
               {state.score[state.winner]}–{state.score[state.winner === 'A' ? 'B' : 'A']}
             </span>
@@ -101,7 +101,7 @@ export function ScorePage() {
           </p>
         )}
         <div className="mt-6 grid grid-cols-2 gap-3">
-          <button className="btn btn-ghost" onClick={() => setSheet(null)}>Keep scoring</button>
+          <button className="btn btn-ghost" onClick={() => setSheet(null)}>Not yet</button>
           <button
             className="btn btn-primary"
             onClick={async () => {
@@ -111,7 +111,7 @@ export function ScorePage() {
               navigate(`/matches/${id}`, { replace: true })
             }}
           >
-            Finish match
+            Finish
           </button>
         </div>
       </Sheet>
