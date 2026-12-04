@@ -34,6 +34,8 @@ export interface PushReport {
   success: number
   duplicate: number
   rejected: number
+  /** Completed matches the server accepted this run (overall ratings need a refresh). */
+  completedUploaded: number
 }
 
 const isRejected = (e: unknown) => e instanceof SyncError && e.kind === 'rejected'
@@ -55,7 +57,7 @@ function toUploadEvent({ sync_status: _s, ...rest }: MatchEvent): UploadEvent {
  * they are never sent under the wrong session (which would REJECT them).
  */
 export async function push(db: PickleDB, transport: Transport, userId: string): Promise<PushReport> {
-  const report: PushReport = { success: 0, duplicate: 0, rejected: 0 }
+  const report: PushReport = { success: 0, duplicate: 0, rejected: 0, completedUploaded: 0 }
   const matches = (await db.matches.where('sync_status').equals('pending').sortBy('created_at')).filter(
     (m) => m.created_by === userId || m.scorer_id === userId,
   )
@@ -68,6 +70,7 @@ export async function push(db: PickleDB, transport: Transport, userId: string): 
     let number: number
     try {
       ;({ number } = await transport.upsertMatch(toUploadMatch(match)))
+      if (match.status === 'completed') report.completedUploaded++
       // Only the creator writes the roster (a take-over scorer never needs to).
       if (match.created_by === userId) await transport.insertRoster(await getRoster(db, match.id))
     } catch (e) {
@@ -179,6 +182,8 @@ export interface SyncEngineOptions {
   userId: () => string | null
   /** Try to refresh the session; resolve true if sync should continue. */
   onAuthError?: () => Promise<boolean>
+  /** Called after each successful push (e.g. to ask for an overall ratings refresh). */
+  onPushed?: (report: PushReport) => void
 }
 
 export class SyncEngine {
@@ -231,7 +236,8 @@ export class SyncEngine {
       if (!uid) return this.set('auth')
       this.set('syncing')
       try {
-        await push(this.opts.db, this.opts.transport, uid)
+        const report = await push(this.opts.db, this.opts.transport, uid)
+        this.opts.onPushed?.(report)
         await pull(this.opts.db, this.opts.transport)
         this.lastError = null
         return this.set('idle')

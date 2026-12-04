@@ -43,12 +43,21 @@ async function localMatch(rallies = 2) {
 const statuses = async (matchId: string) => (await getMatchEvents(db, matchId)).map((e) => e.sync_status)
 
 describe('push', () => {
+  it('counts completed matches it uploaded, so overall ratings can be refreshed', async () => {
+    const live = await localMatch(1)
+    const done = await localMatch(1)
+    await db.matches.update(done.id, { status: 'completed', winner: 'A', finished_at: '2026-12-05T10:00:00.000Z' })
+    const report = await push(db, server, me.id)
+    expect(report.completedUploaded).toBe(1)
+    expect(server.matches.get(live.id)!.status).not.toBe('completed')
+  })
+
   it('uploads match, roster, then events in order and takes the server number', async () => {
     const m = await localMatch(2)
     expect(m.number).toBeNull()
     const report = await push(db, server, me.id)
     expect(server.calls).toEqual(['upsertMatch', 'insertRoster', 'insertEvents'])
-    expect(report).toEqual({ success: 3, duplicate: 0, rejected: 0 })
+    expect(report).toEqual({ success: 3, duplicate: 0, rejected: 0, completedUploaded: 0 })
     expect(await statuses(m.id)).toEqual(['synced', 'synced', 'synced'])
     const local = (await db.matches.get(m.id))!
     expect(local.number).toBe(1)
@@ -65,7 +74,7 @@ describe('push', () => {
     await db.match_events.where('match_id').equals(m.id).modify({ sync_status: 'pending' })
     await db.matches.update(m.id, { sync_status: 'pending' })
     const report = await push(db, server, me.id)
-    expect(report).toEqual({ success: 0, duplicate: 3, rejected: 0 })
+    expect(report).toEqual({ success: 0, duplicate: 3, rejected: 0, completedUploaded: 0 })
     expect(await statuses(m.id)).toEqual(['synced', 'synced', 'synced'])
     expect(server.events.size).toBe(3)
   })
@@ -81,7 +90,7 @@ describe('push', () => {
     await appendEvent(db, m.id, me.id, { type: 'RALLY_WON', data: { team: 'A' } }) // seq 3 → clash
     await appendEvent(db, m.id, me.id, { type: 'RALLY_WON', data: { team: 'A' } }) // seq 4
     const report = await push(db, server, me.id)
-    expect(report).toEqual({ success: 1, duplicate: 0, rejected: 1 })
+    expect(report).toEqual({ success: 1, duplicate: 0, rejected: 1, completedUploaded: 0 })
     expect(await statuses(m.id)).toEqual(['synced', 'synced', 'rejected', 'synced'])
     // A rejected event no longer counts toward the local score.
     expect((await db.matches.get(m.id))!.score_a).toBe(2)
@@ -91,7 +100,7 @@ describe('push', () => {
     const m = await localMatch(1)
     server.authUser = others[0]!.id // Alex signs in on Kean's phone
     const report = await push(db, server, others[0]!.id)
-    expect(report).toEqual({ success: 0, duplicate: 0, rejected: 0 })
+    expect(report).toEqual({ success: 0, duplicate: 0, rejected: 0, completedUploaded: 0 })
     expect(server.calls).toEqual([])
     expect((await db.matches.get(m.id))!.sync_status).toBe('pending')
     expect(await statuses(m.id)).toEqual(['pending', 'pending'])
@@ -239,7 +248,7 @@ describe('take over scoring on the new scorer’s device', () => {
       expect(await appendEvent(db2, m.id, alex.id, { type: 'RALLY_WON', data: { team: 'A' } })).not.toBeNull()
       server.calls = []
       const report = await push(db2, server, alex.id)
-      expect(report).toEqual({ success: 1, duplicate: 0, rejected: 0 })
+      expect(report).toEqual({ success: 1, duplicate: 0, rejected: 0, completedUploaded: 0 })
       expect(server.calls).toEqual(['upsertMatch', 'insertEvents'])
       expect(server.matches.get(m.id)!.score_a).toBe(2)
       expect((await db2.matches.get(m.id))!.sync_status).toBe('synced')
@@ -258,6 +267,15 @@ describe('SyncEngine', () => {
     })
     return { engine, delays }
   }
+
+  it('tells onPushed what it uploaded, after the push succeeds', async () => {
+    const m = await localMatch(1)
+    await db.matches.update(m.id, { status: 'completed', winner: 'A', finished_at: '2026-12-05T10:00:00.000Z' })
+    const reports: number[] = []
+    const { engine } = engineWith({ onPushed: (r) => { reports.push(r.completedUploaded) } })
+    await engine.trigger()
+    expect(reports).toEqual([1])
+  })
 
   it('retries network errors with growing delays (1s, 2s, 4s) and resets after success', async () => {
     await localMatch(1)
