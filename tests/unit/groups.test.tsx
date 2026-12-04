@@ -137,3 +137,48 @@ describe('signing in on a new device', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Try again in 12 minutes')
   })
 })
+
+describe('new match', () => {
+  async function twoGroups() {
+    await seed(true)
+    const add = async (id: string, name: string, group: string) => {
+      await db.players.put({ id, display_name: name, avatar: '🎾', created_at: '2026-12-05T00:00:00Z' })
+      await db.group_members.put({ group_id: group, player_id: id, role: 'member', joined_at: '2026-12-05T00:00:00Z' })
+    }
+    await db.groups.put({ id: 'g2', name: 'Weekend Smash', created_by: ME, created_at: '2026-12-05T00:00:00Z' })
+    await db.group_members.put({ group_id: 'g2', player_id: ME, role: 'member', joined_at: '2026-12-05T00:00:00Z' })
+    await add('p-alex', 'Alex', 'g1')
+    await add('p-sam', 'Sam', 'g2')
+  }
+  const listed = () => screen.queryAllByRole('button', { pressed: false }).map((b) => b.textContent)
+
+  it('with no group, offers Join with a code and Start a group', async () => {
+    await seed(false)
+    sessionStorage.setItem('pickle.group-choice.dismissed', '1')
+    at('/matches/new')
+    expect(await screen.findByRole('button', { name: /join with a code/i }, WAIT)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /start a group/i })).toBeInTheDocument()
+  })
+
+  it('lists only the chosen group’s players, and switching group changes the list', async () => {
+    await twoGroups()
+    const user = userEvent.setup()
+    at('/matches/new')
+    const select = await screen.findByRole('combobox', { name: /which group/i }, WAIT)
+    await screen.findByRole('button', { name: /alex/i }, WAIT)
+    expect(screen.queryByRole('button', { name: /sam/i })).toBeNull()
+    await user.selectOptions(select, 'Weekend Smash')
+    expect(await screen.findByRole('button', { name: /sam/i }, WAIT)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /alex/i })).toBeNull()
+    expect(listed().some((t) => t?.includes('Kean'))).toBe(true)
+  })
+
+  it('remembers the last group used', async () => {
+    await twoGroups()
+    localStorage.setItem('pickle.last-group', 'g2')
+    at('/matches/new')
+    const select = await screen.findByRole('combobox', { name: /which group/i }, WAIT)
+    expect((select as HTMLSelectElement).value).toBe('g2')
+    expect(await screen.findByRole('button', { name: /sam/i }, WAIT)).toBeInTheDocument()
+  })
+})

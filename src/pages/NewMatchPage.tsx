@@ -9,6 +9,8 @@ import { startMatch } from '../db/repo'
 import { db, type PlayerRow } from '../db/schema'
 import type { MatchFormat, TeamId } from '../domain/types'
 
+const LAST_GROUP_KEY = 'pickle.last-group'
+
 /**
  * Minimal match setup (Pickle Roulette replaces this in M3).
  * Tap players to put them on Team A, then Team B. The first player listed on
@@ -16,17 +18,24 @@ import type { MatchFormat, TeamId } from '../domain/types'
  */
 export function NewMatchPage() {
   const { playerId } = useSession()
-  const players = useLiveQuery(() => db.players.orderBy('display_name').toArray(), [], [] as PlayerRow[])
+  const myGroups = useMyGroups()
+  const [picked, setPicked] = useState<string | null>(() => localStorage.getItem(LAST_GROUP_KEY))
+  // The remembered group only counts while you're still in it.
+  const groupId = myGroups?.some((g) => g.id === picked) ? picked! : myGroups?.[0]?.id
+  const players = useLiveQuery(
+    async () => {
+      if (!groupId) return []
+      const ids = (await db.group_members.where('group_id').equals(groupId).toArray()).map((m) => m.player_id)
+      const rows = (await db.players.bulkGet(ids)).filter((p): p is PlayerRow => !!p)
+      return rows.sort((a, b) => a.display_name.localeCompare(b.display_name))
+    },
+    [groupId],
+    [] as PlayerRow[],
+  )
   const [format, setFormat] = useState<MatchFormat>('doubles')
   const [target, setTarget] = useState(11)
   const [teams, setTeams] = useState<Record<TeamId, string[]>>({ A: [], B: [] })
   const navigate = useNavigate()
-  const myGroups = useMyGroups()
-  // Interim: the first group you're in (the group picker replaces this).
-  const groupId = useLiveQuery(
-    async () => (playerId ? (await db.group_members.where('player_id').equals(playerId).first())?.group_id : undefined),
-    [playerId],
-  )
 
   const size = format === 'doubles' ? 2 : 1
   const ready = teams.A.length === size && teams.B.length === size
@@ -46,8 +55,15 @@ export function NewMatchPage() {
     setTeams({ A: [], B: [] })
   }
 
+  const changeGroup = (id: string) => {
+    setPicked(id)
+    localStorage.setItem(LAST_GROUP_KEY, id)
+    setTeams({ A: [], B: [] })
+  }
+
   async function start() {
     if (!ready || !playerId || !groupId) return
+    localStorage.setItem(LAST_GROUP_KEY, groupId)
     const m = await startMatch(db, { group_id: groupId, scorer_id: playerId, format, target_points: target, win_by: 2, teams })
     navigate(`/matches/${m.id}/score`)
   }
@@ -67,6 +83,15 @@ export function NewMatchPage() {
   return (
     <div>
       <h1 className="display text-6xl">New match</h1>
+
+      {myGroups && myGroups.length > 1 && (
+        <div className="mt-6">
+          <label htmlFor="match-group" className="label mb-2 block">Which group?</label>
+          <select id="match-group" className="field w-full" value={groupId ?? ''} onChange={(e) => changeGroup(e.target.value)}>
+            {myGroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+          </select>
+        </div>
+      )}
 
       <div className="mt-6 grid grid-cols-2 gap-2 rounded-full bg-surface p-1" role="radiogroup" aria-label="Format">
         {(['doubles', 'singles'] as const).map((f) => (
@@ -116,7 +141,7 @@ export function NewMatchPage() {
 
       <h2 className="mt-8 font-bold">Who's on court? <span className="font-normal text-muted">Pick {needed}</span></h2>
       {players.length < needed && (
-        <p className="mt-2 text-sm text-muted">You need {needed} players with profiles for {format}. Ask friends to create theirs on this device.</p>
+        <p className="mt-2 text-sm text-muted">You need {needed} players with profiles for {format}. Share your group's code so friends can join.</p>
       )}
       <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {players.map((p) => {
