@@ -18,7 +18,7 @@ export function RankingsPage() {
   return (
     <div>
       <h1 className="display text-6xl">Rankings</h1>
-      <div role="tablist" aria-label="Rankings" className="mt-5 flex gap-1 overflow-x-auto rounded-full bg-surface p-1">
+      <div role="tablist" aria-label="Rankings" className="mt-5 flex gap-1 overflow-x-auto rounded-full bg-surface p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <Tab selected={!groupId} onClick={() => setParams({}, { replace: true })}>Overall</Tab>
         {groups?.map((g) => (
           <Tab key={g.id} selected={groupId === g.id} onClick={() => setParams({ group: g.id }, { replace: true })}>{g.name}</Tab>
