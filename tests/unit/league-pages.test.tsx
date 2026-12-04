@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from '../../src/app/App'
@@ -44,9 +45,11 @@ describe('Rankings', () => {
     expect(await screen.findByText(/no one is ranked yet/i)).toBeInTheDocument()
   })
 
-  it('ranks players by PickleRank and lists the unranked', async () => {
+  it('a group tab ranks that group by PickleRank and lists members not ranked yet', async () => {
     await playDoubles()
+    const user = userEvent.setup()
     at('/rankings')
+    await user.click(await screen.findByRole('tab', { name: 'Crew' }))
     expect(await screen.findByText('4 ranked')).toBeInTheDocument()
     expect(screen.getAllByLabelText('PickleRank 1016')).toHaveLength(2)
     expect(screen.getAllByLabelText('PickleRank 984')).toHaveLength(2)
@@ -56,6 +59,28 @@ describe('Rankings', () => {
     expect(lastWinner).toBeLessThan(firstLoser)
     const unranked = screen.getByRole('heading', { name: /not ranked yet/i }).parentElement!
     expect(within(unranked).getByText('Zoe')).toBeInTheDocument()
+  })
+
+  it('Overall counts every group; a group tab only its own', async () => {
+    await playDoubles()
+    const liam = await createLocalPlayer(db, { display_name: 'Liam', avatar: '🎾', pin: '123456' })
+    const weekend = await createLocalGroup(db, { name: 'Weekend', created_by: p.Zoe!.id })
+    await joinLocalGroup(db, weekend.id, liam.id)
+    const m = await startMatch(db, {
+      group_id: weekend.id, scorer_id: p.Zoe!.id, format: 'singles', target_points: 2, win_by: 2,
+      teams: { A: [p.Zoe!.id], B: [liam.id] },
+    })
+    for (let i = 0; i < 2; i++) await appendEvent(db, m.id, p.Zoe!.id, { type: 'RALLY_WON', data: { team: 'A' } })
+    await appendEvent(db, m.id, p.Zoe!.id, { type: 'MATCH_FINISHED', data: {} })
+
+    const user = userEvent.setup()
+    at('/rankings')
+    expect(await screen.findByRole('tab', { name: 'Overall', selected: true })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /liam/i })).toHaveAttribute('href', `/players/${liam.id}`)
+    expect(screen.getByText('6 ranked')).toBeInTheDocument()
+    await user.click(await screen.findByRole('tab', { name: 'Crew' }))
+    expect(await screen.findByText('4 ranked')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /liam/i })).toBeNull()
   })
 })
 

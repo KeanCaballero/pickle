@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type MatchPlayerRow, type MatchRow, type PlayerRow } from '../db/schema'
+import { db, type GroupMemberRow, type MatchPlayerRow, type MatchRow, type PlayerRow } from '../db/schema'
 import { computeRatings, START_RATING, validRoster, type RatedMatch } from '../domain/rating'
 import { playerRecord, type PlayerRecord } from '../domain/stats'
 import type { TeamId } from '../domain/types'
@@ -73,4 +73,43 @@ export function useLeague(): League | undefined {
     ])
     return buildLeague(players, matches, roster)
   }, [])
+}
+
+export interface GroupLeague {
+  league: League
+  /** Current members, hosts first, then by name. */
+  members: (GroupMemberRow & { player: PlayerRow })[]
+  /** Current members without a finished match in this group. */
+  unranked: PlayerRow[]
+}
+
+/**
+ * One group's league: only its matches count. Everyone who played in them
+ * stays ranked (even after leaving); "not ranked yet" is current members only.
+ */
+export function buildGroupLeague(players: PlayerRow[], matches: MatchRow[], roster: MatchPlayerRow[], memberRows: GroupMemberRow[]): GroupLeague {
+  const league = buildLeague(players, matches, roster)
+  const byId = new Map(players.map((p) => [p.id, p]))
+  const rated = new Set(league.ranked.map((r) => r.player.id))
+  const members = memberRows
+    .flatMap((m) => (byId.has(m.player_id) ? [{ ...m, player: byId.get(m.player_id)! }] : []))
+    .sort((a, b) => (a.role === b.role ? a.player.display_name.localeCompare(b.player.display_name) : a.role === 'host' ? -1 : 1))
+  const unranked = members
+    .filter((m) => !rated.has(m.player_id))
+    .map((m) => m.player)
+    .sort((a, b) => a.display_name.localeCompare(b.display_name))
+  return { league, members, unranked }
+}
+
+export function useGroupLeague(groupId: string | undefined): GroupLeague | undefined {
+  return useLiveQuery(async () => {
+    if (!groupId) return undefined
+    const [players, matches, roster, memberRows] = await Promise.all([
+      db.players.toArray(),
+      db.matches.where('group_id').equals(groupId).toArray(),
+      db.match_players.toArray(),
+      db.group_members.where('group_id').equals(groupId).toArray(),
+    ])
+    return buildGroupLeague(players, matches, roster, memberRows)
+  }, [groupId])
 }
