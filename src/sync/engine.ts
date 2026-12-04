@@ -129,7 +129,13 @@ export async function pull(db: PickleDB, transport: Transport): Promise<void> {
   const since = cursor === null ? null : new Date(Date.parse(cursor) - OVERLAP_MS).toISOString()
   const r = await transport.pull(since)
 
-  await db.transaction('rw', [db.players, db.matches, db.match_players, db.match_events, db.meta], async () => {
+  await db.transaction('rw', [db.players, db.matches, db.match_players, db.match_events, db.meta, db.groups, db.group_members], async () => {
+    // Groups and members are full snapshots: replace, so leaving or being
+    // removed shows up. Matches are never deleted — your own games stay.
+    await db.groups.clear()
+    await db.groups.bulkPut(r.groups)
+    await db.group_members.clear()
+    await db.group_members.bulkPut(r.members)
     await db.players.bulkPut(r.players)
     await db.match_players.bulkPut(r.roster)
 

@@ -19,6 +19,9 @@ beforeEach(async () => {
   gid = (await createLocalGroup(db, { name: 'Crew', created_by: me.id })).id
   for (const o of others) await joinLocalGroup(db, gid, o.id)
   server = new FakeServer(me.id)
+  server.addGroup({ id: gid, name: 'Crew', created_by: me.id, created_at: '2026-01-01T00:00:00.000Z' })
+  server.join(me.id, gid, 'host')
+  for (const o of others) server.join(o.id, gid)
 })
 afterEach(async () => {
   db.close()
@@ -174,6 +177,7 @@ describe('pull', () => {
 
   it('downloads new players but never touches local PIN hashes', async () => {
     server.seedPlayer({ id: 'zoe', display_name: 'Zoe', avatar: '⚡', created_at: '2026-01-01T00:00:00.000Z' })
+    server.join('zoe', gid)
     const pinsBefore = await db.local_pins.count()
     await pull(db, server)
     expect((await db.players.get('zoe'))?.display_name).toBe('Zoe')
@@ -317,5 +321,63 @@ describe('SyncEngine', () => {
     await Promise.all([engine.trigger(), engine.trigger(), engine.trigger()])
     expect(server.calls.filter((c) => c === 'pull')).toHaveLength(2)
     expect(server.maxInFlight).toBe(1)
+  })
+})
+
+describe('groups', () => {
+  const stranger = { id: 'stranger', display_name: 'Sam', avatar: '🐸', created_at: '2026-01-01T00:00:00.000Z' }
+  function seedFinished(id: string, group: string, a: string, b: string) {
+    const t = '2026-01-02T10:00:00.000Z'
+    server.seedMatch(
+      { id, group_id: group, created_by: a, scorer_id: a, format: 'singles', status: 'completed', target_points: 2, win_by: 2,
+        score_a: 2, score_b: 0, winner: 'A', location: null, notes: null, created_at: t, started_at: t, finished_at: t },
+      [{ match_id: id, player_id: a, team: 'A', position: 0 }, { match_id: id, player_id: b, team: 'B', position: 0 }],
+      [{ event_id: `${id}-1`, match_id: id, device_id: 'd9', user_id: a, seq: 1, created_at: t, type: 'MATCH_STARTED',
+         data: { format: 'singles', target_points: 2, win_by: 2, teams: { A: [a], B: [b] } } } as never],
+    )
+  }
+
+  it('downloads my groups and their matches, not other groups', async () => {
+    server.seedPlayer(stranger)
+    server.addGroup({ id: 'g2', name: 'Other', created_by: 'stranger', created_at: '2026-01-01T00:00:00.000Z' })
+    server.join('stranger', 'g2', 'host')
+    server.join(others[0]!.id, 'g2')
+    seedFinished('mine', gid, others[0]!.id, others[1]!.id)
+    seedFinished('theirs', 'g2', 'stranger', others[0]!.id)
+    await pull(db, server)
+    expect(await db.matches.get('mine')).toBeTruthy()
+    expect(await db.matches.get('theirs')).toBeUndefined()
+    expect((await db.groups.toArray()).map((g) => g.name)).toEqual(['Crew'])
+    expect(await db.players.get('stranger')).toBeUndefined()
+  })
+
+  it('after leaving a group, its matches I played stay in my history', async () => {
+    seedFinished('played', gid, me.id, others[0]!.id)
+    seedFinished('watched', gid, others[0]!.id, others[1]!.id)
+    await pull(db, server)
+    server.leave(me.id, gid)
+    await pull(db, server)
+    expect(await db.groups.count()).toBe(0)
+    expect(await db.group_members.where('player_id').equals(me.id).count()).toBe(0)
+    expect(await db.matches.get('played')).toBeTruthy()
+    // the server keeps sending matches I'm rostered in
+    expect((await server.pull(null)).matches.map((m) => m.id)).toEqual(['played'])
+  })
+
+  it('a match whose player left the group before upload is rejected but stays visible', async () => {
+    const m = await localMatch()
+    server.leave(others[0]!.id, gid)
+    await push(db, server, me.id)
+    const local = (await db.matches.get(m.id))!
+    expect(local.sync_status).toBe('rejected')
+    expect(local.group_id).toBe(gid)
+  })
+
+  it('member lists follow the server, including removals', async () => {
+    await pull(db, server)
+    expect(await db.group_members.where('group_id').equals(gid).count()).toBe(4)
+    server.leave(others[2]!.id, gid)
+    await pull(db, server)
+    expect((await db.group_members.where('group_id').equals(gid).toArray()).map((r) => r.player_id)).not.toContain(others[2]!.id)
   })
 })
