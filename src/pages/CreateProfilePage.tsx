@@ -20,7 +20,6 @@ export function validateProfile(f: ProfileForm): Partial<Record<keyof ProfileFor
   if (!f.avatar) e.avatar = 'Pick an avatar.'
   if (!/^\d{6}$/.test(f.pin)) e.pin = 'PIN must be exactly 6 digits.'
   if (f.confirm !== f.pin) e.confirm = "PINs don't match."
-  if (!f.joinCode.trim()) e.joinCode = 'Enter the group join code.'
   return e
 }
 
@@ -88,7 +87,7 @@ export function CreateProfilePage() {
           </Field>
         </div>
 
-        <Field id="join" label="Group join code" hint="Ask your group admin for the code." error={errors.joinCode}>
+        <Field id="join" label="Group code (optional)" hint="Have one? You'll join straight away. No code yet? You can add it later." error={errors.joinCode}>
           <input id="join" className="field uppercase" autoCapitalize="characters" value={form.joinCode} onChange={(e) => set('joinCode')(e.target.value)} />
         </Field>
 

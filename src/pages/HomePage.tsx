@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { usePlayersById } from '../app/hooks'
 import { useLeague } from '../app/league'
+import { JoinGroupCard, JoinGroupPrompt } from '../app/membership'
 import { useSession } from '../app/session'
 import { MatchCard } from '../components/MatchCard'
 import { listMatches } from '../db/repo'
@@ -49,6 +50,9 @@ export function HomePage() {
         {greeting()},<br />
         {player?.display_name}.
       </h1>
+
+      <JoinGroupPrompt />
+      <JoinGroupCard />
 
       {data && data.live.length > 0 && (
         <section className="mt-6">

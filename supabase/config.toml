@@ -9,3 +9,9 @@ verify_jwt = true
 
 [functions.list-profiles]
 verify_jwt = false # called before sign-in; guarded by JOIN_CODE
+
+[functions.join-group]
+verify_jwt = true
+
+[functions.invite-code]
+verify_jwt = true

@@ -12,6 +12,8 @@ export interface PlayerRow {
   display_name: string
   avatar: string
   created_at: string
+  /** Live mode: when they joined the group (null = profile only). Demo players are always in. */
+  joined_at?: string | null
 }
 
 /** Demo mode only: SHA-256 of `id:pin`. Local table, never synced (G-001). */

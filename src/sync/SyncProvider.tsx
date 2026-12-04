@@ -10,6 +10,7 @@ import { useSession } from '../app/session'
 import { db } from '../db/schema'
 import { supabase } from '../lib/supabase'
 import { SyncEngine, type SyncState } from './engine'
+import { setSyncRunner } from './requestSync'
 import { SupabaseTransport } from './supabaseTransport'
 
 const PERIODIC_MS = 30_000
@@ -52,10 +53,12 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!engine) return
     const unsubscribe = engine.subscribe(setState)
+    setSyncRunner(() => engine.trigger())
     const stop = engine.start()
     const timer = setInterval(() => document.visibilityState === 'visible' && void engine.trigger(), PERIODIC_MS)
     return () => {
       unsubscribe()
+      setSyncRunner(null)
       stop()
       clearInterval(timer)
     }

@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 
 interface Props {
@@ -29,7 +30,12 @@ export function Sheet({ open, onClose, title, children }: Props) {
     >
       <div className="rounded-t-[1.75rem] border-t border-line bg-surface px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-[1.75rem] sm:border">
         <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line sm:hidden" />
-        <h2 className="display mb-5 text-4xl">{title}</h2>
+        <div className="mb-5 flex items-start justify-between gap-3">
+          <h2 className="display text-4xl">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="-mt-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-chalk">
+            <X className="size-5" aria-hidden />
+          </button>
+        </div>
         {children}
       </div>
     </dialog>

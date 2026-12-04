@@ -2,6 +2,7 @@ import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLeague } from '../app/league'
+import { InviteCard, JoinGroupCard } from '../app/membership'
 import { Avatar } from '../components/Avatar'
 
 export function PlayersPage() {
@@ -15,6 +16,8 @@ export function PlayersPage() {
   return (
     <div>
       <h1 className="display text-6xl">Players</h1>
+      <InviteCard />
+      <JoinGroupCard reason="Join your group to see everyone who plays." />
       <div className="relative mt-5">
         <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted" aria-hidden />
         <label htmlFor="q" className="sr-only">Search players</label>

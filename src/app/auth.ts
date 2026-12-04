@@ -8,6 +8,7 @@ import { createLocalPlayer, verifyLocalPin } from '../db/repo'
 import { db, type PlayerRow } from '../db/schema'
 import { isDemoMode } from '../lib/env'
 import { hiddenEmail, supabase } from '../lib/supabase'
+import { requestSync } from '../sync/requestSync'
 
 export type AuthResult<T = void> = { ok: true; value: T } | { ok: false; error: string; field?: 'joinCode' }
 
@@ -15,6 +16,7 @@ export interface NewProfile {
   display_name: string
   avatar: string
   pin: string
+  /** Optional: joins the group straight away when it's right. */
   joinCode: string
 }
 
@@ -23,6 +25,10 @@ export interface Auth {
   loadProfiles(joinCode: string): Promise<AuthResult<number>>
   signIn(playerId: string, pin: string): Promise<AuthResult>
   createProfile(p: NewProfile): Promise<AuthResult<PlayerRow>>
+  /** Join the group as the signed-in player; downloads the group's history. */
+  joinGroup(playerId: string, code: string): Promise<AuthResult>
+  /** Members only: the code to share with new players. */
+  inviteCode(): Promise<AuthResult<string>>
   signOut(): Promise<void>
 }
 
@@ -42,6 +48,12 @@ const demoAuth: Auth = {
     // Demo mode: the join code is required but not checked (no server).
     const row = await createLocalPlayer(db, { display_name: p.display_name, avatar: p.avatar, pin: p.pin })
     return { ok: true, value: row }
+  },
+  async joinGroup() {
+    return { ok: true, value: undefined } // demo players are always in the group
+  },
+  async inviteCode() {
+    return { ok: false, error: 'Demo mode has no group code.' }
   },
   async signOut() {},
 }
@@ -84,24 +96,50 @@ function liveAuth(): Auth {
 
     async createProfile(p) {
       if (!navigator.onLine) return { ok: false, error: OFFLINE }
-      const { data, error } = await sb.functions.invoke<{ player_id: string }>('create-profile', {
+      const { data, error } = await sb.functions.invoke<{ player_id: string; joined: boolean }>('create-profile', {
         body: { display_name: p.display_name.trim(), avatar: p.avatar, pin: p.pin, join_code: p.joinCode.trim() },
       })
       if (error || !data) {
-        const { status, message } = await functionError(error)
-        if (status === 403) return { ok: false, error: message ?? "That join code didn't work.", field: 'joinCode' }
+        const { message } = await functionError(error)
         return { ok: false, error: message ?? GENERIC }
       }
       const signedIn = await this.signIn(data.player_id, p.pin)
       if (!signedIn.ok) return signedIn
+      const now = new Date().toISOString()
       const row: PlayerRow = {
         id: data.player_id,
         display_name: p.display_name.trim(),
         avatar: p.avatar,
-        created_at: new Date().toISOString(),
+        created_at: now,
+        joined_at: data.joined ? now : null,
       }
       await db.players.put(row) // the next pull replaces it with the server copy
       return { ok: true, value: row }
+    },
+
+    async joinGroup(playerId, code) {
+      if (!navigator.onLine) return { ok: false, error: "You're offline. Joining needs a connection." }
+      const { error } = await sb.functions.invoke('join-group', { body: { join_code: code.trim() } })
+      if (error) {
+        const { status, message } = await functionError(error)
+        return { ok: false, error: status === 403 ? (message ?? "That code didn't work.") : (message ?? GENERIC), field: 'joinCode' }
+      }
+      await db.players.update(playerId, { joined_at: new Date().toISOString() })
+      // Before joining, the server only showed us our own row, so the cursor
+      // already skipped everyone else's history. Start the download over.
+      await db.meta.delete('pull_cursor')
+      void requestSync()
+      return { ok: true, value: undefined }
+    },
+
+    async inviteCode() {
+      if (!navigator.onLine) return { ok: false, error: "You're offline. The code needs a connection." }
+      const { data, error } = await sb.functions.invoke<{ join_code: string }>('invite-code', { body: {} })
+      if (error || !data) {
+        const { message } = await functionError(error)
+        return { ok: false, error: message ?? GENERIC }
+      }
+      return { ok: true, value: data.join_code }
     },
 
     async signOut() {

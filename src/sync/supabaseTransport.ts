@@ -101,7 +101,7 @@ export class SupabaseTransport implements Transport {
     const after = <Q extends { gt: (c: string, v: string) => Q }>(q: Q, col: string) => (since ? q.gt(col, since) : q)
 
     const players = check(
-      await after(this.sb.from('players').select('id,display_name,avatar,created_at,updated_at'), 'updated_at'),
+      await after(this.sb.from('players').select('id,display_name,avatar,created_at,joined_at,updated_at'), 'updated_at'),
     ) as (PlayerRow & { updated_at: string })[]
 
     const matches = check(await after(this.sb.from('matches').select(MATCH_SELECT), 'updated_at')) as unknown as (RemoteMatch & {

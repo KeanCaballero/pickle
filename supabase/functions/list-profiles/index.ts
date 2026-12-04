@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
-  const { data, error } = await admin.from('players').select('id,display_name,avatar,created_at').order('display_name')
+  const { data, error } = await admin.from('players').select('id,display_name,avatar,created_at,joined_at').not('joined_at', 'is', null).order('display_name')
   if (error) {
     console.error('list-profiles: select failed', error.code)
     return json(req, 500, { error: 'Not available right now.' })

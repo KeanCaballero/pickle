@@ -56,7 +56,8 @@ describe('create profile validation', () => {
     expect(validateProfile({ ...ok, pin: '12a456', confirm: '12a456' }).pin).toBeTruthy()
   })
   it('requires matching confirmation', () => expect(validateProfile({ ...ok, confirm: '654321' }).confirm).toBeTruthy())
-  it('requires the join code', () => expect(validateProfile({ ...ok, joinCode: '  ' }).joinCode).toBeTruthy())
+  it('does not require a group code (join later from the dashboard)', () =>
+    expect(validateProfile({ ...ok, joinCode: '  ' })).toEqual({}))
   it('requires a name and avatar', () => {
     const e = validateProfile({ ...ok, name: ' ', avatar: '' })
     expect(e.name).toBeTruthy()
@@ -67,6 +68,6 @@ describe('create profile validation', () => {
     at('/create-profile')
     await userEvent.click(screen.getByRole('button', { name: /create profile/i }))
     expect(screen.getByText(/PIN must be exactly 6 digits/i)).toBeInTheDocument()
-    expect(screen.getByText(/enter the group join code/i)).toBeInTheDocument()
+    expect(screen.queryByText(/enter the group/i)).not.toBeInTheDocument()
   })
 })
