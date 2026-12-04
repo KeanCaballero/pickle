@@ -118,6 +118,15 @@ guesses come from. A correct PIN resets the count. The function returns the
 session; the app never calls Auth's password sign-in directly, and the
 `list-profiles` function and the group-code gate go away.
 
+**Closing the side door:** player ids become visible to everyone, so the
+hidden login email (`<id>@pickle.invalid`) is guessable, and someone could try
+PINs straight against Supabase Auth and skip the lock. To stop that, the Auth
+password is no longer the PIN itself but `HMAC(PIN_PEPPER secret, player id +
+PIN)`, computed only inside `create-profile`, `sign-in` and `reset-pin`.
+Guessing PINs directly against Auth then gets nowhere without the server
+secret. Kean's existing test profile (password = raw PIN) is deleted and
+recreated after the change; there's no other data.
+
 ## Existing data
 
 The server has one profile (Kean) and no matches, so the migration can reshape
