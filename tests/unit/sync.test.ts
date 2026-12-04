@@ -188,6 +188,23 @@ describe('pull', () => {
   })
 })
 
+describe('take over scoring', () => {
+  it('the old scorer learns the new scorer on pull; its later taps are rejected', async () => {
+    const m = await localMatch(1)
+    await push(db, server)
+    server.takeOver(m.id, others[0]!.id) // Alex takes over on their phone
+    await appendEvent(db, m.id, me.id, { type: 'RALLY_WON', data: { team: 'A' } }) // stale tap, pending
+    await pull(db, server)
+    const local = (await db.matches.get(m.id))!
+    expect(local.scorer_id).toBe(others[0]!.id)
+    expect(local.score_a).toBe(2) // our pending summary is kept until the push resolves
+    const report = await push(db, server)
+    expect(report.rejected).toBe(1)
+    expect(await statuses(m.id)).toEqual(['synced', 'synced', 'rejected'])
+    expect((await db.matches.get(m.id))!.score_a).toBe(1)
+  })
+})
+
 describe('SyncEngine', () => {
   const engineWith = (opts: Partial<ConstructorParameters<typeof SyncEngine>[0]> = {}) => {
     const delays: number[] = []

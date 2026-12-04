@@ -126,7 +126,10 @@ export async function pull(db: PickleDB, transport: Transport): Promise<void> {
     for (const m of r.matches) {
       const local = await db.matches.get(m.id)
       if (local && local.sync_status !== 'synced') {
-        await db.matches.update(m.id, { number: m.number }) // our version is newer
+        // Our summary is newer, but the server owns everything else — e.g. a
+        // take-over changes scorer_id, and this device must stop scoring.
+        const { status: _st, score_a: _a, score_b: _b, winner: _w, notes: _n, finished_at: _f, ...owned } = m
+        await db.matches.update(m.id, owned)
       } else {
         await db.matches.put({ ...m, sync_status: 'synced' })
         touched.add(m.id)

@@ -1,0 +1,8 @@
+# Minimal Supabase CLI config for this project (functions only).
+project_id = "akigjduhvcqgvqlylcic"
+
+[functions.create-profile]
+verify_jwt = false # called before the user has a session; guarded by JOIN_CODE
+
+[functions.reset-pin]
+verify_jwt = true

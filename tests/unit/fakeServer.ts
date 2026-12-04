@@ -52,6 +52,12 @@ export class FakeServer implements Transport {
     for (const e of events) this.events.set(e.event_id, { ...e, ts: this.now() })
   }
 
+  /** take_over_scoring(p_match) called by `player`. */
+  takeOver(matchId: string, player: string) {
+    const m = this.matches.get(matchId)!
+    this.matches.set(matchId, { ...m, scorer_id: player, ts: this.now() })
+  }
+
   async upsertMatch(m: UploadMatch) {
     await this.enter('upsertMatch')
     const existing = this.matches.get(m.id)
@@ -105,7 +111,9 @@ export class FakeServer implements Transport {
     const players = after(this.players.values())
     const matches = after(this.matches.values())
     const events = after(this.events.values()).sort((a, b) => a.ts.localeCompare(b.ts))
-    const ids = new Set(matches.map((m) => m.id))
+    // Roster rows carry no timestamp: send the roster of every match that changed
+    // or got new events (the roster is always written before a match's events).
+    const ids = new Set([...matches.map((m) => m.id), ...events.map((e) => e.match_id)])
     const all = [...players, ...matches, ...events].map((r) => r.ts)
     return {
       players: players.map(strip),
