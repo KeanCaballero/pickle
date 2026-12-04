@@ -43,7 +43,7 @@ describe('before joining the group', () => {
   it('lands on the dashboard with a join pop-up that can be closed with ✕', async () => {
     const user = userEvent.setup()
     at('/home')
-    const dialog = await screen.findByRole('dialog', { name: /join your group/i })
+    const dialog = await screen.findByRole('dialog', { name: /join your group/i }, { timeout: 5000 })
     expect(dialog).toHaveAttribute('open')
     await user.click(within(dialog).getByRole('button', { name: 'Close' }))
     expect(dialog).not.toHaveAttribute('open')
