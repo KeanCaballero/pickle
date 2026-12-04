@@ -49,15 +49,17 @@ describe('protected routes', () => {
 })
 
 describe('create profile validation', () => {
-  const ok = { name: 'Kean', avatar: '🦊', pin: '123456', confirm: '123456', joinCode: 'ABC' }
+  const ok = { name: 'Kean', avatar: '🦊', pin: '123456', confirm: '123456' }
   it('accepts a valid form', () => expect(validateProfile(ok)).toEqual({}))
   it('requires a 6-digit PIN', () => {
     expect(validateProfile({ ...ok, pin: '12345', confirm: '12345' }).pin).toBeTruthy()
     expect(validateProfile({ ...ok, pin: '12a456', confirm: '12a456' }).pin).toBeTruthy()
   })
   it('requires matching confirmation', () => expect(validateProfile({ ...ok, confirm: '654321' }).confirm).toBeTruthy())
-  it('does not require a group code (join later from the dashboard)', () =>
-    expect(validateProfile({ ...ok, joinCode: '  ' })).toEqual({}))
+  it('has no group code field (you join or start a group after sign-up)', () => {
+    at('/create-profile')
+    expect(screen.queryByLabelText(/group code/i)).not.toBeInTheDocument()
+  })
   it('requires a name and avatar', () => {
     const e = validateProfile({ ...ok, name: ' ', avatar: '' })
     expect(e.name).toBeTruthy()

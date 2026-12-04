@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useLeague } from '../app/league'
-import { JoinGroupCard } from '../app/membership'
+import { FindGroupCard } from '../app/groups'
 import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
 import { Form } from '../components/Form'
@@ -17,7 +17,7 @@ export function RankingsPage() {
         <p className="pb-1 text-sm font-semibold text-muted">{league.ranked.length} ranked</p>
       </div>
 
-      <JoinGroupCard reason="Join your group to see the rankings." />
+      <FindGroupCard reason="Join or start a group to see its rankings." />
       {league.ranked.length === 0 ? (
         <div className="mt-6 rounded-[var(--radius-panel)] border border-dashed border-line p-6">
           <p className="font-semibold">No one is ranked yet.</p>

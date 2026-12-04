@@ -2,7 +2,7 @@ import { ArrowLeftRight } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { JoinGroupCard, useIsMember } from '../app/membership'
+import { FindGroupCard, useMyGroups } from '../app/groups'
 import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
 import { startMatch } from '../db/repo'
@@ -21,7 +21,7 @@ export function NewMatchPage() {
   const [target, setTarget] = useState(11)
   const [teams, setTeams] = useState<Record<TeamId, string[]>>({ A: [], B: [] })
   const navigate = useNavigate()
-  const member = useIsMember()
+  const myGroups = useMyGroups()
   // Interim: the first group you're in (the group picker replaces this).
   const groupId = useLiveQuery(
     async () => (playerId ? (await db.group_members.where('player_id').equals(playerId).first())?.group_id : undefined),
@@ -55,11 +55,11 @@ export function NewMatchPage() {
   const byId = new Map(players.map((p) => [p.id, p]))
   const needed = size * 2
 
-  if (member === false) {
+  if (myGroups && myGroups.length === 0) {
     return (
       <div>
         <h1 className="display text-6xl">New match</h1>
-        <JoinGroupCard reason="Join your group first — matches are played with your group's players." />
+        <FindGroupCard reason="Join or start a group first: matches are played with your group's players." />
       </div>
     )
   }
