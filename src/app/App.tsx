@@ -14,6 +14,7 @@ import { ProfilesPage } from '../pages/ProfilesPage'
 import { RankingsPage } from '../pages/RankingsPage'
 import { ScorePage } from '../pages/ScorePage'
 import { AppLayout } from './AppLayout'
+import { SyncProvider } from '../sync/SyncProvider'
 import { SessionProvider, useSession } from './session'
 
 function RequireSession() {
@@ -27,6 +28,7 @@ function RequireSession() {
 export function AppRoutes() {
   return (
     <SessionProvider>
+      <SyncProvider>
       <DemoBanner />
       <Routes>
         <Route path="/" element={<LandingPage />} />
@@ -48,6 +50,7 @@ export function AppRoutes() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </SyncProvider>
     </SessionProvider>
   )
 }

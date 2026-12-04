@@ -40,7 +40,7 @@ describe('push', () => {
   it('uploads match, roster, then events in order and takes the server number', async () => {
     const m = await localMatch(2)
     expect(m.number).toBeNull()
-    const report = await push(db, server)
+    const report = await push(db, server, me.id)
     expect(server.calls).toEqual(['upsertMatch', 'insertRoster', 'insertEvents'])
     expect(report).toEqual({ success: 3, duplicate: 0, rejected: 0 })
     expect(await statuses(m.id)).toEqual(['synced', 'synced', 'synced'])
@@ -54,11 +54,11 @@ describe('push', () => {
 
   it('marks events the server already has as synced (DUPLICATE)', async () => {
     const m = await localMatch(2)
-    await push(db, server)
+    await push(db, server, me.id)
     // e.g. the response was lost after the server committed
     await db.match_events.where('match_id').equals(m.id).modify({ sync_status: 'pending' })
     await db.matches.update(m.id, { sync_status: 'pending' })
-    const report = await push(db, server)
+    const report = await push(db, server, me.id)
     expect(report).toEqual({ success: 0, duplicate: 3, rejected: 0 })
     expect(await statuses(m.id)).toEqual(['synced', 'synced', 'synced'])
     expect(server.events.size).toBe(3)
@@ -66,7 +66,7 @@ describe('push', () => {
 
   it('rejects only the row that clashes on (match_id, seq) and still uploads the rest', async () => {
     const m = await localMatch(1)
-    await push(db, server)
+    await push(db, server, me.id)
     // Someone else's event already took seq 3 on the server.
     server.events.set('foreign', {
       event_id: 'foreign', match_id: m.id, device_id: 'x', user_id: me.id, seq: 3,
@@ -74,29 +74,42 @@ describe('push', () => {
     })
     await appendEvent(db, m.id, me.id, { type: 'RALLY_WON', data: { team: 'A' } }) // seq 3 → clash
     await appendEvent(db, m.id, me.id, { type: 'RALLY_WON', data: { team: 'A' } }) // seq 4
-    const report = await push(db, server)
+    const report = await push(db, server, me.id)
     expect(report).toEqual({ success: 1, duplicate: 0, rejected: 1 })
     expect(await statuses(m.id)).toEqual(['synced', 'synced', 'rejected', 'synced'])
     // A rejected event no longer counts toward the local score.
     expect((await db.matches.get(m.id))!.score_a).toBe(2)
   })
 
-  it('rejects a match the server refuses (RLS), with its events, and never retries it', async () => {
+  it('leaves another player’s unsynced match pending on a shared phone, then uploads it for its owner', async () => {
     const m = await localMatch(1)
-    server.authUser = others[0]!.id // signed in as someone who isn't the scorer
-    const report = await push(db, server)
+    server.authUser = others[0]!.id // Alex signs in on Kean's phone
+    const report = await push(db, server, others[0]!.id)
+    expect(report).toEqual({ success: 0, duplicate: 0, rejected: 0 })
+    expect(server.calls).toEqual([])
+    expect((await db.matches.get(m.id))!.sync_status).toBe('pending')
+    expect(await statuses(m.id)).toEqual(['pending', 'pending'])
+    server.authUser = me.id // Kean signs back in
+    await push(db, server, me.id)
+    expect(await statuses(m.id)).toEqual(['synced', 'synced'])
+  })
+
+  it('rejects a match the server refuses for its owner, with its events, and never retries it', async () => {
+    const m = await localMatch(1)
+    server.failures = [new SyncError('rejected', 'new row violates row-level security policy', '42501')]
+    const report = await push(db, server, me.id)
     expect(report.rejected).toBe(2)
     expect((await db.matches.get(m.id))!.sync_status).toBe('rejected')
     expect(await statuses(m.id)).toEqual(['rejected', 'rejected'])
     server.calls = []
-    await push(db, server)
+    await push(db, server, me.id)
     expect(server.calls).toEqual([])
   })
 
   it('leaves everything pending on a network error', async () => {
     const m = await localMatch(1)
     server.failures = [net()]
-    await expect(push(db, server)).rejects.toMatchObject({ kind: 'network' })
+    await expect(push(db, server, me.id)).rejects.toMatchObject({ kind: 'network' })
     expect(await statuses(m.id)).toEqual(['pending', 'pending'])
     expect((await db.matches.get(m.id))!.sync_status).toBe('pending')
   })
@@ -109,7 +122,7 @@ describe('push', () => {
       await appendEvent(db, m.id, me.id, { type: 'RALLY_WON', data: { team: 'A' } }) // tap during upload
       return r
     }
-    await push(db, server)
+    await push(db, server, me.id)
     expect((await db.matches.get(m.id))!.sync_status).toBe('pending')
     expect(await statuses(m.id)).toEqual(['synced', 'synced', 'pending'])
   })
@@ -177,7 +190,7 @@ describe('pull', () => {
 
   it('never overwrites pending local events or a pending local summary', async () => {
     const m = await localMatch(1)
-    await push(db, server)
+    await push(db, server, me.id)
     await appendEvent(db, m.id, me.id, { type: 'RALLY_WON', data: { team: 'A' } }) // seq 3, pending
     await pull(db, server) // server still has only seq 1-2 and score 1
     expect(await statuses(m.id)).toEqual(['synced', 'synced', 'pending'])
@@ -191,17 +204,42 @@ describe('pull', () => {
 describe('take over scoring', () => {
   it('the old scorer learns the new scorer on pull; its later taps are rejected', async () => {
     const m = await localMatch(1)
-    await push(db, server)
+    await push(db, server, me.id)
     server.takeOver(m.id, others[0]!.id) // Alex takes over on their phone
     await appendEvent(db, m.id, me.id, { type: 'RALLY_WON', data: { team: 'A' } }) // stale tap, pending
     await pull(db, server)
     const local = (await db.matches.get(m.id))!
     expect(local.scorer_id).toBe(others[0]!.id)
     expect(local.score_a).toBe(2) // our pending summary is kept until the push resolves
-    const report = await push(db, server)
+    const report = await push(db, server, me.id)
     expect(report.rejected).toBe(1)
     expect(await statuses(m.id)).toEqual(['synced', 'synced', 'rejected'])
     expect((await db.matches.get(m.id))!.score_a).toBe(1)
+  })
+})
+
+describe('take over scoring on the new scorer’s device', () => {
+  it('uploads a match it did not create without resending the roster', async () => {
+    const m = await localMatch(1)
+    await push(db, server, me.id)
+    const alex = others[0]!
+    server.takeOver(m.id, alex.id)
+    server.authUser = alex.id
+    const db2 = new PickleDB(`sync-test-alex-${Math.random()}`)
+    try {
+      await pull(db2, server)
+      expect((await db2.matches.get(m.id))!.scorer_id).toBe(alex.id)
+      expect(await appendEvent(db2, m.id, alex.id, { type: 'RALLY_WON', data: { team: 'A' } })).not.toBeNull()
+      server.calls = []
+      const report = await push(db2, server, alex.id)
+      expect(report).toEqual({ success: 1, duplicate: 0, rejected: 0 })
+      expect(server.calls).toEqual(['upsertMatch', 'insertEvents'])
+      expect(server.matches.get(m.id)!.score_a).toBe(2)
+      expect((await db2.matches.get(m.id))!.sync_status).toBe('synced')
+    } finally {
+      db2.close()
+      await db2.delete()
+    }
   })
 })
 
@@ -209,7 +247,7 @@ describe('SyncEngine', () => {
   const engineWith = (opts: Partial<ConstructorParameters<typeof SyncEngine>[0]> = {}) => {
     const delays: number[] = []
     const engine = new SyncEngine({
-      db, transport: server, sleep: async (ms) => { delays.push(ms) }, isOnline: () => true, ...opts,
+      db, transport: server, userId: () => me.id, sleep: async (ms) => { delays.push(ms) }, isOnline: () => true, ...opts,
     })
     return { engine, delays }
   }
@@ -252,6 +290,14 @@ describe('SyncEngine', () => {
     await engine.trigger()
     expect(engine.state).toBe('auth')
     expect(await statuses(m.id)).toEqual(['pending', 'pending'])
+  })
+
+  it('pauses without calling the server when no one is signed in', async () => {
+    await localMatch(1)
+    const { engine } = engineWith({ userId: () => null })
+    await engine.trigger()
+    expect(server.calls).toEqual([])
+    expect(engine.state).toBe('auth')
   })
 
   it('does nothing while offline', async () => {

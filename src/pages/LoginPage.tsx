@@ -5,27 +5,27 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
 import { PinPad } from '../components/PinPad'
-import { verifyLocalPin } from '../db/repo'
+import { auth } from '../app/auth'
 import { db } from '../db/schema'
 
 export function LoginPage() {
   const { playerId = '' } = useParams()
   const player = useLiveQuery(async () => (await db.players.get(playerId)) ?? null, [playerId])
   const [pin, setPin] = useState('')
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const { signIn } = useSession()
   const navigate = useNavigate()
 
   useEffect(() => {
     if (pin.length !== 6) return
     let cancelled = false
-    verifyLocalPin(db, playerId, pin).then((ok) => {
+    auth.signIn(playerId, pin).then((r) => {
       if (cancelled) return
-      if (ok) {
+      if (r.ok) {
         signIn(playerId)
         navigate('/home', { replace: true })
       } else {
-        setError(true)
+        setError(r.error)
         setPin('')
       }
     })
@@ -59,14 +59,14 @@ export function LoginPage() {
       )}
       <div className="mt-8 flex flex-1 flex-col items-center">
         <p className={`mb-5 text-sm ${error ? 'font-semibold text-fault' : 'text-muted'}`} aria-live="polite">
-          {error ? "PIN didn't match. Try again." : 'Enter your 6-digit PIN'}
+          {error ?? 'Enter your 6-digit PIN'}
         </p>
         <PinPad
           label="PIN"
           value={pin}
-          error={error}
+          error={error !== null}
           onChange={(v) => {
-            setError(false)
+            setError(null)
             setPin(v)
           }}
         />

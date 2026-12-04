@@ -48,17 +48,28 @@ function toUploadEvent({ sync_status: _s, ...rest }: MatchEvent): UploadEvent {
   return rest as UploadEvent
 }
 
-export async function push(db: PickleDB, transport: Transport): Promise<PushReport> {
+/**
+ * Upload what `userId` (the signed-in player) is allowed to write: matches
+ * they created or score, and only their own events. On a shared phone,
+ * another player's unsynced rows stay pending until that player signs in —
+ * they are never sent under the wrong session (which would REJECT them).
+ */
+export async function push(db: PickleDB, transport: Transport, userId: string): Promise<PushReport> {
   const report: PushReport = { success: 0, duplicate: 0, rejected: 0 }
-  const matches = await db.matches.where('sync_status').equals('pending').sortBy('created_at')
+  const matches = (await db.matches.where('sync_status').equals('pending').sortBy('created_at')).filter(
+    (m) => m.created_by === userId || m.scorer_id === userId,
+  )
 
   for (const match of matches) {
     const pendingEvents = () =>
-      getMatchEvents(db, match.id).then((evs) => evs.filter((e) => e.sync_status === 'pending'))
+      getMatchEvents(db, match.id).then((evs) =>
+        evs.filter((e) => e.sync_status === 'pending' && e.user_id === userId),
+      )
     let number: number
     try {
       ;({ number } = await transport.upsertMatch(toUploadMatch(match)))
-      await transport.insertRoster(await getRoster(db, match.id))
+      // Only the creator writes the roster (a take-over scorer never needs to).
+      if (match.created_by === userId) await transport.insertRoster(await getRoster(db, match.id))
     } catch (e) {
       if (!isRejected(e)) throw e
       const evs = await pendingEvents()
@@ -158,6 +169,8 @@ export interface SyncEngineOptions {
   transport: Transport
   sleep?: (ms: number) => Promise<void>
   isOnline?: () => boolean
+  /** The signed-in server user, or null when there is no usable session. */
+  userId: () => string | null
   /** Try to refresh the session; resolve true if sync should continue. */
   onAuthError?: () => Promise<boolean>
 }
@@ -208,9 +221,11 @@ export class SyncEngine {
     let refreshed = false
     for (;;) {
       if (!this.isOnline()) return this.set('offline')
+      const uid = this.opts.userId()
+      if (!uid) return this.set('auth')
       this.set('syncing')
       try {
-        await push(this.opts.db, this.opts.transport)
+        await push(this.opts.db, this.opts.transport, uid)
         await pull(this.opts.db, this.opts.transport)
         this.lastError = null
         return this.set('idle')

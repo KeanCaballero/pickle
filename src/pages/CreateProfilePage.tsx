@@ -1,10 +1,9 @@
 import { ArrowLeft } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { auth } from '../app/auth'
 import { useSession } from '../app/session'
 import { AVATARS } from '../components/Avatar'
-import { createLocalPlayer } from '../db/repo'
-import { db } from '../db/schema'
 
 export interface ProfileForm {
   name: string
@@ -29,6 +28,7 @@ export function CreateProfilePage() {
   const [form, setForm] = useState<ProfileForm>({ name: '', avatar: '', pin: '', confirm: '', joinCode: '' })
   const [errors, setErrors] = useState<ReturnType<typeof validateProfile>>({})
   const [busy, setBusy] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
   const { signIn } = useSession()
   const navigate = useNavigate()
 
@@ -40,9 +40,15 @@ export function CreateProfilePage() {
     setErrors(found)
     if (Object.keys(found).length) return
     setBusy(true)
-    // Demo mode: the join code is required but not checked (no server yet).
-    const p = await createLocalPlayer(db, { display_name: form.name, avatar: form.avatar, pin: form.pin })
-    signIn(p.id)
+    setFormError(null)
+    const r = await auth.createProfile({ display_name: form.name, avatar: form.avatar, pin: form.pin, joinCode: form.joinCode })
+    setBusy(false)
+    if (!r.ok) {
+      if (r.field === 'joinCode') setErrors({ joinCode: r.error })
+      else setFormError(r.error)
+      return
+    }
+    signIn(r.value.id)
     navigate('/home', { replace: true })
   }
 
@@ -86,8 +92,13 @@ export function CreateProfilePage() {
           <input id="join" className="field uppercase" autoCapitalize="characters" value={form.joinCode} onChange={(e) => set('joinCode')(e.target.value)} />
         </Field>
 
+        {formError && (
+          <p className="text-sm font-medium text-fault" role="alert">
+            {formError}
+          </p>
+        )}
         <button className="btn btn-primary mt-2 w-full" disabled={busy}>
-          Create profile
+          {busy ? 'Creating…' : 'Create profile'}
         </button>
       </form>
     </div>

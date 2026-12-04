@@ -8,3 +8,6 @@ test-results
 playwright-report
 .superpowers
 *.log
+
+# any local env file (.env.local, .env.development.local, …)
+*.local

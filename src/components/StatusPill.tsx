@@ -1,7 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useSession } from '../app/session'
 import { db } from '../db/schema'
 import { isDemoMode } from '../lib/env'
+import { useSyncState } from '../sync/SyncProvider'
 
 export function useOnline() {
   const [online, setOnline] = useState(() => navigator.onLine)
@@ -20,10 +23,12 @@ export function useOnline() {
 
 /**
  * Connection + sync status, in text as well as color.
- * M1 has no backend, so in demo mode everything is "saved on this device".
+ * Demo mode has no backend, so everything is "saved on this device".
  */
 export function StatusPill() {
   const online = useOnline()
+  const sync = useSyncState()
+  const { playerId } = useSession()
   const pending = useLiveQuery(() => db.match_events.where('sync_status').equals('pending').count(), [], 0)
 
   let text: string
@@ -31,11 +36,20 @@ export function StatusPill() {
   if (isDemoMode) {
     text = 'Saved on this device'
     tone = 'bg-raised text-chalk'
-  } else if (!online) {
+  } else if (!online || sync === 'offline') {
     text = 'Offline — saved on this device'
     tone = 'bg-paddle text-court'
+  } else if (sync === 'auth') {
+    return (
+      <Link to={playerId ? `/login/${playerId}` : '/profiles'} role="status" className="rounded-full bg-paddle px-3 py-1 text-xs font-bold text-court">
+        Sign in again to sync
+      </Link>
+    )
+  } else if (sync === 'error') {
+    text = 'Sync paused — saved on this device'
+    tone = 'bg-raised text-paddle'
   } else if (pending > 0) {
-    text = `Syncing — ${pending} pending`
+    text = sync === 'retrying' ? `Retrying — ${pending} waiting` : `Syncing — ${pending} pending`
     tone = 'bg-raised text-ball'
   } else {
     text = 'All synced'
