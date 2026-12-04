@@ -85,22 +85,46 @@ describe('Rankings', () => {
 })
 
 describe('Player profile', () => {
-  it('shows rating, record and rating change per match', async () => {
+  it('shows overall rating, record and rating change per match, tagged with its group', async () => {
     await playDoubles()
     at(`/players/${p.Alex!.id}`)
     expect(await screen.findByRole('heading', { name: 'Alex' })).toBeInTheDocument()
-    expect(screen.getByText(/#1 · PickleRank/)).toBeInTheDocument()
-    expect(screen.getByText('1016')).toBeInTheDocument()
-    expect(screen.getByText('1–0')).toBeInTheDocument()
-    const history = screen.getByRole('heading', { name: /match history/i }).parentElement!
-    expect(within(history).getByText('+16')).toBeInTheDocument()
+    expect(await screen.findByText(/#1 overall · PickleRank/)).toBeInTheDocument()
+    expect(screen.getByLabelText('PickleRank 1016')).toBeInTheDocument()
+    const history = (await screen.findByRole('heading', { name: /match history/i })).parentElement!
+    expect(await within(history).findByText('+16')).toBeInTheDocument()
     expect(within(history).getByText(/vs mark \+ jay/i)).toBeInTheDocument()
+    expect(within(history).getByText('Crew')).toBeInTheDocument()
   })
 
   it('shows an empty history for a player with no games', async () => {
     at(`/players/${p.Zoe!.id}`)
     expect(await screen.findByText(/no finished matches yet/i)).toBeInTheDocument()
-    expect(screen.getByText(/not ranked yet/i)).toBeInTheDocument()
+    expect(screen.getByText(/not ranked yet · PickleRank/i)).toBeInTheDocument()
+  })
+
+  it('shows "You vs" only for players you have met', async () => {
+    await playDoubles()
+    const { unmount } = at(`/players/${p.Mark!.id}`)
+    const vs = await screen.findByRole('region', { name: 'You vs Mark' })
+    expect(within(vs).getByText('Against')).toBeInTheDocument()
+    expect(within(vs).getByText('1–0')).toBeInTheDocument()
+    unmount()
+    at(`/players/${p.Zoe!.id}`)
+    await screen.findByRole('heading', { name: 'Zoe' })
+    await screen.findByText(/no finished matches yet/i)
+    expect(screen.queryByRole('region', { name: /you vs/i })).toBeNull()
+  })
+
+  it('lists their groups with rank, and rivals', async () => {
+    await playDoubles()
+    at(`/players/${p.Jay!.id}`)
+    const groups = (await screen.findByRole('heading', { name: 'Groups' })).parentElement!
+    expect(await within(groups).findByText('Crew')).toBeInTheDocument()
+    expect(within(groups).getByText('#3')).toBeInTheDocument()
+    const rivals = (await screen.findByRole('heading', { name: 'Rivals' })).parentElement!
+    expect(await within(rivals).findByText('Kean')).toBeInTheDocument()
+    expect(within(rivals).getByText('Alex')).toBeInTheDocument()
   })
 })
 

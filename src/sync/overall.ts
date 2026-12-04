@@ -86,8 +86,8 @@ export function makeOverall(db: PickleDB, remote: Remote | null) {
     fetchOverall: () => cached('overall', () => (remote ? remote.overall() : localOverall(db))),
     fetchPlayerHistory: (playerId: string, before?: string) =>
       // Only the first page is kept for offline use.
-      before && remote
-        ? remote.history(playerId, before).then((data) => ({ data, updatedAt: new Date().toISOString(), stale: false }))
+      before
+        ? (remote ? remote.history(playerId, before) : localHistory(db, playerId, before)).then((data) => ({ data, updatedAt: new Date().toISOString(), stale: false }))
         : cached(`history:${playerId}`, () => (remote ? remote.history(playerId) : localHistory(db, playerId))),
     fetchPlayerGroups: (playerId: string) =>
       cached(`groups:${playerId}`, () => (remote ? remote.playerGroups(playerId) : localPlayerGroups(db, playerId))),
@@ -130,13 +130,13 @@ async function localOverall(db: PickleDB): Promise<OverallEntry[]> {
     .sort((a, b) => b.rating - a.rating || a.player.display_name.localeCompare(b.player.display_name))
 }
 
-async function localHistory(db: PickleDB, playerId: string): Promise<HistoryItem[]> {
+async function localHistory(db: PickleDB, playerId: string, before?: string): Promise<HistoryItem[]> {
   const all = await completedWithTeams(db)
   const { changes } = computeRatings(all.map((x) => x.rated))
   const players = new Map((await db.players.toArray()).map((p) => [p.id, p]))
   const groups = new Map((await db.groups.toArray()).map((g) => [g.id, g.name]))
   return all
-    .filter((x) => x.rows.some((r) => r.player_id === playerId))
+    .filter((x) => x.rows.some((r) => r.player_id === playerId) && (!before || x.m.finished_at! < before))
     .sort((a, b) => b.m.finished_at!.localeCompare(a.m.finished_at!) || b.m.id.localeCompare(a.m.id))
     .slice(0, HISTORY_PAGE)
     .map(({ m, rows }) => ({
