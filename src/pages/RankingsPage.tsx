@@ -70,7 +70,7 @@ function OverallBoard() {
   )
 }
 
-function GroupBoard({ groupId }: { groupId: string }) {
+export function GroupBoard({ groupId }: { groupId: string }) {
   const data = useGroupLeague(groupId)
   const { playerId } = useSession()
   if (!data) return null

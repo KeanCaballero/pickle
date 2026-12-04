@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -125,6 +125,52 @@ describe('Player profile', () => {
     const rivals = (await screen.findByRole('heading', { name: 'Rivals' })).parentElement!
     expect(await within(rivals).findByText('Kean')).toBeInTheDocument()
     expect(within(rivals).getByText('Alex')).toBeInTheDocument()
+  })
+})
+
+describe('Group page', () => {
+  it('shows host tools to the host only', async () => {
+    const user = userEvent.setup()
+    const { unmount } = at(`/groups/${gid}`)
+    expect(await screen.findByRole('heading', { name: 'Crew' })).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Members' }))
+    expect(await screen.findByRole('button', { name: /rename group/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remove Alex' })).toBeInTheDocument()
+    unmount()
+
+    localStorage.setItem(SESSION_KEY, p.Alex!.id)
+    at(`/groups/${gid}`)
+    await user.click(await screen.findByRole('tab', { name: 'Members' }))
+    expect(await screen.findByText('Host')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /rename group/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^remove/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /make .* host/i })).toBeNull()
+  })
+
+  it('lets a member leave after confirming', async () => {
+    localStorage.setItem(SESSION_KEY, p.Alex!.id)
+    const user = userEvent.setup()
+    at(`/groups/${gid}`)
+    await user.click(await screen.findByRole('button', { name: 'Leave group' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Leave Crew?' })
+    await user.click(within(sheet).getByRole('button', { name: 'Leave' }))
+    await waitFor(async () => expect(await db.group_members.get([gid, p.Alex!.id])).toBeUndefined())
+  })
+
+  it('stops the last host leaving while others remain', async () => {
+    const user = userEvent.setup()
+    at(`/groups/${gid}`)
+    await user.click(await screen.findByRole('button', { name: 'Leave group' }))
+    expect(await screen.findByText('Make someone else host first.')).toBeInTheDocument()
+    expect(await db.group_members.get([gid, p.Kean!.id])).toBeDefined()
+  })
+
+  it('shows the best duo once a pair has played 3 games together', async () => {
+    for (let i = 0; i < 3; i++) await playDoubles()
+    at(`/groups/${gid}`)
+    const duo = (await screen.findByRole('heading', { name: 'Best duo' })).parentElement!
+    expect(within(duo).getByText(/alex/i)).toHaveTextContent(/kean/i)
+    expect(within(duo).getByText('3–0')).toBeInTheDocument()
   })
 })
 
