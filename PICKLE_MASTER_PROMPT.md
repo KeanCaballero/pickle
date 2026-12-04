@@ -49,7 +49,7 @@ future matches, photo uploads, AI features.
 - **Backend:** Supabase (Postgres, Auth, RLS, Realtime, Edge Functions)
 - **Offline:** Dexie (IndexedDB), vite-plugin-pwa
 - **Tests:** Vitest, React Testing Library, Playwright
-- **Deploy target:** Vercel (prepare only; I deploy)
+- **Deploy target:** Vercel project `pickle-hq` → https://pickle-hq.vercel.app (prepare only; I deploy)
 
 Stick to this stack. Add a library only when it solves a concrete problem the
 stack cannot. Keep animation to CSS for now, structured so GSAP or Framer

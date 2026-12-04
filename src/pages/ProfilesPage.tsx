@@ -74,9 +74,9 @@ function JoinCodeForm() {
     <form noValidate onSubmit={submit} className="mt-10 rounded-[var(--radius-panel)] bg-surface p-6">
       <label htmlFor="group-code" className="block font-semibold">First time on this device?</label>
       <p className="mt-1 text-sm text-muted">Enter your group's join code to see who's playing.</p>
-      <div className="mt-4 flex gap-2">
-        <input id="group-code" className="field uppercase" autoCapitalize="characters" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
-        <button className="btn btn-light shrink-0" disabled={busy}>{busy ? 'Checking…' : 'Show players'}</button>
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <input id="group-code" className="field min-w-0 flex-1 uppercase" autoCapitalize="characters" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
+        <button className="btn btn-light w-full shrink-0 sm:w-auto" disabled={busy}>{busy ? 'Checking…' : 'Show players'}</button>
       </div>
       {error && <p className="mt-2 text-sm font-medium text-fault" role="alert">{error}</p>}
       {empty && <p className="mt-2 text-sm text-muted">No one has joined yet. Create the first profile below.</p>}
