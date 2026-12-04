@@ -4,7 +4,7 @@
  * every tap is written here first.
  */
 import Dexie, { type Table } from 'dexie'
-import type { MatchEvent, MatchFormat, MatchStatus, TeamId } from '../domain/types'
+import type { MatchEvent, MatchFormat, MatchStatus, SyncStatus, TeamId } from '../domain/types'
 import { isDemoMode } from '../lib/env'
 
 export interface PlayerRow {
@@ -22,7 +22,8 @@ export interface LocalPinRow {
 
 export interface MatchRow {
   id: string
-  number: number
+  /** Server-assigned in live mode (null until first sync); local count in demo mode. */
+  number: number | null
   created_by: string
   scorer_id: string
   format: MatchFormat
@@ -37,6 +38,14 @@ export interface MatchRow {
   created_at: string
   started_at: string
   finished_at: string | null
+  /** Local only: does the server need this row's summary? Never uploaded. */
+  sync_status: SyncStatus
+}
+
+/** Local key/value store, e.g. the download cursor. Never synced. */
+export interface MetaRow {
+  key: string
+  value: string
 }
 
 export interface MatchPlayerRow {
@@ -53,6 +62,7 @@ export class PickleDB extends Dexie {
   match_players!: Table<MatchPlayerRow, [string, string]>
   match_events!: Table<MatchEvent, string>
   local_pins!: Table<LocalPinRow, string>
+  meta!: Table<MetaRow, string>
 
   constructor(name = 'pickle') {
     super(name)
@@ -76,6 +86,17 @@ export class PickleDB extends Dexie {
           })
         await tx.table('local_pins').bulkPut(pins)
       })
+    // v3: per-match sync status (summary upload) and the download cursor.
+    this.version(3)
+      .stores({ matches: 'id, status, created_at, finished_at, sync_status', meta: 'key' })
+      .upgrade((tx) =>
+        tx
+          .table('matches')
+          .toCollection()
+          .modify((m: Partial<MatchRow>) => {
+            m.sync_status ??= 'pending'
+          }),
+      )
   }
 }
 

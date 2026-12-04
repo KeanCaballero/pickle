@@ -1,6 +1,7 @@
 /** Local repositories over Dexie. All writes are local-first. */
 import { accepts, replay } from '../domain/scoring'
 import type { EventPayload, MatchEvent, MatchFormat, Teams } from '../domain/types'
+import { isDemoMode } from '../lib/env'
 import { deviceId, uuid } from '../lib/ids'
 import type { MatchPlayerRow, MatchRow, PickleDB, PlayerRow } from './schema'
 
@@ -45,13 +46,16 @@ export interface StartMatchInput {
   win_by: number
   teams: Teams
   location?: string | null
+  /** 'local' = count + 1 (demo). 'server' = null until the first sync assigns it. */
+  numbering?: 'local' | 'server'
 }
 
 export async function startMatch(db: PickleDB, input: StartMatchInput): Promise<MatchRow> {
   const now = new Date().toISOString()
   const id = uuid()
   return db.transaction('rw', db.matches, db.match_players, db.match_events, async () => {
-    const number = (await db.matches.count()) + 1
+    const numbering = input.numbering ?? (isDemoMode ? 'local' : 'server')
+    const number = numbering === 'local' ? (await db.matches.count()) + 1 : null
     const match: MatchRow = {
       id,
       number,
@@ -69,6 +73,7 @@ export async function startMatch(db: PickleDB, input: StartMatchInput): Promise<
       created_at: now,
       started_at: now,
       finished_at: null,
+      sync_status: 'pending',
     }
     const roster: MatchPlayerRow[] = (['A', 'B'] as const).flatMap((team) =>
       input.teams[team].map((player_id, position) => ({ match_id: id, player_id, team, position })),
@@ -107,6 +112,32 @@ export async function getMatchEvents(db: PickleDB, matchId: string): Promise<Mat
   return db.match_events.where('[match_id+seq]').between([matchId, 0], [matchId, Infinity]).toArray()
 }
 
+/** Events that count: rejected events stay visible but never score (server is the truth). */
+export const countedEvents = (events: readonly MatchEvent[]) => events.filter((e) => e.sync_status !== 'rejected')
+
+/**
+ * Rebuild a match's summary columns from a replay of its counted events.
+ * Leaves sync_status alone; callers decide whether the change is local.
+ * Returns false when there is nothing to replay yet.
+ */
+export async function refreshSummary(db: PickleDB, matchId: string): Promise<boolean> {
+  const events = countedEvents(await getMatchEvents(db, matchId))
+  if (events[0]?.type !== 'MATCH_STARTED') return false
+  const state = replay(events)
+  const finished = state.status === 'completed'
+  const prev = await db.matches.get(matchId)
+  const finishEvent = [...events].reverse().find((e) => e.type === 'MATCH_FINISHED')
+  await db.matches.update(matchId, {
+    status: state.status,
+    score_a: state.score.A,
+    score_b: state.score.B,
+    winner: finished ? state.winner : null,
+    notes: state.notes.length ? state.notes.join('\n') : null,
+    finished_at: finished ? (prev?.finished_at ?? finishEvent?.created_at ?? null) : null,
+  })
+  return true
+}
+
 /**
  * Append one event, then refresh the match summary row from a full replay.
  * Returns null and writes nothing when the engine would ignore the event
@@ -120,21 +151,12 @@ export async function appendEvent(
 ): Promise<MatchEvent | null> {
   return db.transaction('rw', db.matches, db.match_events, async () => {
     const events = await getMatchEvents(db, matchId)
-    if (!accepts(replay(events), payload)) return null
+    if (!accepts(replay(countedEvents(events)), payload)) return null
     const seq = (events.at(-1)?.seq ?? 0) + 1
     const ev = makeEvent(matchId, userId, seq, payload)
     await db.match_events.add(ev)
-    const state = replay([...events, ev])
-    const finished = state.status === 'completed'
-    const prev = await db.matches.get(matchId)
-    await db.matches.update(matchId, {
-      status: state.status,
-      score_a: state.score.A,
-      score_b: state.score.B,
-      winner: finished ? state.winner : null,
-      notes: state.notes.length ? state.notes.join('\n') : null,
-      finished_at: finished ? (prev?.finished_at ?? ev.created_at) : null,
-    })
+    await refreshSummary(db, matchId)
+    await db.matches.update(matchId, { sync_status: 'pending' })
     return ev
   })
 }

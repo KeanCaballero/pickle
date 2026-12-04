@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { getMatchEvents, getRoster } from '../db/repo'
+import { countedEvents, getMatchEvents, getRoster } from '../db/repo'
 import { db, type MatchRow, type PlayerRow } from '../db/schema'
 import { replay, type ScoreState } from '../domain/scoring'
 import type { MatchEvent } from '../domain/types'
@@ -21,7 +21,7 @@ export function useMatch(id: string): MatchView | null | undefined {
     const match = await db.matches.get(id)
     if (!match) return null
     const events = await getMatchEvents(db, id)
-    return { match, events, state: replay(events) }
+    return { match, events, state: replay(countedEvents(events)) }
   }, [id])
 }
 
@@ -39,4 +39,5 @@ export function formatDuration(startIso: string, endIso: string | null): string 
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`
 }
 
-export const matchNo = (n: number) => `#${String(n).padStart(3, '0')}`
+/** Server-numbered matches show a dash until their first sync. */
+export const matchNo = (n: number | null) => (n === null ? '#—' : `#${String(n).padStart(3, '0')}`)

@@ -144,6 +144,38 @@ describe('G-001: PIN hashes live in a local-only table', () => {
   })
 })
 
+describe('Dexie v3: per-match sync status', () => {
+  it('upgrading a v2 database marks existing matches pending and keeps their numbers', async () => {
+    const name = `upgrade-${++n}`
+    const v2 = new Dexie(name)
+    v2.version(1).stores({
+      players: 'id, display_name',
+      matches: 'id, status, created_at, finished_at',
+      match_players: '[match_id+player_id], match_id, player_id',
+      match_events: 'event_id, match_id, [match_id+seq], sync_status',
+    })
+    v2.version(2).stores({ local_pins: 'player_id' })
+    await v2.table('matches').add({ id: 'm1', number: 7, status: 'completed', created_at: '2026-01-01', finished_at: '2026-01-01' })
+    v2.close()
+
+    const v3 = new PickleDB(name)
+    await v3.open()
+    const m = (await v3.matches.get('m1'))!
+    expect(m.sync_status).toBe('pending')
+    expect(m.number).toBe(7)
+    expect(await v3.matches.where('sync_status').equals('pending').count()).toBe(1)
+    v3.close()
+  })
+
+  it('live-mode matches have no number until the server assigns one', async () => {
+    const p = await createLocalPlayer(db, { display_name: 'Kean', avatar: '🦊', pin: '123456' })
+    const q = await createLocalPlayer(db, { display_name: 'Alex', avatar: '🌊', pin: '123456' })
+    const m = await startMatch(db, { scorer_id: p.id, format: 'singles', target_points: 11, win_by: 2, teams: { A: [p.id], B: [q.id] }, numbering: 'server' })
+    expect(m.number).toBeNull()
+    expect(m.sync_status).toBe('pending')
+  })
+})
+
 describe('G-002: demo and live data use separate databases', () => {
   it('keeps the existing name for demo mode and a separate one for live mode', () => {
     expect(dbNameFor(true)).toBe('pickle')
