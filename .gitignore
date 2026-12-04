@@ -1,0 +1,10 @@
+node_modules
+dist
+dev-dist
+.env.local
+.env.*.local
+coverage
+test-results
+playwright-report
+.superpowers
+*.log

@@ -1,0 +1,186 @@
+@import '@fontsource-variable/archivo/wdth.css';
+@import 'tailwindcss';
+
+/* ---------------------------------------------------------------------------
+   PICKLE design tokens
+   court  #111311  app background (night court)
+   surface#1B1E1B  raised panels
+   line   #2C302C  hairlines, court lines on dark
+   ball   #CFF26B  primary accent (dark text on it)
+   pickle #5DAE3B  wins / positive
+   chalk  #F4F1E8  text on dark, light sections
+   muted  #A3A89F  secondary text
+   paddle #FF7A2F  live / offline / rival accents
+   --------------------------------------------------------------------------- */
+@theme {
+  --color-court: #111311;
+  --color-surface: #1b1e1b;
+  --color-raised: #232723;
+  --color-line: #2c302c;
+  --color-ball: #cff26b;
+  --color-ball-deep: #b6dc4a;
+  --color-pickle: #5dae3b;
+  --color-chalk: #f4f1e8;
+  --color-muted: #a3a89f;
+  --color-paddle: #ff7a2f;
+  --color-fault: #ff5a4f;
+
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+
+  --radius-panel: 1.25rem;
+  --radius-chip: 0.625rem;
+}
+
+@layer base {
+  html {
+    background: var(--color-court);
+    color: var(--color-chalk);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+    font-variation-settings: 'wdth' 100;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ball);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: var(--color-ball);
+    color: var(--color-court);
+  }
+}
+
+@layer components {
+  /* Condensed heavy display type — headlines, scores, ratings. */
+  .display {
+    font-stretch: 62%;
+    font-variation-settings: 'wdth' 62;
+    font-weight: 900;
+    text-transform: uppercase;
+    line-height: 0.86;
+    letter-spacing: -0.01em;
+  }
+  .numeric {
+    font-variant-numeric: tabular-nums;
+  }
+  .label {
+    font-stretch: 112%;
+    font-variation-settings: 'wdth' 112;
+    font-weight: 650;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    color: var(--color-muted);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0 1.125rem;
+    border-radius: 999px;
+    font-weight: 800;
+    font-variation-settings: 'wdth' 110;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    font-size: 0.9375rem;
+    transition:
+      transform 120ms ease,
+      background-color 160ms ease;
+    user-select: none;
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  .btn-primary {
+    background: var(--color-ball);
+    color: var(--color-court);
+  }
+  .btn-primary:hover {
+    background: var(--color-ball-deep);
+  }
+  .btn-light {
+    background: var(--color-chalk);
+    color: var(--color-court);
+  }
+  .btn-ghost {
+    border: 1.5px solid var(--color-line);
+    color: var(--color-chalk);
+  }
+  .btn-ghost:hover {
+    border-color: var(--color-muted);
+  }
+
+  .field {
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0 1rem;
+    border-radius: 0.875rem;
+    background: var(--color-surface);
+    border: 1.5px solid var(--color-line);
+    color: var(--color-chalk);
+    font-size: 1.0625rem;
+  }
+  .field:focus {
+    border-color: var(--color-ball);
+    outline: none;
+  }
+
+  .panel {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-panel);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  75% { transform: translateX(8px); }
+}
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+/* Landing: tagline words light up as they cross the trigger line. */
+.reveal-word {
+  color: color-mix(in srgb, var(--color-chalk) 28%, transparent);
+  transition: color 700ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.reveal-word.lit {
+  color: var(--color-chalk);
+}
+/* Landing: the hero ball floats gently. */
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(12deg); }
+}
+.hero-ball {
+  animation: float 4.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal-word { color: var(--color-chalk); }
+  .hero-ball { animation: none; }
+}

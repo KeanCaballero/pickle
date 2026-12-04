@@ -1,0 +1,72 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { AppRoutes } from '../../src/app/App'
+import { validateProfile } from '../../src/pages/CreateProfilePage'
+
+beforeAll(() => {
+  // jsdom lacks these browser APIs used by the landing page.
+  globalThis.IntersectionObserver ??= class {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+    takeRecords() { return [] }
+    root = null
+    rootMargin = ''
+    thresholds = []
+  } as unknown as typeof IntersectionObserver
+  window.matchMedia ??= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+})
+
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  )
+
+describe('landing', () => {
+  it('renders the hero headline and demo banner', () => {
+    at('/')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/play\.\s*compete\.\s*improve\./i)
+    expect(screen.getByRole('note')).toHaveTextContent(/demo mode/i)
+  })
+
+  it('GET STARTED goes to /profiles', async () => {
+    at('/')
+    await userEvent.click(screen.getAllByRole('link', { name: /get started/i })[0]!)
+    expect(await screen.findByRole('heading', { name: /who's playing/i })).toBeInTheDocument()
+  })
+})
+
+describe('protected routes', () => {
+  it.each(['/home', '/matches', '/matches/new', '/rankings'])('%s redirects to /profiles when signed out', async (path) => {
+    localStorage.clear()
+    at(path)
+    expect(await screen.findByRole('heading', { name: /who's playing/i })).toBeInTheDocument()
+  })
+})
+
+describe('create profile validation', () => {
+  const ok = { name: 'Kean', avatar: '🦊', pin: '123456', confirm: '123456', joinCode: 'ABC' }
+  it('accepts a valid form', () => expect(validateProfile(ok)).toEqual({}))
+  it('requires a 6-digit PIN', () => {
+    expect(validateProfile({ ...ok, pin: '12345', confirm: '12345' }).pin).toBeTruthy()
+    expect(validateProfile({ ...ok, pin: '12a456', confirm: '12a456' }).pin).toBeTruthy()
+  })
+  it('requires matching confirmation', () => expect(validateProfile({ ...ok, confirm: '654321' }).confirm).toBeTruthy())
+  it('requires the join code', () => expect(validateProfile({ ...ok, joinCode: '  ' }).joinCode).toBeTruthy())
+  it('requires a name and avatar', () => {
+    const e = validateProfile({ ...ok, name: ' ', avatar: '' })
+    expect(e.name).toBeTruthy()
+    expect(e.avatar).toBeTruthy()
+  })
+
+  it('shows inline errors when submitted empty', async () => {
+    at('/create-profile')
+    await userEvent.click(screen.getByRole('button', { name: /create profile/i }))
+    expect(screen.getByText(/PIN must be exactly 6 digits/i)).toBeInTheDocument()
+    expect(screen.getByText(/enter the group join code/i)).toBeInTheDocument()
+  })
+})
