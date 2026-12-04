@@ -2,11 +2,12 @@ import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from '../../src/app/App'
-import { appendEvent, createLocalPlayer, startMatch } from '../../src/db/repo'
+import { appendEvent, createLocalGroup, createLocalPlayer, joinLocalGroup, startMatch } from '../../src/db/repo'
 import { db, type PlayerRow } from '../../src/db/schema'
 
 const SESSION_KEY = 'pickle.session.player_id'
 let p: Record<string, PlayerRow> = {}
+let gid = ''
 
 async function seedPlayers() {
   await Promise.all(db.tables.map((t) => t.clear()))
@@ -15,13 +16,16 @@ async function seedPlayers() {
   for (const name of ['Kean', 'Alex', 'Mark', 'Jay', 'Zoe']) {
     p[name] = await createLocalPlayer(db, { display_name: name, avatar: '🥒', pin: '123456' })
   }
+  const g = await createLocalGroup(db, { name: 'Crew', created_by: p.Kean!.id })
+  gid = g.id
+  for (const name of ['Alex', 'Mark', 'Jay', 'Zoe']) await joinLocalGroup(db, gid, p[name]!.id)
   localStorage.setItem(SESSION_KEY, p.Kean!.id)
 }
 
 /** Kean + Alex beat Mark + Jay 2–0 (game to 2, win by 2). */
 async function playDoubles() {
   const m = await startMatch(db, {
-    scorer_id: p.Kean!.id, format: 'doubles', target_points: 2, win_by: 2,
+    group_id: gid, scorer_id: p.Kean!.id, format: 'doubles', target_points: 2, win_by: 2,
     teams: { A: [p.Kean!.id, p.Alex!.id], B: [p.Mark!.id, p.Jay!.id] },
   })
   for (let i = 0; i < 2; i++) await appendEvent(db, m.id, p.Kean!.id, { type: 'RALLY_WON', data: { team: 'A' } })

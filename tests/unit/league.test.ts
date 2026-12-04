@@ -4,7 +4,7 @@ import type { MatchPlayerRow, MatchRow, PlayerRow } from '../../src/db/schema'
 
 const p = (id: string): PlayerRow => ({ id, display_name: id.toUpperCase(), avatar: '🥒', created_at: '2026-01-01' })
 const match = (id: string, finished: string | null, winner: 'A' | 'B' | null, status: MatchRow['status'] = 'completed'): MatchRow => ({
-  id, number: 1, created_by: 'a', scorer_id: 'a', format: 'singles', status, target_points: 11, win_by: 2,
+  id, group_id: 'g', number: 1, created_by: 'a', scorer_id: 'a', format: 'singles', status, target_points: 11, win_by: 2,
   score_a: 11, score_b: 5, winner, location: null, notes: null, created_at: '2026-01-01', started_at: '2026-01-01', finished_at: finished, sync_status: 'synced',
 })
 const r = (match_id: string, player_id: string, team: 'A' | 'B'): MatchPlayerRow => ({ match_id, player_id, team, position: 0 })

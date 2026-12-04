@@ -3,7 +3,9 @@ import Dexie from 'dexie'
 import { PickleDB, dbNameFor } from '../../src/db/schema'
 import {
   appendEvent,
+  createLocalGroup,
   createLocalPlayer,
+  joinLocalGroup,
   getMatchEvents,
   listMatches,
   startMatch,
@@ -13,6 +15,8 @@ import { replay } from '../../src/domain/scoring'
 
 let db: PickleDB
 let n = 0
+/** Group holding everyone made by fourPlayers(). */
+let gid = ''
 beforeEach(async () => {
   db = new PickleDB(`test-${++n}`)
   await db.open()
@@ -22,6 +26,8 @@ async function fourPlayers() {
   const names = ['Kean', 'Alex', 'Mark', 'Jay']
   const ps = []
   for (const name of names) ps.push(await createLocalPlayer(db, { display_name: name, avatar: '🥒', pin: '123456' }))
+  gid = (await createLocalGroup(db, { name: 'Crew', created_by: ps[0]!.id })).id
+  for (const p of ps.slice(1)) await joinLocalGroup(db, gid, p.id)
   return ps
 }
 
@@ -46,6 +52,7 @@ describe('matches and events', () => {
   it('starts a match with a MATCH_STARTED event and roster rows', async () => {
     const [k, a, m, j] = await fourPlayers()
     const match = await startMatch(db, {
+      group_id: gid,
       scorer_id: k!.id,
       format: 'doubles',
       target_points: 11,
@@ -63,6 +70,7 @@ describe('matches and events', () => {
   it('appends events with increasing seq and keeps the match summary current', async () => {
     const [k, a, m, j] = await fourPlayers()
     const match = await startMatch(db, {
+      group_id: gid,
       scorer_id: k!.id, format: 'doubles', target_points: 11, win_by: 2,
       teams: { A: [k!.id, a!.id], B: [m!.id, j!.id] },
     })
@@ -78,6 +86,7 @@ describe('matches and events', () => {
   it('survives reopening the database (reload)', async () => {
     const [k, a, m, j] = await fourPlayers()
     const match = await startMatch(db, {
+      group_id: gid,
       scorer_id: k!.id, format: 'doubles', target_points: 11, win_by: 2,
       teams: { A: [k!.id, a!.id], B: [m!.id, j!.id] },
     })
@@ -103,6 +112,7 @@ describe('G-003: engine-rejected events are not stored', () => {
   it('a rally while paused writes nothing and returns null', async () => {
     const [k, a, m, j] = await fourPlayers()
     const match = await startMatch(db, {
+      group_id: gid,
       scorer_id: k!.id, format: 'doubles', target_points: 11, win_by: 2,
       teams: { A: [k!.id, a!.id], B: [m!.id, j!.id] },
     })
@@ -170,7 +180,9 @@ describe('Dexie v3: per-match sync status', () => {
   it('live-mode matches have no number until the server assigns one', async () => {
     const p = await createLocalPlayer(db, { display_name: 'Kean', avatar: '🦊', pin: '123456' })
     const q = await createLocalPlayer(db, { display_name: 'Alex', avatar: '🌊', pin: '123456' })
-    const m = await startMatch(db, { scorer_id: p.id, format: 'singles', target_points: 11, win_by: 2, teams: { A: [p.id], B: [q.id] }, numbering: 'server' })
+    const g = await createLocalGroup(db, { name: 'Crew', created_by: p.id })
+    await joinLocalGroup(db, g.id, q.id)
+    const m = await startMatch(db, { group_id: g.id, scorer_id: p.id, format: 'singles', target_points: 11, win_by: 2, teams: { A: [p.id], B: [q.id] }, numbering: 'server' })
     expect(m.number).toBeNull()
     expect(m.sync_status).toBe('pending')
   })
@@ -180,5 +192,71 @@ describe('G-002: demo and live data use separate databases', () => {
   it('keeps the existing name for demo mode and a separate one for live mode', () => {
     expect(dbNameFor(true)).toBe('pickle')
     expect(dbNameFor(false)).toBe('pickle-live')
+  })
+})
+
+describe('Dexie v4: groups on the phone', () => {
+  it('a new group makes its creator the host', async () => {
+    const k = await createLocalPlayer(db, { display_name: 'Kean', avatar: '🦊', pin: '123456' })
+    const g = await createLocalGroup(db, { name: ' Tuesday Crew ', created_by: k.id })
+    expect(g.name).toBe('Tuesday Crew')
+    expect(await db.group_members.get([g.id, k.id])).toMatchObject({ role: 'host' })
+  })
+
+  it('stores the group on a new match', async () => {
+    const [k, a] = await fourPlayers()
+    const g = await createLocalGroup(db, { name: 'Crew', created_by: k!.id })
+    await joinLocalGroup(db, g.id, a!.id)
+    const m = await startMatch(db, { group_id: g.id, scorer_id: k!.id, format: 'singles', target_points: 11, win_by: 2, teams: { A: [k!.id], B: [a!.id] } })
+    expect((await db.matches.get(m.id))!.group_id).toBe(g.id)
+    expect(await db.matches.where('group_id').equals(g.id).count()).toBe(1)
+  })
+
+  it('refuses a match with a player from outside the group', async () => {
+    const [k, a] = await fourPlayers()
+    const g = await createLocalGroup(db, { name: 'Crew', created_by: k!.id })
+    await expect(
+      startMatch(db, { group_id: g.id, scorer_id: k!.id, format: 'singles', target_points: 11, win_by: 2, teams: { A: [k!.id], B: [a!.id] } }),
+    ).rejects.toThrow('NOT_A_MEMBER')
+    expect(await db.matches.count()).toBe(0)
+  })
+
+  it('upgrading a v3 database puts everyone and every match in a Demo group', async () => {
+    const name = `upgrade-${++n}`
+    const v3 = new Dexie(name)
+    v3.version(1).stores({
+      players: 'id, display_name',
+      matches: 'id, status, created_at, finished_at',
+      match_players: '[match_id+player_id], match_id, player_id',
+      match_events: 'event_id, match_id, [match_id+seq], sync_status',
+    })
+    v3.version(2).stores({ local_pins: 'player_id' })
+    v3.version(3).stores({ matches: 'id, status, created_at, finished_at, sync_status', meta: 'key' })
+    await v3.table('players').bulkAdd([
+      { id: 'p2', display_name: 'Alex', avatar: 'a', created_at: '2026-01-02' },
+      { id: 'p1', display_name: 'Kean', avatar: 'k', created_at: '2026-01-01' },
+    ])
+    await v3.table('matches').add({ id: 'm1', number: 1, status: 'completed', created_at: '2026-01-03', finished_at: '2026-01-03', sync_status: 'synced' })
+    v3.close()
+
+    const v4 = new PickleDB(name)
+    await v4.open()
+    expect(await v4.groups.get('demo-group')).toMatchObject({ name: 'Demo group', created_by: 'p1' })
+    expect(await v4.group_members.get(['demo-group', 'p1'])).toMatchObject({ role: 'host' })
+    expect(await v4.group_members.get(['demo-group', 'p2'])).toMatchObject({ role: 'member' })
+    expect((await v4.matches.get('m1'))!.group_id).toBe('demo-group')
+    v4.close()
+  })
+
+  it('upgrading an empty database creates no group', async () => {
+    const name = `upgrade-${++n}`
+    const v3 = new Dexie(name)
+    v3.version(3).stores({ players: 'id, display_name', matches: 'id, status, created_at, finished_at, sync_status', meta: 'key' })
+    await v3.open()
+    v3.close()
+    const v4 = new PickleDB(name)
+    await v4.open()
+    expect(await v4.groups.count()).toBe(0)
+    v4.close()
   })
 })

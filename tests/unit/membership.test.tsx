@@ -28,7 +28,8 @@ async function seed(joined: boolean) {
   await Promise.all(db.tables.map((t) => t.clear()))
   localStorage.clear()
   sessionStorage.clear()
-  await db.players.put({ id: ME, display_name: 'Kean', avatar: '🌊', created_at: '2026-12-05T00:00:00Z', joined_at: joined ? '2026-12-05T00:00:00Z' : null })
+  await db.players.put({ id: ME, display_name: 'Kean', avatar: '🌊', created_at: '2026-12-05T00:00:00Z' })
+  if (joined) await db.group_members.put({ group_id: 'g1', player_id: ME, role: 'member', joined_at: '2026-12-05T00:00:00Z' })
   localStorage.setItem('pickle.session.player_id', ME)
 }
 
@@ -56,13 +57,13 @@ describe('before joining the group', () => {
     sessionStorage.setItem('pickle.join-prompt.dismissed', '1')
     at('/home')
     await screen.findByRole('heading', { name: /good (morning|afternoon|evening)/i })
-    expect(screen.getByRole('dialog', { hidden: true })).not.toHaveAttribute('open')
+    expect(await screen.findByRole('dialog', { hidden: true })).not.toHaveAttribute('open')
   })
 
   it('joins with a code and the prompt goes away', async () => {
     const user = userEvent.setup()
     joinGroup.mockImplementation(async (id: string) => {
-      await db.players.update(id, { joined_at: '2026-12-05T01:00:00Z' })
+      await db.group_members.put({ group_id: 'g1', player_id: id, role: 'member', joined_at: '2026-12-05T01:00:00Z' })
       return { ok: true, value: undefined }
     })
     at('/home')

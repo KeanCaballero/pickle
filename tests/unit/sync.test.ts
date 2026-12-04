@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { appendEvent, createLocalPlayer, getMatchEvents, startMatch } from '../../src/db/repo'
+import { appendEvent, createLocalGroup, createLocalPlayer, getMatchEvents, joinLocalGroup, startMatch } from '../../src/db/repo'
 import { PickleDB, type MatchRow, type PlayerRow } from '../../src/db/schema'
 import { OVERLAP_MS, pull, push, SyncEngine } from '../../src/sync/engine'
 import { SyncError } from '../../src/sync/transport'
@@ -9,12 +9,15 @@ let db: PickleDB
 let me: PlayerRow
 let others: PlayerRow[]
 let server: FakeServer
+let gid = ''
 
 beforeEach(async () => {
   db = new PickleDB(`sync-test-${Math.random()}`)
   me = await createLocalPlayer(db, { display_name: 'Kean', avatar: '🦊', pin: '111111' })
   others = []
   for (const name of ['Alex', 'Mark', 'Jay']) others.push(await createLocalPlayer(db, { display_name: name, avatar: '🌊', pin: '222222' }))
+  gid = (await createLocalGroup(db, { name: 'Crew', created_by: me.id })).id
+  for (const o of others) await joinLocalGroup(db, gid, o.id)
   server = new FakeServer(me.id)
 })
 afterEach(async () => {
@@ -27,7 +30,7 @@ const net = () => new SyncError('network', 'fetch failed')
 /** Kean + Alex vs Mark + Jay, scored by Kean on this device; `rallies` A wins. */
 async function localMatch(rallies = 2) {
   const m = await startMatch(db, {
-    scorer_id: me.id, format: 'doubles', target_points: 11, win_by: 2, numbering: 'server',
+    group_id: gid, scorer_id: me.id, format: 'doubles', target_points: 11, win_by: 2, numbering: 'server',
     teams: { A: [me.id, others[0]!.id], B: [others[1]!.id, others[2]!.id] },
   })
   for (let i = 0; i < rallies; i++) await appendEvent(db, m.id, me.id, { type: 'RALLY_WON', data: { team: 'A' } })
@@ -132,7 +135,7 @@ describe('pull', () => {
   function remoteMatch(id = 'remote-1'): Omit<MatchRow, 'number' | 'sync_status'> {
     const t = '2026-01-01T10:00:00.000Z'
     return {
-      id, created_by: others[0]!.id, scorer_id: others[0]!.id, format: 'singles', status: 'completed',
+      id, group_id: gid, created_by: others[0]!.id, scorer_id: others[0]!.id, format: 'singles', status: 'completed',
       target_points: 2, win_by: 2, score_a: 99, score_b: 99, winner: 'A', location: null, notes: null,
       created_at: t, started_at: t, finished_at: t,
     }

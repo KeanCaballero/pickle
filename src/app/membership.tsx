@@ -4,8 +4,10 @@
  * code. Members can see and share the code. Demo players are always in.
  */
 import { Check, Copy, Share2, Users } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type FormEvent } from 'react'
 import { Sheet } from '../components/Sheet'
+import { db } from '../db/schema'
 import { isDemoMode } from '../lib/env'
 import { auth } from './auth'
 import { useSession } from './session'
@@ -14,10 +16,13 @@ const DISMISSED_KEY = 'pickle.join-prompt.dismissed'
 
 /** true / false once the player is loaded; undefined while loading. */
 export function useIsMember(): boolean | undefined {
-  const { player } = useSession()
+  const { playerId } = useSession()
+  const count = useLiveQuery(
+    async () => (playerId ? db.group_members.where('player_id').equals(playerId).count() : undefined),
+    [playerId],
+  )
   if (isDemoMode) return true
-  if (!player) return undefined
-  return !!player.joined_at
+  return count === undefined ? undefined : count > 0
 }
 
 function JoinGroupForm({ onJoined, autoFocus }: { onJoined?: () => void; autoFocus?: boolean }) {

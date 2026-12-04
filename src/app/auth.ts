@@ -4,8 +4,8 @@
  * - live: Supabase Auth; the PIN is the password of a hidden address.
  * Errors come back as plain messages for the UI, never thrown.
  */
-import { createLocalPlayer, verifyLocalPin } from '../db/repo'
-import { db, type PlayerRow } from '../db/schema'
+import { createLocalPlayer, joinLocalGroup, verifyLocalPin } from '../db/repo'
+import { DEMO_GROUP_ID, db, type PlayerRow } from '../db/schema'
 import { isDemoMode } from '../lib/env'
 import { hiddenEmail, supabase } from '../lib/supabase'
 import { requestSync } from '../sync/requestSync'
@@ -47,6 +47,13 @@ const demoAuth: Auth = {
   async createProfile(p) {
     // Demo mode: the join code is required but not checked (no server).
     const row = await createLocalPlayer(db, { display_name: p.display_name, avatar: p.avatar, pin: p.pin })
+    // Interim until the Join / Start choice lands: demo players share one group.
+    if (!(await db.groups.get(DEMO_GROUP_ID))) {
+      await db.groups.add({ id: DEMO_GROUP_ID, name: 'Demo group', created_by: row.id, created_at: row.created_at })
+      await db.group_members.add({ group_id: DEMO_GROUP_ID, player_id: row.id, role: 'host', joined_at: row.created_at })
+    } else {
+      await joinLocalGroup(db, DEMO_GROUP_ID, row.id)
+    }
     return { ok: true, value: row }
   },
   async joinGroup() {
@@ -111,20 +118,18 @@ function liveAuth(): Auth {
         display_name: p.display_name.trim(),
         avatar: p.avatar,
         created_at: now,
-        joined_at: data.joined ? now : null,
       }
       await db.players.put(row) // the next pull replaces it with the server copy
       return { ok: true, value: row }
     },
 
-    async joinGroup(playerId, code) {
+    async joinGroup(_playerId, code) {
       if (!navigator.onLine) return { ok: false, error: "You're offline. Joining needs a connection." }
       const { error } = await sb.functions.invoke('join-group', { body: { join_code: code.trim() } })
       if (error) {
         const { status, message } = await functionError(error)
         return { ok: false, error: status === 403 ? (message ?? "That code didn't work.") : (message ?? GENERIC), field: 'joinCode' }
       }
-      await db.players.update(playerId, { joined_at: new Date().toISOString() })
       // Before joining, the server only showed us our own row, so the cursor
       // already skipped everyone else's history. Start the download over.
       await db.meta.delete('pull_cursor')

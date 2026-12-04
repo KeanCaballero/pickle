@@ -12,9 +12,24 @@ export interface PlayerRow {
   display_name: string
   avatar: string
   created_at: string
-  /** Live mode: when they joined the group (null = profile only). Demo players are always in. */
-  joined_at?: string | null
 }
+
+export interface GroupRow {
+  id: string
+  name: string
+  created_by: string
+  created_at: string
+}
+
+export interface GroupMemberRow {
+  group_id: string
+  player_id: string
+  role: 'host' | 'member'
+  joined_at: string
+}
+
+/** Demo databases from before groups: everyone and every match goes here. */
+export const DEMO_GROUP_ID = 'demo-group'
 
 /** Demo mode only: SHA-256 of `id:pin`. Local table, never synced (G-001). */
 export interface LocalPinRow {
@@ -24,6 +39,8 @@ export interface LocalPinRow {
 
 export interface MatchRow {
   id: string
+  /** The group this match counts for. Every rostered player is a member. */
+  group_id: string
   /** Server-assigned in live mode (null until first sync); local count in demo mode. */
   number: number | null
   created_by: string
@@ -65,6 +82,8 @@ export class PickleDB extends Dexie {
   match_events!: Table<MatchEvent, string>
   local_pins!: Table<LocalPinRow, string>
   meta!: Table<MetaRow, string>
+  groups!: Table<GroupRow, string>
+  group_members!: Table<GroupMemberRow, [string, string]>
 
   constructor(name = 'pickle') {
     super(name)
@@ -99,6 +118,30 @@ export class PickleDB extends Dexie {
             m.sync_status ??= 'pending'
           }),
       )
+    // v4: groups. An existing (demo) database gets one Demo group holding
+    // every player (the first-created is host) and every match.
+    this.version(4)
+      .stores({
+        matches: 'id, status, created_at, finished_at, sync_status, group_id',
+        groups: 'id',
+        group_members: '[group_id+player_id], group_id, player_id',
+      })
+      .upgrade(async (tx) => {
+        const players = (await tx.table('players').toArray()) as PlayerRow[]
+        if (!players.length) return
+        players.sort((a, b) => a.created_at.localeCompare(b.created_at))
+        const host = players[0]!
+        await tx.table('groups').add({ id: DEMO_GROUP_ID, name: 'Demo group', created_by: host.id, created_at: host.created_at })
+        await tx.table('group_members').bulkAdd(
+          players.map((p, i) => ({ group_id: DEMO_GROUP_ID, player_id: p.id, role: i === 0 ? 'host' : 'member', joined_at: p.created_at })),
+        )
+        await tx
+          .table('matches')
+          .toCollection()
+          .modify((m: Partial<MatchRow>) => {
+            m.group_id ??= DEMO_GROUP_ID
+          })
+      })
   }
 }
 

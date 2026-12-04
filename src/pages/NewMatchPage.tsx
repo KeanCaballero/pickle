@@ -22,6 +22,11 @@ export function NewMatchPage() {
   const [teams, setTeams] = useState<Record<TeamId, string[]>>({ A: [], B: [] })
   const navigate = useNavigate()
   const member = useIsMember()
+  // Interim: the first group you're in (the group picker replaces this).
+  const groupId = useLiveQuery(
+    async () => (playerId ? (await db.group_members.where('player_id').equals(playerId).first())?.group_id : undefined),
+    [playerId],
+  )
 
   const size = format === 'doubles' ? 2 : 1
   const ready = teams.A.length === size && teams.B.length === size
@@ -42,8 +47,8 @@ export function NewMatchPage() {
   }
 
   async function start() {
-    if (!ready || !playerId) return
-    const m = await startMatch(db, { scorer_id: playerId, format, target_points: target, win_by: 2, teams })
+    if (!ready || !playerId || !groupId) return
+    const m = await startMatch(db, { group_id: groupId, scorer_id: playerId, format, target_points: target, win_by: 2, teams })
     navigate(`/matches/${m.id}/score`)
   }
 
