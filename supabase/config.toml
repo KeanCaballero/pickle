@@ -15,3 +15,12 @@ verify_jwt = true
 
 [functions.join-group]
 verify_jwt = true
+
+[functions.create-group]
+verify_jwt = true
+
+[functions.manage-group]
+verify_jwt = true
+
+[functions.recompute-ratings]
+verify_jwt = true
