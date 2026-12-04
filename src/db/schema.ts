@@ -5,14 +5,19 @@
  */
 import Dexie, { type Table } from 'dexie'
 import type { MatchEvent, MatchFormat, MatchStatus, TeamId } from '../domain/types'
+import { isDemoMode } from '../lib/env'
 
 export interface PlayerRow {
   id: string
   display_name: string
   avatar: string
   created_at: string
-  /** Demo mode only: SHA-256 of the PIN. Never synced. */
-  pin_hash?: string
+}
+
+/** Demo mode only: SHA-256 of `id:pin`. Local table, never synced (G-001). */
+export interface LocalPinRow {
+  player_id: string
+  pin_hash: string
 }
 
 export interface MatchRow {
@@ -47,6 +52,7 @@ export class PickleDB extends Dexie {
   matches!: Table<MatchRow, string>
   match_players!: Table<MatchPlayerRow, [string, string]>
   match_events!: Table<MatchEvent, string>
+  local_pins!: Table<LocalPinRow, string>
 
   constructor(name = 'pickle') {
     super(name)
@@ -56,7 +62,24 @@ export class PickleDB extends Dexie {
       match_players: '[match_id+player_id], match_id, player_id',
       match_events: 'event_id, match_id, [match_id+seq], sync_status',
     })
+    // v2: move demo PIN hashes off the synced players row.
+    this.version(2)
+      .stores({ local_pins: 'player_id' })
+      .upgrade(async (tx) => {
+        const pins: LocalPinRow[] = []
+        await tx
+          .table('players')
+          .toCollection()
+          .modify((p: PlayerRow & { pin_hash?: string }) => {
+            if (p.pin_hash) pins.push({ player_id: p.id, pin_hash: p.pin_hash })
+            delete p.pin_hash
+          })
+        await tx.table('local_pins').bulkPut(pins)
+      })
   }
 }
 
-export const db = new PickleDB()
+/** Demo data and real (synced) data never share a database (G-002). */
+export const dbNameFor = (demo: boolean) => (demo ? 'pickle' : 'pickle-live')
+
+export const db = new PickleDB(dbNameFor(isDemoMode))

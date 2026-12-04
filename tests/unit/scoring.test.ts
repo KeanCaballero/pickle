@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { replay } from '../../src/domain/scoring'
+import { accepts, replay } from '../../src/domain/scoring'
 import type { EventPayload, MatchEvent, MatchStartedData, TeamId } from '../../src/domain/types'
 
 // --- helpers -------------------------------------------------------------
@@ -251,5 +251,72 @@ describe('notes and ordering', () => {
 
   it('throws when there is no MATCH_STARTED', () => {
     expect(() => replay([])).toThrow()
+  })
+})
+
+// --- G-004: correction validation ---------------------------------------
+describe('score correction validation', () => {
+  const bad = (data: Partial<{ score: { A: number; B: number }; serving_team: TeamId; server_number: 1 | 2; server_id: string }>): EventPayload => ({
+    type: 'SCORE_CORRECTED',
+    data: { score: { A: 3, B: 2 }, serving_team: 'A', server_number: 1, server_id: 'kean', ...data },
+  })
+  it('ignores negative scores', () => {
+    expect(replay(build(DOUBLES, rally('A'), bad({ score: { A: -1, B: 2 } }))).score).toEqual({ A: 1, B: 0 })
+  })
+  it('ignores a server who is not on the serving team', () => {
+    expect(replay(build(DOUBLES, rally('A'), bad({ server_id: 'mark' }))).score).toEqual({ A: 1, B: 0 })
+  })
+  it('ignores non-integer scores', () => {
+    expect(replay(build(DOUBLES, bad({ score: { A: 2.5, B: 1 } }))).score).toEqual({ A: 0, B: 0 })
+  })
+})
+
+// --- G-003: accepts() mirrors what replay would apply --------------------
+describe('accepts', () => {
+  const st = (...ev: EventPayload[]) => replay(build(SINGLES, ...ev))
+  it('rejects rallies while paused or after the game is decided', () => {
+    expect(accepts(st(pause), rally('A'))).toBe(false)
+    expect(accepts(st(...rallies('A'.repeat(11))), rally('A'))).toBe(false)
+    expect(accepts(st(), rally('A'))).toBe(true)
+  })
+  it('rejects finish before the game is decided', () => {
+    expect(accepts(st(rally('A')), finish)).toBe(false)
+    expect(accepts(st(...rallies('A'.repeat(11))), finish)).toBe(true)
+  })
+  it('rejects undo with nothing to undo', () => {
+    expect(accepts(st(), undo)).toBe(false)
+    expect(accepts(st(rally('A')), undo)).toBe(true)
+  })
+  it('rejects resume unless paused, and pause unless active and undecided', () => {
+    expect(accepts(st(), resume)).toBe(false)
+    expect(accepts(st(pause), resume)).toBe(true)
+    expect(accepts(st(pause), pause)).toBe(false)
+    expect(accepts(st(...rallies('A'.repeat(11))), pause)).toBe(false)
+  })
+  it('rejects everything once the match is finished', () => {
+    const done = st(...rallies('A'.repeat(11)), finish)
+    for (const p of [rally('A'), undo, pause, finish, { type: 'NOTE_ADDED', data: { text: 'gg' } } as EventPayload]) {
+      expect(accepts(done, p)).toBe(false)
+    }
+  })
+  it('rejects invalid corrections and blank notes', () => {
+    const fix: EventPayload = { type: 'SCORE_CORRECTED', data: { score: { A: 1, B: 0 }, serving_team: 'A', server_number: 1, server_id: 'mark' } }
+    expect(accepts(st(), fix)).toBe(false)
+    expect(accepts(st(), { type: 'NOTE_ADDED', data: { text: '  ' } })).toBe(false)
+  })
+  it('a rejected event never changes the replayed state', () => {
+    const prefixes: EventPayload[][] = [[], [pause], [rally('A')], rallies('A'.repeat(11)), [...rallies('A'.repeat(11)), finish]]
+    const blankNote: EventPayload = { type: 'NOTE_ADDED', data: { text: '  ' } }
+    const payloads: EventPayload[] = [rally('A'), rally('B'), undo, pause, resume, finish, blankNote]
+    let rejected = 0
+    for (const prefix of prefixes) {
+      const before = replay(build(SINGLES, ...prefix))
+      for (const p of payloads) {
+        if (accepts(before, p)) continue
+        rejected++
+        expect(replay(build(SINGLES, ...prefix, p))).toEqual(before)
+      }
+    }
+    expect(rejected).toBeGreaterThan(10)
   })
 })

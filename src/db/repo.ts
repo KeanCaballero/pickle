@@ -1,5 +1,5 @@
 /** Local repositories over Dexie. All writes are local-first. */
-import { replay } from '../domain/scoring'
+import { accepts, replay } from '../domain/scoring'
 import type { EventPayload, MatchEvent, MatchFormat, Teams } from '../domain/types'
 import { deviceId, uuid } from '../lib/ids'
 import type { MatchPlayerRow, MatchRow, PickleDB, PlayerRow } from './schema'
@@ -21,15 +21,18 @@ export async function createLocalPlayer(
     display_name: input.display_name.trim(),
     avatar: input.avatar,
     created_at: new Date().toISOString(),
-    pin_hash: await sha256(`${id}:${input.pin}`),
   }
-  await db.players.add(row)
+  const pin_hash = await sha256(`${id}:${input.pin}`)
+  await db.transaction('rw', db.players, db.local_pins, async () => {
+    await db.players.add(row)
+    await db.local_pins.put({ player_id: id, pin_hash })
+  })
   return row
 }
 
 export async function verifyLocalPin(db: PickleDB, playerId: string, pin: string): Promise<boolean> {
-  const row = await db.players.get(playerId)
-  if (!row?.pin_hash) return false
+  const row = await db.local_pins.get(playerId)
+  if (!row) return false
   return row.pin_hash === (await sha256(`${playerId}:${pin}`))
 }
 
@@ -104,15 +107,20 @@ export async function getMatchEvents(db: PickleDB, matchId: string): Promise<Mat
   return db.match_events.where('[match_id+seq]').between([matchId, 0], [matchId, Infinity]).toArray()
 }
 
-/** Append one event, then refresh the match summary row from a full replay. */
+/**
+ * Append one event, then refresh the match summary row from a full replay.
+ * Returns null and writes nothing when the engine would ignore the event
+ * (e.g. a rally tapped just as the match was paused).
+ */
 export async function appendEvent(
   db: PickleDB,
   matchId: string,
   userId: string,
   payload: EventPayload,
-): Promise<MatchEvent> {
+): Promise<MatchEvent | null> {
   return db.transaction('rw', db.matches, db.match_events, async () => {
     const events = await getMatchEvents(db, matchId)
+    if (!accepts(replay(events), payload)) return null
     const seq = (events.at(-1)?.seq ?? 0) + 1
     const ev = makeEvent(matchId, userId, seq, payload)
     await db.match_events.add(ev)

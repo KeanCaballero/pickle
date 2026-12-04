@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { PickleDB } from '../../src/db/schema'
+import Dexie from 'dexie'
+import { PickleDB, dbNameFor } from '../../src/db/schema'
 import {
   appendEvent,
   createLocalPlayer,
@@ -27,7 +28,7 @@ async function fourPlayers() {
 describe('local players', () => {
   it('stores a hashed PIN and verifies it', async () => {
     const p = await createLocalPlayer(db, { display_name: 'Kean', avatar: '🔥', pin: '654321' })
-    const row = await db.players.get(p.id)
+    const row = await db.local_pins.get(p.id)
     expect(row?.pin_hash).toBeTruthy()
     expect(row?.pin_hash).not.toContain('654321')
     expect(await verifyLocalPin(db, p.id, '654321')).toBe(true)
@@ -95,5 +96,57 @@ describe('matches and events', () => {
     expect(row?.finished_at).toBeTruthy()
     const list = await listMatches(reopened)
     expect(list[0]?.id).toBe(match.id)
+  })
+})
+
+describe('G-003: engine-rejected events are not stored', () => {
+  it('a rally while paused writes nothing and returns null', async () => {
+    const [k, a, m, j] = await fourPlayers()
+    const match = await startMatch(db, {
+      scorer_id: k!.id, format: 'doubles', target_points: 11, win_by: 2,
+      teams: { A: [k!.id, a!.id], B: [m!.id, j!.id] },
+    })
+    await appendEvent(db, match.id, k!.id, { type: 'MATCH_PAUSED', data: {} })
+    const res = await appendEvent(db, match.id, k!.id, { type: 'RALLY_WON', data: { team: 'A' } })
+    expect(res).toBeNull()
+    expect((await getMatchEvents(db, match.id)).map((e) => e.type)).toEqual(['MATCH_STARTED', 'MATCH_PAUSED'])
+  })
+})
+
+describe('G-001: PIN hashes live in a local-only table', () => {
+  it('new players have no pin_hash on the players row', async () => {
+    const p = await createLocalPlayer(db, { display_name: 'Kean', avatar: '🦊', pin: '123456' })
+    expect(Object.keys((await db.players.get(p.id))!)).not.toContain('pin_hash')
+    expect(await verifyLocalPin(db, p.id, '123456')).toBe(true)
+  })
+
+  it('upgrading a v1 database moves existing hashes out of players', async () => {
+    const name = `upgrade-${++n}`
+    const v1 = new Dexie(name)
+    v1.version(1).stores({
+      players: 'id, display_name',
+      matches: 'id, status, created_at, finished_at',
+      match_players: '[match_id+player_id], match_id, player_id',
+      match_events: 'event_id, match_id, [match_id+seq], sync_status',
+    })
+    // hash of "p1:111111" created the same way repo.ts does
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('p1:111111'))
+    const hash = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
+    await v1.table('players').add({ id: 'p1', display_name: 'Old', avatar: '🐢', created_at: '2026-01-01', pin_hash: hash })
+    v1.close()
+
+    const v2 = new PickleDB(name)
+    await v2.open()
+    expect(Object.keys((await v2.players.get('p1'))!)).not.toContain('pin_hash')
+    expect(await verifyLocalPin(v2, 'p1', '111111')).toBe(true)
+    expect(await verifyLocalPin(v2, 'p1', '000000')).toBe(false)
+    v2.close()
+  })
+})
+
+describe('G-002: demo and live data use separate databases', () => {
+  it('keeps the existing name for demo mode and a separate one for live mode', () => {
+    expect(dbNameFor(true)).toBe('pickle')
+    expect(dbNameFor(false)).toBe('pickle-live')
   })
 })

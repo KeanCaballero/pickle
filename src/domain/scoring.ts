@@ -34,9 +34,14 @@
  *   required lead; further rallies are ignored. Undo can re-open a decided game.
  * - MATCH_FINISHED is only accepted once the game is decided. After it the
  *   match is final: every later event (including UNDO) is ignored.
- * - While paused, rallies and corrections are ignored. Notes are always kept.
+ * - While paused, rallies and corrections are ignored. Blank notes are ignored.
+ * - Pause is only possible while active and undecided.
+ * - A correction is ignored unless both scores are integers 0–99 and the
+ *   server is on the serving team.
+ * - `accepts(state, payload)` answers "would replay apply this?" so callers
+ *   can refuse to store events the engine would ignore anyway.
  */
-import type { MatchEvent, MatchFormat, MatchStartedData, TeamId, Teams } from './types'
+import type { EventPayload, MatchEvent, MatchFormat, MatchStartedData, ScoreCorrectedData, TeamId, Teams } from './types'
 
 export type ScoreStatus = 'active' | 'paused' | 'completed'
 
@@ -82,6 +87,17 @@ function decideWinner(core: Core, target: number, winBy: number): TeamId | null 
     if (core.score[t] >= target && lead >= winBy) return t
   }
   return null
+}
+
+const validScore = (n: number) => Number.isInteger(n) && n >= 0 && n <= 99
+
+function isValidCorrection(teams: Teams, d: ScoreCorrectedData): boolean {
+  return (
+    validScore(d.score.A) &&
+    validScore(d.score.B) &&
+    (d.serving_team === 'A' || d.serving_team === 'B') &&
+    teams[d.serving_team].includes(d.server_id)
+  )
 }
 
 function applyRally(core: Core, start: MatchStartedData, winnerOfRally: TeamId): Core {
@@ -165,7 +181,7 @@ export function replay(events: readonly MatchEvent[]): ScoreState {
         core = applyRally(core, start, ev.data.team)
         break
       case 'SCORE_CORRECTED':
-        if (status !== 'active') break
+        if (status !== 'active' || !isValidCorrection(start.teams, ev.data)) break
         history.push(core)
         core = {
           score: { ...ev.data.score },
@@ -180,13 +196,13 @@ export function replay(events: readonly MatchEvent[]): ScoreState {
         break
       }
       case 'MATCH_PAUSED':
-        if (status === 'active') status = 'paused'
+        if (status === 'active' && !decided()) status = 'paused'
         break
       case 'MATCH_RESUMED':
         if (status === 'paused') status = 'active'
         break
       case 'NOTE_ADDED':
-        notes.push(ev.data.text)
+        if (ev.data.text.trim()) notes.push(ev.data.text)
         break
       case 'MATCH_FINISHED':
         if (decided()) status = 'completed'
@@ -197,4 +213,30 @@ export function replay(events: readonly MatchEvent[]): ScoreState {
   }
 
   return finalize(start, core, status, notes, history.length)
+}
+
+/**
+ * Would `replay` apply this payload on top of `state`? Mirrors the guards in
+ * `replay` exactly; a rejected payload never changes the replayed state.
+ */
+export function accepts(state: ScoreState, p: EventPayload): boolean {
+  if (state.status === 'completed') return false
+  switch (p.type) {
+    case 'RALLY_WON':
+      return state.status === 'active' && state.winner === null
+    case 'SCORE_CORRECTED':
+      return state.status === 'active' && isValidCorrection(state.teams, p.data)
+    case 'UNDO':
+      return state.undoDepth > 0
+    case 'MATCH_PAUSED':
+      return state.status === 'active' && state.winner === null
+    case 'MATCH_RESUMED':
+      return state.status === 'paused'
+    case 'NOTE_ADDED':
+      return p.data.text.trim().length > 0
+    case 'MATCH_FINISHED':
+      return state.winner !== null
+    case 'MATCH_STARTED':
+      return false
+  }
 }
