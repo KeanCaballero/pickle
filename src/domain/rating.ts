@@ -15,8 +15,15 @@
  *
  * See docs/RATING.md for a worked example.
  */
-import { byFinishOrder } from './stats'
-import type { TeamId } from './types'
+// Self-contained on purpose: supabase/functions/_shared/rating.ts is a
+// byte-identical copy run by the recompute-ratings Edge Function (Deno).
+// No imports, so the same file works in both places.
+
+type TeamId = 'A' | 'B'
+
+/** Replay order: finished_at, then match id. */
+export const byFinishOrder = <T extends { finished_at: string; id: string }>(a: T, b: T) =>
+  a.finished_at.localeCompare(b.finished_at) || a.id.localeCompare(b.id)
 
 export const START_RATING = 1000
 export const K = 32
