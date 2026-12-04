@@ -1,6 +1,6 @@
 # Groups and overall rankings — design
 
-**Date:** 2026-12-05 · **Status:** draft, waiting for Kean's approval
+**Date:** 2026-12-05 · **Status:** draft — sign-in decided (C); waiting for Kean's approval
 **Replaces:** the single hidden group (`JOIN_CODE` secret, `players.joined_at`) and the master prompt's "one shared group join code" (§1, §5, §15).
 
 ## Why
@@ -100,7 +100,7 @@ the last copy for offline viewing.
 - **Player profile:** as described in Goals. Works for anyone; your own groups' data comes from the phone, the rest from the server.
 - **New Match:** "Which group?" first, then players from that group.
 
-### Signing in on a new device (open — Kean decides)
+### Signing in on a new device — **decided: C**
 
 Today a new device lists profiles only after you enter the group code, which
 also keeps strangers from even seeing who to guess PINs for. Options:
@@ -108,6 +108,15 @@ also keeps strangers from even seeing who to guess PINs for. Options:
 - **A. Group code → pick yourself → PIN** (like today, any of your groups' codes works). Safest; a player in no group can't sign in on a new phone until they join one (they can make a new profile).
 - **B. Search your name → PIN.** Easiest; but anyone can pick any player and try 6-digit PINs, held back only by Supabase Auth's rate limit.
 - **C. B plus a lock:** after 5 wrong PINs the profile locks for 15 minutes (counted server-side). Nearly as easy as B, much safer.
+
+**How C works:** the sign-in screen searches players by name (shows name and
+avatar, plus their groups to tell two "Alex"es apart). PIN attempts go through
+an Edge Function `sign-in`, which counts wrong PINs per profile in a
+server-only table; after 5 wrong PINs in a row the profile is locked for 15
+minutes ("Too many tries — try again in 12 minutes"), whatever device the
+guesses come from. A correct PIN resets the count. The function returns the
+session; the app never calls Auth's password sign-in directly, and the
+`list-profiles` function and the group-code gate go away.
 
 ## Existing data
 
