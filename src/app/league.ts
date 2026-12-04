@@ -1,0 +1,75 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db, type MatchPlayerRow, type MatchRow, type PlayerRow } from '../db/schema'
+import { computeRatings, START_RATING, type RatedMatch } from '../domain/rating'
+import { playerRecord, type PlayerRecord } from '../domain/stats'
+import type { TeamId } from '../domain/types'
+
+export interface CompletedMatch {
+  match: MatchRow
+  rated: RatedMatch
+}
+
+export interface League {
+  players: PlayerRow[]
+  completed: CompletedMatch[]
+  ratingOf: (playerId: string) => number
+  changeFor: (matchId: string, playerId: string) => number | undefined
+  recordOf: (playerId: string) => PlayerRecord
+  /** Players with at least one completed match, best first. */
+  ranked: { player: PlayerRow; rating: number; record: PlayerRecord }[]
+  unranked: PlayerRow[]
+}
+
+function teamsOf(roster: MatchPlayerRow[]): Record<TeamId, string[]> {
+  const ids = (t: TeamId) => roster.filter((r) => r.team === t).sort((a, b) => a.position - b.position).map((r) => r.player_id)
+  return { A: ids('A'), B: ids('B') }
+}
+
+/** Everything derived from completed matches (spec rule: one source of truth). */
+export function buildLeague(players: PlayerRow[], matches: MatchRow[], roster: MatchPlayerRow[]): League {
+  const byMatch = new Map<string, MatchPlayerRow[]>()
+  for (const r of roster) byMatch.set(r.match_id, [...(byMatch.get(r.match_id) ?? []), r])
+
+  const completed: CompletedMatch[] = matches
+    .filter((m) => m.status === 'completed' && m.winner && m.finished_at)
+    .map((m) => ({
+      match: m,
+      rated: { id: m.id, finished_at: m.finished_at!, winner: m.winner!, teams: teamsOf(byMatch.get(m.id) ?? []) },
+    }))
+
+  const { ratings, changes } = computeRatings(completed.map((c) => c.rated))
+
+  const recordOf = (pid: string) =>
+    playerRecord(
+      completed.flatMap(({ rated }) => {
+        const myTeam = rated.teams.A.includes(pid) ? 'A' : rated.teams.B.includes(pid) ? 'B' : null
+        return myTeam ? [{ id: rated.id, finished_at: rated.finished_at, myTeam, winner: rated.winner }] : []
+      }),
+    )
+
+  const ranked = players
+    .filter((p) => ratings.has(p.id))
+    .map((player) => ({ player, rating: ratings.get(player.id)!, record: recordOf(player.id) }))
+    .sort((a, b) => b.rating - a.rating || a.player.display_name.localeCompare(b.player.display_name))
+
+  return {
+    players,
+    completed,
+    ratingOf: (pid) => ratings.get(pid) ?? START_RATING,
+    changeFor: (mid, pid) => changes[mid]?.[pid],
+    recordOf,
+    ranked,
+    unranked: players.filter((p) => !ratings.has(p.id)).sort((a, b) => a.display_name.localeCompare(b.display_name)),
+  }
+}
+
+export function useLeague(): League | undefined {
+  return useLiveQuery(async () => {
+    const [players, matches, roster] = await Promise.all([
+      db.players.toArray(),
+      db.matches.toArray(),
+      db.match_players.toArray(),
+    ])
+    return buildLeague(players, matches, roster)
+  }, [])
+}

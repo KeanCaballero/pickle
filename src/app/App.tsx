@@ -7,6 +7,7 @@ import { LoginPage } from '../pages/LoginPage'
 import { MatchDetailPage } from '../pages/MatchDetailPage'
 import { MatchesPage } from '../pages/MatchesPage'
 import { NewMatchPage } from '../pages/NewMatchPage'
+import { PlayerProfilePage } from '../pages/PlayerProfilePage'
 import { PlayersPage } from '../pages/PlayersPage'
 import { ProfilePage } from '../pages/ProfilePage'
 import { ProfilesPage } from '../pages/ProfilesPage'
@@ -40,7 +41,7 @@ export function AppRoutes() {
             <Route path="/matches/new" element={<NewMatchPage />} />
             <Route path="/matches/:id" element={<MatchDetailPage />} />
             <Route path="/players" element={<PlayersPage />} />
-            <Route path="/players/:id" element={<PlayersPage />} />
+            <Route path="/players/:id" element={<PlayerProfilePage />} />
             <Route path="/rankings" element={<RankingsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
           </Route>

@@ -1,13 +1,16 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { Search } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useLeague } from '../app/league'
 import { Avatar } from '../components/Avatar'
-import { db } from '../db/schema'
 
 export function PlayersPage() {
   const [q, setQ] = useState('')
-  const players = useLiveQuery(() => db.players.orderBy('display_name').toArray(), [], [])
-  const shown = players.filter((p) => p.display_name.toLowerCase().includes(q.trim().toLowerCase()))
+  const league = useLeague()
+  if (!league) return null
+  const shown = [...league.players]
+    .sort((a, b) => a.display_name.localeCompare(b.display_name))
+    .filter((p) => p.display_name.toLowerCase().includes(q.trim().toLowerCase()))
 
   return (
     <div>
@@ -18,14 +21,23 @@ export function PlayersPage() {
         <input id="q" className="field pl-12" placeholder="Search players" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <ul className="mt-4 flex flex-col gap-2">
-        {shown.map((p) => (
-          <li key={p.id} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3">
-            <Avatar avatar={p.avatar} />
-            <span className="font-bold uppercase">{p.display_name}</span>
-          </li>
-        ))}
+        {shown.map((p) => {
+          const rec = league.recordOf(p.id)
+          return (
+            <li key={p.id}>
+              <Link to={`/players/${p.id}`} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:bg-raised">
+                <Avatar avatar={p.avatar} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-bold uppercase">{p.display_name}</span>
+                  <span className="numeric text-sm text-muted">{rec.games ? `${rec.wins}–${rec.losses}` : 'No games yet'}</span>
+                </span>
+                <span className="display numeric text-3xl">{league.ratingOf(p.id)}</span>
+              </Link>
+            </li>
+          )
+        })}
       </ul>
-      {players.length > 0 && shown.length === 0 && <p className="mt-6 text-muted">No player matches “{q}”.</p>}
+      {league.players.length > 0 && shown.length === 0 && <p className="mt-6 text-muted">No player matches “{q}”.</p>}
     </div>
   )
 }

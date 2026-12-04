@@ -1,6 +1,7 @@
 import { ArrowLeft, Trophy } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { formatDuration, matchNo, useMatch, usePlayersById } from '../app/hooks'
+import { useLeague } from '../app/league'
 import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
 import { isDemoMode } from '../lib/env'
@@ -10,6 +11,7 @@ export function MatchDetailPage() {
   const view = useMatch(id)
   const players = usePlayersById()
   const { playerId } = useSession()
+  const league = useLeague()
 
   if (view === undefined) return null
   if (view === null) {
@@ -53,6 +55,7 @@ export function MatchDetailPage() {
                   return (
                     <span key={pid} className="flex items-center gap-2 font-bold uppercase">
                       <Avatar avatar={p?.avatar ?? '?'} size="sm" /> {p?.display_name ?? 'Unknown'}
+                      <RatingDelta delta={live ? undefined : league?.changeFor(id, pid)} />
                     </span>
                   )
                 })}
@@ -85,5 +88,14 @@ export function MatchDetailPage() {
         {rejected > 0 && ` · ${rejected} rejected`}
       </p>
     </div>
+  )
+}
+
+function RatingDelta({ delta }: { delta: number | undefined }) {
+  if (delta === undefined) return null
+  return (
+    <span className="numeric text-xs font-extrabold normal-case opacity-70" aria-label={`PickleRank ${delta >= 0 ? 'up' : 'down'} ${Math.abs(delta)}`}>
+      {delta >= 0 ? '+' : '−'}{Math.abs(delta)}
+    </span>
   )
 }

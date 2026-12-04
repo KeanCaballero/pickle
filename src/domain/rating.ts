@@ -1,0 +1,64 @@
+/**
+ * PickleRank — an Elo rating derived by replaying every completed match.
+ *
+ * - Everyone starts at 1000. K = 32.
+ * - Team rating = average of its players' current ratings.
+ * - Expected = 1 / (1 + 10^((opponent − team) / 400)).
+ * - Each player on a team gets K × (result − expected), where result is 1 for
+ *   a win and 0 for a loss, rounded to the nearest integer at every match.
+ *   Rounding is symmetric (half away from zero) so the winners' gain always
+ *   equals the losers' loss — a match never creates or destroys points.
+ * - Singles and doubles feed the same rating.
+ * - Ratings are never stored. They are recomputed by replaying all completed
+ *   matches ordered by finished_at, then match id, so a match that syncs late
+ *   still lands in the order it was played.
+ *
+ * See docs/RATING.md for a worked example.
+ */
+import { byFinishOrder } from './stats'
+import type { TeamId } from './types'
+
+export const START_RATING = 1000
+export const K = 32
+
+export interface RatedMatch {
+  id: string
+  finished_at: string
+  teams: Record<TeamId, string[]>
+  winner: TeamId
+}
+
+export interface RatingResult {
+  /** Current rating per player who has played at least one match. */
+  ratings: Map<string, number>
+  /** Rating change per player, per match id. */
+  changes: Record<string, Record<string, number>>
+}
+
+export const expectedScore = (team: number, opponent: number) => 1 / (1 + 10 ** ((opponent - team) / 400))
+
+const roundHalfAway = (x: number) => Math.sign(x) * Math.round(Math.abs(x))
+
+export function computeRatings(matches: readonly RatedMatch[]): RatingResult {
+  const ratings = new Map<string, number>()
+  const changes: RatingResult['changes'] = {}
+  const get = (p: string) => ratings.get(p) ?? START_RATING
+  const avg = (ps: string[]) => ps.reduce((s, p) => s + get(p), 0) / ps.length
+
+  for (const match of [...matches].sort(byFinishOrder)) {
+    const ra = avg(match.teams.A)
+    const rb = avg(match.teams.B)
+    const delta: Record<TeamId, number> = {
+      A: roundHalfAway(K * ((match.winner === 'A' ? 1 : 0) - expectedScore(ra, rb))),
+      B: roundHalfAway(K * ((match.winner === 'B' ? 1 : 0) - expectedScore(rb, ra))),
+    }
+    const c: Record<string, number> = {}
+    for (const team of ['A', 'B'] as const) {
+      for (const p of match.teams[team]) c[p] = delta[team]
+    }
+    // apply after computing both sides so team order never matters
+    for (const [p, d] of Object.entries(c)) ratings.set(p, get(p) + d)
+    changes[match.id] = c
+  }
+  return { ratings, changes }
+}
