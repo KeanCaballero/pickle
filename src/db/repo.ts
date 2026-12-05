@@ -31,6 +31,11 @@ export async function createLocalPlayer(
   return row
 }
 
+/** Demo admin reset: replace a player's PIN hash. */
+export async function setLocalPin(db: PickleDB, playerId: string, pin: string): Promise<void> {
+  await db.local_pins.put({ player_id: playerId, pin_hash: await sha256(`${playerId}:${pin}`) })
+}
+
 export async function verifyLocalPin(db: PickleDB, playerId: string, pin: string): Promise<boolean> {
   const row = await db.local_pins.get(playerId)
   if (!row) return false
@@ -192,4 +197,37 @@ export async function listMatches(db: PickleDB): Promise<MatchRow[]> {
 export async function getRoster(db: PickleDB, matchId: string): Promise<MatchPlayerRow[]> {
   const rows = await db.match_players.where('match_id').equals(matchId).toArray()
   return rows.sort((a, b) => a.team.localeCompare(b.team) || a.position - b.position)
+}
+
+/**
+ * A score a finished game can end on: the winner reached the target with the
+ * required lead, and the game didn't already end earlier (past the target,
+ * the lead is exactly `winBy`, as in 12–10 or 14–12).
+ */
+export function isFinalScore(score: Record<'A' | 'B', number>, target: number, winBy: number): boolean {
+  const [hi, lo] = score.A >= score.B ? [score.A, score.B] : [score.B, score.A]
+  if (!Number.isInteger(hi) || !Number.isInteger(lo) || lo < 0 || hi > 99) return false
+  if (hi < target || hi - lo < winBy) return false
+  return hi === target || hi - lo === winBy
+}
+
+/**
+ * "Enter final score": for a court nobody could score live. Records the score
+ * as a correction, then finishes the match, so ratings and stats count it.
+ * Returns false (and writes nothing) if the score couldn't end this game.
+ */
+export async function enterFinalScore(db: PickleDB, matchId: string, userId: string, score: Record<'A' | 'B', number>): Promise<boolean> {
+  return db.transaction('rw', db.matches, db.match_events, async () => {
+    const state = replay(countedEvents(await getMatchEvents(db, matchId)))
+    if (state.status === 'completed' || !isFinalScore(score, state.targetPoints, state.winBy)) return false
+    if (state.status === 'paused') await appendEvent(db, matchId, userId, { type: 'MATCH_RESUMED', data: {} })
+    const server = state.teams.A[0]!
+    const corrected = await appendEvent(db, matchId, userId, {
+      type: 'SCORE_CORRECTED',
+      data: { score: { A: score.A, B: score.B }, serving_team: 'A', server_number: 1, server_id: server },
+    })
+    if (!corrected) throw new Error('FINAL_SCORE_REFUSED') // rolls the transaction back
+    await appendEvent(db, matchId, userId, { type: 'MATCH_FINISHED', data: {} })
+    return true
+  })
 }

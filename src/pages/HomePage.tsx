@@ -11,7 +11,9 @@ import { HistoryRow } from '../components/HistoryRow'
 import { MatchCard } from '../components/MatchCard'
 import { listMatches } from '../db/repo'
 import { db } from '../db/schema'
-import type { Result } from '../domain/stats'
+import { bestPartners, topRival, type ProfileMatch } from '../domain/profile'
+import { playerRecord, type Result } from '../domain/stats'
+import type { TeamId } from '../domain/types'
 import type { HistoryItem } from '../sync/overall'
 
 const RECENT = 5
@@ -48,7 +50,17 @@ export function HomePage() {
         groupName: groupName.get(m.group_id) ?? '',
         delta: null,
       }))
-    return { live: all.filter((m) => m.status === 'active' || m.status === 'paused'), roster, recent }
+    // My finished games from every group, for my record, partners and rival.
+    const played: ProfileMatch[] = all
+      .filter((m) => mineIds.has(m.id) && m.status === 'completed' && m.winner && m.finished_at)
+      .map((m) => {
+        const side = (t: TeamId) => roster.filter((r) => r.match_id === m.id && r.team === t).sort((a, b) => a.position - b.position).map((r) => r.player_id)
+        return { id: m.id, finished_at: m.finished_at!, winner: m.winner!, teams: { A: side('A'), B: side('B') } }
+      })
+    const record = playerRecord(played.map((m) => ({ id: m.id, finished_at: m.finished_at, winner: m.winner, myTeam: m.teams.A.includes(me) ? 'A' : 'B' })))
+    const partner = bestPartners(me, played)[0] ?? null
+    const rival = topRival(me, played)
+    return { live: all.filter((m) => m.status === 'active' || m.status === 'paused'), roster, recent, record, partner, rival }
   }, [playerId])
 
   const cards = useLiveQuery(async () => {
@@ -106,6 +118,21 @@ export function HomePage() {
         </Link>
       )}
 
+      {data && data.record.games > 0 && (
+        <section aria-labelledby="your-game" className="mt-4 rounded-[var(--radius-panel)] bg-surface px-5 py-4">
+          <h2 id="your-game" className="text-xs font-semibold text-muted">Your game</h2>
+          <dl className="mt-2 grid grid-cols-3 gap-2">
+            <Stat label="Games" value={String(data.record.games)} />
+            <Stat label="Win rate" value={`${Math.round((data.record.winRate ?? 0) * 100)}%`} />
+            <Stat label="Streak" value={data.record.streak ? `${data.record.streak.result}${data.record.streak.count}` : '—'} />
+          </dl>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <Person label="Best partner" id={data.partner?.partnerId} wl={data.partner} empty="3 games with one partner" nameOf={nameOf} />
+            <Person label="Top rival" id={data.rival?.opponentId} wl={data.rival} empty="Play someone twice" nameOf={nameOf} />
+          </div>
+        </section>
+      )}
+
       <Link to="/matches/new" className="btn btn-light mt-4 min-h-14 w-full text-base">
         <Plus className="size-5" aria-hidden /> New match
       </Link>
@@ -154,5 +181,35 @@ export function HomePage() {
         )
       )}
     </div>
+  )
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-[0.6875rem] font-semibold text-muted">{label}</dt>
+      <dd className="display numeric text-4xl">{value}</dd>
+    </div>
+  )
+}
+
+function Person({ label, id, wl, empty, nameOf }: {
+  label: string
+  id: string | undefined
+  wl: { wins: number; losses: number } | null
+  empty: string
+  nameOf: (id: string) => string
+}) {
+  const body = (
+    <>
+      <span className="block text-[0.6875rem] font-semibold text-muted">{label}</span>
+      <span className="block truncate font-bold uppercase">{id ? nameOf(id) : <span className="normal-case font-normal text-muted">{empty}</span>}</span>
+      {id && wl && <span className="numeric text-xs text-muted">{wl.wins}–{wl.losses}</span>}
+    </>
+  )
+  return id ? (
+    <Link to={`/players/${id}`} className="rounded-xl bg-raised px-3 py-2 hover:bg-court">{body}</Link>
+  ) : (
+    <div className="rounded-xl bg-raised px-3 py-2">{body}</div>
   )
 }

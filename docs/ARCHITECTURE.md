@@ -45,6 +45,35 @@ events.
   server and are cached in `db.meta`; offline they show the cached copy with
   "Updated <time>".
 
+## Pickle Roulette and who scores
+
+`src/domain/roulette.ts` is a **rolling court queue**: courts fill from the
+front of the waiting line, and a finished court's players go to the back, so
+whoever sat out plays next. Random = Fisher–Yates; balanced = group by rating,
+then the team split with the smallest rating gap (recent partners cost 40
+points). The session lives in `localStorage` on the organizer's phone
+(`src/app/rouletteSession.ts`), so it works offline.
+
+The phone that starts a court is its scorer. `take_over_scoring` (SQL) lets a
+player on that court, or the match's creator, become the scorer; the old
+phone's unsynced events then clash on `(match_id, seq)` and are rejected. A
+court nobody scored live gets **Enter final score**: a `SCORE_CORRECTED` to the
+final score plus `MATCH_FINISHED`, so ratings count it like any match.
+
+## Live watching
+
+`src/sync/liveMatch.ts`: while a match is open and live, Supabase Realtime
+(`matches` and `match_events` are in the `supabase_realtime` publication; RLS
+still filters rows) nudges the normal sync pull, backed by a 10 s poll.
+Offline, the screen says *Reconnecting…* over the last known score.
+
+## Admin
+
+`/admin` is for players in `app_admins` (link on Profile; everyone else is sent
+Home). Search by name, open a profile, reset a PIN (`reset-pin`), edit a name
+or avatar (`admin-edit-player`). In demo mode the first profile on the phone is
+the admin.
+
 ## PWA
 
 `vite-plugin-pwa` (generateSW). The service worker precaches the built app —
@@ -74,7 +103,7 @@ trigger). Shared across groups: your own history and one overall PickleRank
 for everyone. Functions: `create-group`, `join-group` (10 wrong codes an hour),
 `manage-group` (rename, reset code, remove, make host, leave — the last host
 can't leave while others remain), `find-players` (sign-in search by name with
-group names), `reset-pin` (admins).
+group names), `reset-pin` and `admin-edit-player` (admins).
 
 ## Security headers
 
@@ -88,7 +117,8 @@ the Supabase project; `frame-ancestors 'none'`; no inline scripts), plus
 
 | Suite | Runs | Covers |
 |---|---|---|
-| `npm test` | Vitest + RTL, jsdom | domain, repos, sync engine with a fake server, every page |
+| `npm test` | Vitest + RTL, jsdom | domain (incl. roulette), repos, sync engine with a fake server, every page, admin |
 | `npm run test:build` | Vitest on `dist/` | landing bundle has no app code; every chunk precached |
 | `supabase/tests/groups.sql` | SQL via `execute_sql`, rolls back | RLS, membership trigger, PIN lock |
-| `npm run e2e` | Playwright, Chromium 390×844, local only | headers + CSP, reduced motion, the offline match against the live backend (self-cleaning) |
+| `supabase/tests/takeover.sql` | SQL via `execute_sql`, rolls back | who may take over scoring |
+| `npm run e2e` | Playwright, Chromium 390×844, local only | headers + CSP, reduced motion, the offline match, live watching + scoring handoff — against the live backend (self-cleaning) |

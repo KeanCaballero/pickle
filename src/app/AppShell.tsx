@@ -13,7 +13,9 @@ const LoginPage = lazy(() => import('../pages/LoginPage').then((m) => ({ default
 const MatchDetailPage = lazy(() => import('../pages/MatchDetailPage').then((m) => ({ default: m.MatchDetailPage })))
 const MatchesPage = lazy(() => import('../pages/MatchesPage').then((m) => ({ default: m.MatchesPage })))
 const GroupPage = lazy(() => import('../pages/GroupPage').then((m) => ({ default: m.GroupPage })))
-const NewMatchPage = lazy(() => import('../pages/NewMatchPage').then((m) => ({ default: m.NewMatchPage })))
+const PickTeamsPage = lazy(() => import('../pages/NewMatchPage').then((m) => ({ default: m.PickTeamsPage })))
+const RoulettePage = lazy(() => import('../pages/RoulettePage').then((m) => ({ default: m.RoulettePage })))
+const AdminPage = lazy(() => import('../pages/AdminPage').then((m) => ({ default: m.AdminPage })))
 const PlayerProfilePage = lazy(() => import('../pages/PlayerProfilePage').then((m) => ({ default: m.PlayerProfilePage })))
 const PlayersPage = lazy(() => import('../pages/PlayersPage').then((m) => ({ default: m.PlayersPage })))
 const ProfilePage = lazy(() => import('../pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
@@ -42,13 +44,15 @@ export default function AppShell() {
             <Route element={<AppLayout />}>
               <Route path="/home" element={<HomePage />} />
               <Route path="/matches" element={<MatchesPage />} />
-              <Route path="/matches/new" element={<NewMatchPage />} />
+              <Route path="/matches/new" element={<RoulettePage />} />
+              <Route path="/matches/new/pick" element={<PickTeamsPage />} />
               <Route path="/matches/:id" element={<MatchDetailPage />} />
               <Route path="/players" element={<PlayersPage />} />
               <Route path="/groups/:id" element={<GroupPage />} />
               <Route path="/players/:id" element={<PlayerProfilePage />} />
               <Route path="/rankings" element={<RankingsPage />} />
               <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/admin" element={<AdminPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

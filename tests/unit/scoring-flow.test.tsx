@@ -46,7 +46,7 @@ describe('empty states', () => {
 describe('full doubles scoring flow', () => {
   it('start → score with side-out and undo → finish → history', async () => {
     const user = userEvent.setup()
-    at('/matches/new')
+    at('/matches/new/pick')
 
     for (const name of [/kean/i, /alex/i, /mark/i, /jay/i]) {
       await user.click(await screen.findByRole('button', { name }))
@@ -81,7 +81,7 @@ describe('full doubles scoring flow', () => {
 
   it('history lists the finished match with the result', async () => {
     const user = userEvent.setup()
-    at('/matches/new')
+    at('/matches/new/pick')
     for (const name of [/kean/i, /alex/i, /mark/i, /jay/i]) await user.click(await screen.findByRole('button', { name }))
     await user.click(screen.getByRole('button', { name: /start match/i }))
     await call('0-0-2')
@@ -103,7 +103,7 @@ describe('full doubles scoring flow', () => {
 describe('keyboard', () => {
   it('moves focus to Finish match when the game is decided', async () => {
     const user = userEvent.setup()
-    at('/matches/new')
+    at('/matches/new/pick')
     await user.click(await screen.findByRole('radio', { name: /singles/i }))
     for (const name of [/kean/i, /alex/i]) await user.click(await screen.findByRole('button', { name }))
     await user.click(screen.getByRole('button', { name: /start match/i }))

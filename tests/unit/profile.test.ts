@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestDuos, bestPartners, headToHead, rivals, type ProfileMatch } from '../../src/domain/profile'
+import { bestDuos, bestPartners, headToHead, rivals, topRival, type ProfileMatch } from '../../src/domain/profile'
 
 let t = 0
 const m = (A: string[], B: string[], winner: 'A' | 'B'): ProfileMatch => ({
@@ -59,5 +59,22 @@ describe('bestDuos', () => {
       { players: ['a', 'k'], wins: 2, losses: 1, played: 3 },
       { players: ['j', 'm'], wins: 1, losses: 2, played: 3 },
     ])
+  })
+})
+
+describe('topRival', () => {
+  it('is the opponent met most often; a closer record breaks a tie', () => {
+    let i = 0
+    const g = (A: string[], B: string[], w: 'A' | 'B'): ProfileMatch => ({ id: `r${++i}`, finished_at: `2026-11-${10 + i}T10:00:00.000Z`, winner: w, teams: { A, B } })
+    const games = [
+      g(['k'], ['x'], 'A'), g(['k'], ['x'], 'A'), g(['k'], ['x'], 'A'), // 3–0 vs x
+      g(['k'], ['y'], 'A'), g(['k'], ['y'], 'B'), g(['k'], ['y'], 'B'), // 1–2 vs y (closer)
+      g(['k'], ['z'], 'B'),
+    ]
+    expect(topRival('k', games)).toMatchObject({ opponentId: 'y', wins: 1, losses: 2, played: 3 })
+  })
+
+  it('needs at least 2 games against someone', () => {
+    expect(topRival('k', [{ id: 'a', finished_at: '2026-11-01T00:00:00.000Z', winner: 'A', teams: { A: ['k'], B: ['x'] } }])).toBeNull()
   })
 })
