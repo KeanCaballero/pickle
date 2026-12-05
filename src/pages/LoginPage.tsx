@@ -58,7 +58,7 @@ export function LoginPage() {
         </div>
       )}
       <div className="mt-8 flex flex-1 flex-col items-center">
-        <p className={`mb-5 text-sm ${error ? 'font-semibold text-fault' : 'text-muted'}`} aria-live="polite">
+        <p className={`mb-5 text-sm ${error ? 'font-semibold text-fault' : 'text-muted'}`} aria-live="polite" role={error ? 'alert' : undefined}>
           {error ?? 'Enter your 6-digit PIN'}
         </p>
         <PinPad

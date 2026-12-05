@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from '../../src/app/App'
-import { createLocalPlayer } from '../../src/db/repo'
+import { createLocalGroup, createLocalPlayer, joinLocalGroup } from '../../src/db/repo'
 import { db } from '../../src/db/schema'
 
 const SESSION_KEY = 'pickle.session.player_id'
@@ -15,6 +15,8 @@ async function seed() {
   for (const name of ['Kean', 'Alex', 'Mark', 'Jay']) {
     ps.push(await createLocalPlayer(db, { display_name: name, avatar: '🥒', pin: '123456' }))
   }
+  const g = await createLocalGroup(db, { name: 'Crew', created_by: ps[0]!.id })
+  for (const q of ps.slice(1)) await joinLocalGroup(db, g.id, q.id)
   localStorage.setItem(SESSION_KEY, ps[0]!.id)
 }
 

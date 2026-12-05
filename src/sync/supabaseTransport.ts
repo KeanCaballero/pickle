@@ -7,19 +7,20 @@
  *   columns are stripped on the way down.
  * - upsertMatch selects first, so a take-over scorer never hits the INSERT
  *   policy for a match they didn't create.
- * - Event pulls are paged (PostgREST caps responses at 1000 rows).
+ * - Pulls go through the pull_players / pull_matches / pull_events RPCs,
+ *   which return only my groups' matches and the ones I'm rostered in.
+ *   Event pulls are paged (PostgREST caps responses at 1000 rows).
+ * - Groups and members come down as full snapshots every pull.
  */
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
-import type { MatchPlayerRow, PlayerRow } from '../db/schema'
+import type { GroupMemberRow, GroupRow, MatchPlayerRow, PlayerRow } from '../db/schema'
 import { classify, SyncError, type PullResult, type RemoteMatch, type Transport, type UploadEvent, type UploadMatch } from './transport'
 
 const MATCH_INSERT_COLS = [
-  'id', 'created_by', 'scorer_id', 'format', 'status', 'target_points', 'win_by',
+  'id', 'group_id', 'created_by', 'scorer_id', 'format', 'status', 'target_points', 'win_by',
   'score_a', 'score_b', 'winner', 'location', 'notes', 'created_at', 'started_at', 'finished_at',
 ] as const
-const MATCH_SELECT = [...MATCH_INSERT_COLS, 'number', 'updated_at'].join(',')
 const EVENT_COLS = ['event_id', 'match_id', 'device_id', 'user_id', 'seq', 'type', 'data', 'created_at'] as const
-const EVENT_SELECT = [...EVENT_COLS, 'inserted_at'].join(',')
 const PAGE = 1000
 const IN_CHUNK = 100
 
@@ -98,23 +99,13 @@ export class SupabaseTransport implements Transport {
   }
 
   async pull(since: string | null): Promise<PullResult> {
-    const after = <Q extends { gt: (c: string, v: string) => Q }>(q: Q, col: string) => (since ? q.gt(col, since) : q)
-
-    const players = check(
-      await after(this.sb.from('players').select('id,display_name,avatar,created_at,joined_at,updated_at'), 'updated_at'),
-    ) as (PlayerRow & { updated_at: string })[]
-
-    const matches = check(await after(this.sb.from('matches').select(MATCH_SELECT), 'updated_at')) as unknown as (RemoteMatch & {
-      updated_at: string
-    })[]
+    const players = check(await this.sb.rpc('pull_players', { p_since: since })) as (PlayerRow & { updated_at: string })[]
+    const matches = check(await this.sb.rpc('pull_matches', { p_since: since })) as unknown as (RemoteMatch & { updated_at: string })[]
 
     const events: (UploadEvent & { inserted_at: string })[] = []
     for (let from = 0; ; from += PAGE) {
       const page = check(
-        await after(this.sb.from('match_events').select(EVENT_SELECT), 'inserted_at')
-          .order('inserted_at', { ascending: true })
-          .order('event_id', { ascending: true })
-          .range(from, from + PAGE - 1),
+        await this.sb.rpc('pull_events', { p_since: since, p_from: from, p_limit: PAGE }),
       ) as unknown as (UploadEvent & { inserted_at: string })[]
       events.push(...page)
       if (page.length < PAGE) break
@@ -130,12 +121,30 @@ export class SupabaseTransport implements Transport {
       )
     }
 
+    const { groups, members } = await this.myGroups()
+
     return {
-      players: players.map(({ updated_at: _u, ...p }) => p),
-      matches: matches.map(({ updated_at: _u, ...m }) => m),
+      players: players.map((p) => pick(p, ['id', 'display_name', 'avatar', 'created_at'])),
+      matches: matches.map((m) => pick(m, [...MATCH_INSERT_COLS, 'number'])),
       roster,
-      events: events.map(({ inserted_at: _i, ...e }) => e as UploadEvent),
+      events: events.map((e) => pick(e, EVENT_COLS) as UploadEvent),
+      groups,
+      members,
       cursor: maxTs([...players.map((p) => p.updated_at), ...matches.map((m) => m.updated_at), ...events.map((e) => e.inserted_at)], since),
     }
+  }
+
+  /** Snapshot of my groups and everyone in them. */
+  private async myGroups(): Promise<{ groups: GroupRow[]; members: GroupMemberRow[] }> {
+    const uid = (await this.sb.auth.getSession()).data.session?.user.id
+    if (!uid) throw new SyncError('auth', 'not signed in')
+    const mine = check(await this.sb.from('group_members').select('group_id').eq('player_id', uid)) as { group_id: string }[]
+    const ids = mine.map((r) => r.group_id)
+    if (!ids.length) return { groups: [], members: [] }
+    const groups = check(await this.sb.from('groups').select('id,name,created_by,created_at').in('id', ids)) as GroupRow[]
+    const members = check(
+      await this.sb.from('group_members').select('group_id,player_id,role,joined_at').in('group_id', ids),
+    ) as GroupMemberRow[]
+    return { groups, members }
   }
 }

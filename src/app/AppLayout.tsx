@@ -6,7 +6,7 @@ import { StatusPill } from '../components/StatusPill'
 const NAV = [
   { to: '/home', label: 'Home', icon: House },
   { to: '/matches', label: 'Matches', icon: Swords },
-  { to: '/players', label: 'Players', icon: Users },
+  { to: '/players', label: 'Groups', icon: Users },
   { to: '/rankings', label: 'Rankings', icon: ListOrdered },
   { to: '/profile', label: 'Profile', icon: User },
 ]

@@ -1,43 +1,65 @@
 # Supabase backend
 
-Status (2026-12-05), project `akigjduhvcqgvqlylcic` (Kean'Dev):
+Project `akigjduhvcqgvqlylcic` (Kean'Dev). Groups design:
+`docs/superpowers/specs/2026-12-05-groups-design.md`.
 
-- [x] Project was empty (no tables, no migrations) before applying.
-- [x] Applied `20261204175412_initial_schema` and `20261204175458_private_helpers`.
-- [x] Advisors: only `take_over_scoring` is flagged (callable SECURITY DEFINER)
-      — intended: it is an RPC and checks auth.uid() + roster membership.
-- [x] RLS checked as `anon` (denied) and as a signed-in non-member (0 rows,
-      inserts denied 42501, take-over denied).
-- [x] Deployed `create-profile` (verify_jwt off — guarded by JOIN_CODE) and
-      `reset-pin` (verify_jwt on). Both answer; sign-up is off until JOIN_CODE is set.
-- [ ] Steps 3, 4, 6 and 7 below — dashboard only.
+## Status (2026-12-05)
 
-Order of operations:
+- [x] Migrations applied: `initial_schema`, `private_helpers`, `groups`.
+- [x] `tests/groups.sql` passes (run with `execute_sql`; it rolls back).
+- [x] Secret `PIN_PEPPER` set.
+- [ ] Delete the `JOIN_CODE` secret (dashboard — Kean).
+- [x] Functions deployed (list below).
+- [ ] Delete the old `list-profiles` and `invite-code` functions (dashboard — Kean).
+- [x] Smoke test: 5 wrong PINs → 423 locked; 20 sign-ins in a row → no 429.
+- [x] Two-player round trip through the API: profiles, start/join group
+  (wrong code 403), a full match, overall + group ratings, history with
+  group name and delta, leave group (last host 409). Test data deleted.
 
-1. **Check the project is empty** (`list_tables` on `public`). Done.
-2. **Apply** the migrations in `migrations/` in order. Done.
-3. **Auth settings** (Dashboard → Authentication):
-   - Turn **off** "Allow new users to sign up" and **off** anonymous sign-ins.
-     Profiles are created only by `create-profile`; RLS also requires a
-     `players` row (`private.is_member()`), so this is the second layer.
-   - Keep the minimum password length at 6 or lower (PINs are 6 digits).
-   - Leave **leaked-password protection off**: it would reject common PINs
-     such as `123456`.
-4. **Secrets** for Edge Functions: `JOIN_CODE` (long, random — the function has
-   no rate limit of its own) and `ALLOWED_ORIGINS` (comma-separated, e.g.
-   `https://your-app.vercel.app,http://localhost:5173`).
-5. **Deploy** `functions/create-profile` and `functions/reset-pin`. Done.
-6. **Smoke test first**: one `create-profile` call. It confirms the auth server
-   accepts the hidden `<id>@pickle.invalid` address; if not, change
-   `hiddenEmail()` in `functions/_shared/http.ts` (the only place it lives —
-   the client uses the same format for sign-in).
-7. Create your own profile in the app, then run `first-admin.sql` with your id.
+## Setup, in order
 
-## Known risks (accepted for a 30-player group)
+1. **Migrations** in `migrations/`, in order.
+2. **Auth settings** (Dashboard → Authentication):
+   - **Off**: "Allow new users to sign up" and anonymous sign-ins. Profiles
+     are created only by `create-profile`.
+   - Minimum password length: leave the default. Auth passwords are a
+     64-character HMAC, never the PIN itself.
+   - Leaked-password protection can stay off (passwords are random hex).
+3. **Secrets** (Edge Functions → Secrets):
+   - `PIN_PEPPER` — long and random (32+ characters). Auth password =
+     HMAC-SHA256(PIN_PEPPER, "player-id:pin"). **Changing it signs everyone
+     out for good** (their PINs stop matching) — set it once.
+   - `ALLOWED_ORIGINS` — comma-separated, e.g.
+     `https://your-app.vercel.app,http://localhost:5173`.
+   - `JOIN_CODE` is no longer used: delete it.
+4. **Deploy** the functions:
 
-- A 6-digit PIN is guessable at whatever rate Supabase Auth's per-IP sign-in
-  limit allows, and player ids are visible to every member.
-- The service-role key exists only as a platform secret inside Edge
-  Functions. It is never a `VITE_` variable and never in frontend code.
+   | Function | verify_jwt | Does |
+   |---|---|---|
+   | `create-profile` | off | name + avatar + PIN → player and Auth user |
+   | `sign-in` | off | PIN check with a lock (5 wrong → 15 min), returns a session |
+   | `find-players` | off | sign-in search by name, with group names |
+   | `reset-pin` | on | app admins reset a player's PIN (also clears the lock) |
+   | `create-group` | on | start a group, returns its code |
+   | `join-group` | on | join with a code (10 wrong codes an hour, then wait) |
+   | `manage-group` | on | rename, reset code, remove member, make host, leave |
+   | `recompute-ratings` | on | rebuilds overall + group ratings when matches changed |
+
+   `list-profiles` and `invite-code` belong to the old single-group design:
+   delete them.
+5. **Smoke test**: on a throwaway profile, 5 wrong PINs → the 6th answers 423
+   with `retry_after_sec`; then about 20 correct sign-ins in a row should not
+   hit Auth's rate limit (all password sign-ins now come from the function).
+6. Create your own profile in the app, then run `first-admin.sql` with your id.
+
+## Known risks (accepted for a small app)
+
+- A 6-digit PIN has a million values; the lock allows 5 tries per 15 minutes
+  per player, so guessing one PIN takes years, but a short PIN is still a
+  short PIN. Players choose their own.
+- Player names and match history are public to signed-in players (by design:
+  "every match is public"). Group codes are visible only to members.
+- The service-role key and `PIN_PEPPER` exist only as platform secrets inside
+  Edge Functions — never a `VITE_` variable, never in frontend code.
 - Free projects pause after a week without traffic; the app keeps working
   offline and syncs once the project is resumed.

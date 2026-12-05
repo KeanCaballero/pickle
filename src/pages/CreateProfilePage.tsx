@@ -10,7 +10,6 @@ export interface ProfileForm {
   avatar: string
   pin: string
   confirm: string
-  joinCode: string
 }
 
 export function validateProfile(f: ProfileForm): Partial<Record<keyof ProfileForm, string>> {
@@ -24,7 +23,7 @@ export function validateProfile(f: ProfileForm): Partial<Record<keyof ProfileFor
 }
 
 export function CreateProfilePage() {
-  const [form, setForm] = useState<ProfileForm>({ name: '', avatar: '', pin: '', confirm: '', joinCode: '' })
+  const [form, setForm] = useState<ProfileForm>({ name: '', avatar: '', pin: '', confirm: '' })
   const [errors, setErrors] = useState<ReturnType<typeof validateProfile>>({})
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
@@ -40,13 +39,9 @@ export function CreateProfilePage() {
     if (Object.keys(found).length) return
     setBusy(true)
     setFormError(null)
-    const r = await auth.createProfile({ display_name: form.name, avatar: form.avatar, pin: form.pin, joinCode: form.joinCode })
+    const r = await auth.createProfile({ display_name: form.name, avatar: form.avatar, pin: form.pin })
     setBusy(false)
-    if (!r.ok) {
-      if (r.field === 'joinCode') setErrors({ joinCode: r.error })
-      else setFormError(r.error)
-      return
-    }
+    if (!r.ok) return setFormError(r.error)
     signIn(r.value.id)
     navigate('/home', { replace: true })
   }
@@ -86,10 +81,6 @@ export function CreateProfilePage() {
             <input id="confirm" className="field numeric tracking-[0.3em]" type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={form.confirm} onChange={(e) => set('confirm')(e.target.value.replace(/\D/g, ''))} />
           </Field>
         </div>
-
-        <Field id="join" label="Group code (optional)" hint="Have one? You'll join straight away. No code yet? You can add it later." error={errors.joinCode}>
-          <input id="join" className="field uppercase" autoCapitalize="characters" value={form.joinCode} onChange={(e) => set('joinCode')(e.target.value)} />
-        </Field>
 
         {formError && (
           <p className="text-sm font-medium text-fault" role="alert">

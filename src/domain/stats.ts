@@ -3,6 +3,7 @@
  * Matches are ordered by finished_at, then match id — the same order the
  * PickleRank replay will use, so a late-synced match lands in the right place.
  */
+import { byFinishOrder } from './rating'
 import type { TeamId } from './types'
 
 export interface RecordMatch {
@@ -26,8 +27,7 @@ export interface PlayerRecord {
   form: Result[]
 }
 
-export const byFinishOrder = <T extends { finished_at: string; id: string }>(a: T, b: T) =>
-  a.finished_at.localeCompare(b.finished_at) || a.id.localeCompare(b.id)
+export { byFinishOrder }
 
 export function playerRecord(matches: readonly RecordMatch[]): PlayerRecord {
   const results: Result[] = [...matches]

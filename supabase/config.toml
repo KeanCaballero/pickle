@@ -2,16 +2,25 @@
 project_id = "akigjduhvcqgvqlylcic"
 
 [functions.create-profile]
-verify_jwt = false # called before the user has a session; guarded by JOIN_CODE
+verify_jwt = false # called before the user has a session
+
+[functions.sign-in]
+verify_jwt = false # called before the user has a session; PIN lock in SQL
+
+[functions.find-players]
+verify_jwt = false # sign-in search; public profile fields only
 
 [functions.reset-pin]
 verify_jwt = true
 
-[functions.list-profiles]
-verify_jwt = false # called before sign-in; guarded by JOIN_CODE
-
 [functions.join-group]
 verify_jwt = true
 
-[functions.invite-code]
+[functions.create-group]
+verify_jwt = true
+
+[functions.manage-group]
+verify_jwt = true
+
+[functions.recompute-ratings]
 verify_jwt = true

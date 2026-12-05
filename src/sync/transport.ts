@@ -15,7 +15,10 @@
  * - pull: every row changed on the server after `since` (server clock:
  *   players.updated_at, matches.updated_at, match_events.inserted_at), the
  *   roster of every match that changed or got new events, and the new cursor.
- *   Rows may repeat across calls.
+ *   Rows may repeat across calls. Only matches in the caller's groups, or
+ *   that the caller is rostered in (and their events / players), come down.
+ *   `groups` and `members` are full snapshots of the caller's groups every
+ *   time (not cursor-based), so leaving or being removed shows up.
  * Every failure is thrown as a SyncError.
  *
  * Supabase adapter notes: `upsert(…, { ignoreDuplicates: true })` returns no
@@ -23,7 +26,7 @@
  * the summary with `.update(summary).eq('id', id).neq('status', 'completed')`
  * (0 rows updated is fine).
  */
-import type { MatchPlayerRow, MatchRow, PlayerRow } from '../db/schema'
+import type { GroupMemberRow, GroupRow, MatchPlayerRow, MatchRow, PlayerRow } from '../db/schema'
 import type { MatchEvent } from '../domain/types'
 
 export type SyncErrorKind = 'network' | 'auth' | 'rejected'
@@ -62,6 +65,8 @@ export interface PullResult {
   matches: RemoteMatch[]
   roster: MatchPlayerRow[]
   events: UploadEvent[]
+  groups: GroupRow[]
+  members: GroupMemberRow[]
   /** Highest server timestamp seen, or the previous cursor if nothing changed. */
   cursor: string | null
 }

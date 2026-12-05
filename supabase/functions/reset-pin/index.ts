@@ -1,7 +1,9 @@
 // POST { player_id, new_pin } with the caller's session → 204
-// Admins only (public.app_admins). Sets the player's PIN (their auth password).
+// Admins only (public.app_admins). Sets the player's PIN: their Auth password
+// becomes the peppered PIN (see _shared/pin.ts), and any PIN lock is cleared.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders, isPin, json } from '../_shared/http.ts'
+import { derivePassword } from '../_shared/pin.ts'
 
 const DENIED = { error: "You can't reset PINs." }
 
@@ -33,11 +35,19 @@ Deno.serve(async (req) => {
     return json(req, 400, { error: 'Check the PIN and try again.' })
   }
 
-  const { error } = await admin.auth.admin.updateUserById(playerId, { password: body.new_pin })
+  const pepper = Deno.env.get('PIN_PEPPER')
+  if (!pepper) {
+    console.error('reset-pin: PIN_PEPPER is not set')
+    return json(req, 500, { error: 'Not available right now.' })
+  }
+  const { error } = await admin.auth.admin.updateUserById(playerId, {
+    password: await derivePassword(pepper, playerId, body.new_pin),
+  })
   if (error) {
     console.error('reset-pin: updateUserById failed', error.status, error.code)
     return json(req, 400, { error: 'Check the PIN and try again.' })
   }
+  await admin.rpc('clear_pin_attempts', { p_player: playerId })
   console.log('reset-pin: admin', caller.user.id, 'reset PIN for', playerId)
   return new Response(null, { status: 204, headers: corsHeaders(req) })
 })

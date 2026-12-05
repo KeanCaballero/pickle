@@ -3,7 +3,7 @@ import { accepts, replay } from '../domain/scoring'
 import type { EventPayload, MatchEvent, MatchFormat, Teams } from '../domain/types'
 import { isDemoMode } from '../lib/env'
 import { deviceId, uuid } from '../lib/ids'
-import type { MatchPlayerRow, MatchRow, PickleDB, PlayerRow } from './schema'
+import type { GroupRow, MatchPlayerRow, MatchRow, PickleDB, PlayerRow } from './schema'
 
 async function sha256(text: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
@@ -37,9 +37,28 @@ export async function verifyLocalPin(db: PickleDB, playerId: string, pin: string
   return row.pin_hash === (await sha256(`${playerId}:${pin}`))
 }
 
+// --- groups (demo mode; live groups come from the server) -------------------
+
+export async function createLocalGroup(db: PickleDB, input: { name: string; created_by: string }): Promise<GroupRow> {
+  const now = new Date().toISOString()
+  const group: GroupRow = { id: uuid(), name: input.name.trim(), created_by: input.created_by, created_at: now }
+  await db.transaction('rw', db.groups, db.group_members, async () => {
+    await db.groups.add(group)
+    await db.group_members.add({ group_id: group.id, player_id: input.created_by, role: 'host', joined_at: now })
+  })
+  return group
+}
+
+export async function joinLocalGroup(db: PickleDB, groupId: string, playerId: string): Promise<void> {
+  if (await db.group_members.get([groupId, playerId])) return
+  await db.group_members.add({ group_id: groupId, player_id: playerId, role: 'member', joined_at: new Date().toISOString() })
+}
+
 // --- matches --------------------------------------------------------------
 
 export interface StartMatchInput {
+  /** The group the match counts for; scorer and every player must be members. */
+  group_id: string
   scorer_id: string
   format: MatchFormat
   target_points: number
@@ -53,11 +72,16 @@ export interface StartMatchInput {
 export async function startMatch(db: PickleDB, input: StartMatchInput): Promise<MatchRow> {
   const now = new Date().toISOString()
   const id = uuid()
-  return db.transaction('rw', db.matches, db.match_players, db.match_events, async () => {
+  return db.transaction('rw', [db.matches, db.match_players, db.match_events, db.group_members], async () => {
+    const everyone = [input.scorer_id, ...input.teams.A, ...input.teams.B]
+    for (const pid of everyone) {
+      if (!(await db.group_members.get([input.group_id, pid]))) throw new Error('NOT_A_MEMBER')
+    }
     const numbering = input.numbering ?? (isDemoMode ? 'local' : 'server')
     const number = numbering === 'local' ? (await db.matches.count()) + 1 : null
     const match: MatchRow = {
       id,
+      group_id: input.group_id,
       number,
       created_by: input.scorer_id,
       scorer_id: input.scorer_id,

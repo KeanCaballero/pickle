@@ -16,3 +16,8 @@ Object.defineProperty(HTMLElement.prototype, 'open', {
     return this.hasAttribute('open')
   },
 })
+
+// App-level pages load through several IndexedDB reads; under a full parallel
+// run they can take over a second to settle. Wait up to 5s before failing.
+import { configure } from '@testing-library/react'
+configure({ asyncUtilTimeout: 5000 })

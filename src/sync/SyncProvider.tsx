@@ -10,6 +10,7 @@ import { useSession } from '../app/session'
 import { db } from '../db/schema'
 import { supabase } from '../lib/supabase'
 import { SyncEngine, type SyncState } from './engine'
+import { overall } from './overall'
 import { setSyncRunner } from './requestSync'
 import { SupabaseTransport } from './supabaseTransport'
 
@@ -46,6 +47,9 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       onAuthError: async () => {
         const { data, error } = await sb.auth.refreshSession()
         return !error && !!uid.current && data.session?.user.id === uid.current
+      },
+      onPushed: (r) => {
+        if (r.completedUploaded > 0) void overall.requestRecompute()
       },
     })
   }, [])
