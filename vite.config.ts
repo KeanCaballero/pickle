@@ -27,6 +27,8 @@ export default defineConfig({
         navigateFallback: '/index.html',
         // App data lives in Dexie; Supabase requests are never cached.
         runtimeCaching: [],
+        // M7 turn alerts: push and notification-click handlers.
+        importScripts: ['/push-sw.js'],
       },
       manifest: {
         name: 'PICKLE',

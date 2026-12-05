@@ -15,7 +15,7 @@
       ]
     },
     {
-      "source": "/sw.js",
+      "source": "/(sw|push-sw).js",
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     }
   ]

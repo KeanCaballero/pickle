@@ -37,6 +37,13 @@ chart then shows the rating within that group) or by singles/doubles, and
 **Compare with** any player to see both rating lines and your record against
 each other and as partners. Each group's Rankings tab lists its **Best duos**.
 
+**Turn alerts** (Profile → Turn alerts, off by default) ping your phone when
+you're put on a court, when you're up next, when someone in your group opens a
+board, and when the board is handed to you. Choose which ones per device, and
+tap **Send me a test alert** to check. On iPhone, add PICKLE to the Home Screen
+first. The guide at **/alerts** walks through iPhone, Android and what to check
+when alerts don't arrive.
+
 Whoever starts a court scores it. A player on that court can tap **Score this
 match** to score it on their own phone instead. With no signal on court, the
 organizer keeps it, or taps **Enter final score** after the game. Anyone in the
@@ -74,6 +81,15 @@ history and your groups' rankings are saved on the phone and sync when you're
 back online. When a new version is out, a bar says *New version of PICKLE is
 ready* — tap **Reload** (it never reloads by itself, and stays hidden while
 you're scoring).
+
+### Turn alerts setup (once)
+
+Alerts use Web Push. `node scripts/make-vapid-keys.mjs` makes the key pair in
+the git-ignored `vapid-keys.local`: the public key goes in `src/lib/push.ts`,
+and the `VAPID_PRIVATE_JWK` JSON goes into the Supabase Edge Function secret
+of the same name. The database trigger pings the `push-dispatch` function
+(deployed with JWT verification off). Making new keys cuts off every device
+that already turned alerts on.
 
 ## Run the E2E test
 

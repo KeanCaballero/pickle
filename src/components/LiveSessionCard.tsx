@@ -1,8 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight } from 'lucide-react'
+import { BellRing, ChevronRight } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LAST_GROUP_KEY, useActiveSession } from '../app/sharedRoulette'
 import { db, type GroupRow, type MatchRow, type PlayerRow } from '../db/schema'
+import { useAlerts } from '../lib/push'
 
 /**
  * Home card for a group's active Roulette session (M5): the courts with their
@@ -65,6 +67,33 @@ export function LiveSessionCard({ group, me, players }: { group: GroupRow; me: s
       >
         Open board <ChevronRight className="size-5" aria-hidden />
       </Link>
+      <AlertsPrompt />
     </section>
+  )
+}
+
+/** "Get alerts when it's your turn" until this device has alerts on (M7). */
+function AlertsPrompt() {
+  const { support, on, turnOn } = useAlerts()
+  const [error, setError] = useState<string | null>(null)
+  if (on || (support !== 'ok' && support !== 'install')) return null
+  const label = (
+    <>
+      <BellRing className="size-4" aria-hidden /> Get alerts when it's your turn
+    </>
+  )
+  return (
+    <>
+      {support === 'ok' ? (
+        <button className="btn btn-ghost mt-2 w-full text-xs" onClick={async () => setError(await turnOn())}>{label}</button>
+      ) : (
+        <Link to="/alerts" className="btn btn-ghost mt-2 w-full text-xs">{label}</Link>
+      )}
+      {error && (
+        <p role="alert" className="mt-2 text-sm font-medium text-fault">
+          {error} <Link to="/alerts" className="underline">Guide</Link>
+        </p>
+      )}
+    </>
   )
 }

@@ -24,3 +24,6 @@ verify_jwt = true
 
 [functions.recompute-ratings]
 verify_jwt = true
+
+[functions.push-dispatch]
+verify_jwt = false # pinged by the database trigger; test path checks the session itself

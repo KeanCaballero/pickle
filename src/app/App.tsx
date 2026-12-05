@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { AlertBanner } from '../components/AlertBanner'
 import { DemoBanner } from '../components/DemoBanner'
 import { PwaUpdate } from '../components/UpdateBar'
 import { LandingPage } from '../pages/LandingPage'
@@ -12,6 +13,7 @@ export function AppRoutes() {
     <>
       <DemoBanner />
       <PwaUpdate />
+      <AlertBanner />
       <Suspense fallback={<div className="min-h-dvh bg-court" />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />

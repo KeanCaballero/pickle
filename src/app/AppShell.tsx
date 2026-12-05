@@ -7,6 +7,7 @@ import { SessionProvider, useSession } from './session'
 // Everything except the landing page: session, sync and the app's pages.
 // Loaded on first visit to any app route; each page is its own chunk, and
 // the service worker precaches them all so they open offline.
+const AlertsGuidePage = lazy(() => import('../pages/AlertsGuidePage').then((m) => ({ default: m.AlertsGuidePage })))
 const CreateProfilePage = lazy(() => import('../pages/CreateProfilePage').then((m) => ({ default: m.CreateProfilePage })))
 const HomePage = lazy(() => import('../pages/HomePage').then((m) => ({ default: m.HomePage })))
 const LoginPage = lazy(() => import('../pages/LoginPage').then((m) => ({ default: m.LoginPage })))
@@ -37,6 +38,7 @@ export default function AppShell() {
       <SyncProvider>
         <Routes>
           <Route path="/profiles" element={<ProfilesPage />} />
+          <Route path="/alerts" element={<AlertsGuidePage />} />
           <Route path="/create-profile" element={<CreateProfilePage />} />
           <Route path="/login/:playerId" element={<LoginPage />} />
           <Route element={<RequireSession />}>

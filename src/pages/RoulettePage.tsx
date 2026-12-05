@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Shuffle, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { FindGroupCard, useMyGroups } from '../app/groups'
 import { useGroupLeague } from '../app/league'
 import type { SharedState } from '../app/rouletteStore'
@@ -49,7 +49,14 @@ function useGroupPlayers(groupId: string | undefined) {
 
 export function RoulettePage() {
   const myGroups = useMyGroups()
-  const [picked, setPicked] = useState<string | null>(() => localStorage.getItem(LAST_GROUP_KEY))
+  // An alert opens /matches/new?group=… on that group's board.
+  const fromAlert = new URLSearchParams(useLocation().search).get('group')
+  const [picked, setPicked] = useState<string | null>(() => fromAlert || localStorage.getItem(LAST_GROUP_KEY))
+  useEffect(() => {
+    if (!fromAlert) return
+    localStorage.setItem(LAST_GROUP_KEY, fromAlert)
+    setPicked(fromAlert)
+  }, [fromAlert])
   const groupId = myGroups?.some((g) => g.id === picked) ? picked! : myGroups?.[0]?.id
   const base = useRouletteOptions(groupId)
   const shared = useSharedRoulette(groupId, base)
