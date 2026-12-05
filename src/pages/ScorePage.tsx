@@ -69,9 +69,9 @@ export function ScorePage() {
     <div className={`mx-auto flex ${isDemoMode ? 'h-[calc(100dvh-2rem)]' : 'h-dvh'} max-w-xl flex-col gap-2 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]`}>
       <header className="flex items-center justify-between gap-2 px-1">
         <Link to={`/matches/${id}`} className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-muted">
-          <ArrowLeft className="size-5" aria-hidden /> Back
+          <ArrowLeft className="size-5" aria-hidden /> <span className="max-[420px]:sr-only">Back</span>
         </Link>
-        <p className="display numeric text-2xl">Match {matchNo(match.number)}</p>
+        <p className="display numeric whitespace-nowrap text-2xl">Match {matchNo(match.number)}</p>
         <div className="flex items-center gap-1">
           <button
             type="button"
