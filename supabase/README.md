@@ -8,8 +8,9 @@ Project `akigjduhvcqgvqlylcic` (Kean'Dev). Groups design:
 ## Status (2026-12-05)
 
 - [x] Migrations applied: `initial_schema`, `private_helpers`, `groups`.
-- [ ] M3 migration `m3_takeback_realtime` (organizer takes a court back; realtime).
-- [ ] Deploy `admin-edit-player`.
+- [x] M3 migration `m3_takeback_realtime` applied (organizer takes a court back; realtime on `matches` + `match_events`).
+- [x] `admin-edit-player` deployed (verify_jwt on); refuses non-admins.
+- [x] `tests/takeover.sql` passes (player on court / organizer may take over; bystander and finished match refused).
 - [x] `tests/groups.sql` passes (run with `execute_sql`; it rolls back).
 - [x] Secret `PIN_PEPPER` set.
 - [ ] Delete the `JOIN_CODE` secret (dashboard — Kean).

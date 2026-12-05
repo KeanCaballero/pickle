@@ -120,4 +120,5 @@ the Supabase project; `frame-ancestors 'none'`; no inline scripts), plus
 | `npm test` | Vitest + RTL, jsdom | domain (incl. roulette), repos, sync engine with a fake server, every page, admin |
 | `npm run test:build` | Vitest on `dist/` | landing bundle has no app code; every chunk precached |
 | `supabase/tests/groups.sql` | SQL via `execute_sql`, rolls back | RLS, membership trigger, PIN lock |
-| `npm run e2e` | Playwright, Chromium 390×844, local only | headers + CSP, reduced motion, the offline match against the live backend (self-cleaning) |
+| `supabase/tests/takeover.sql` | SQL via `execute_sql`, rolls back | who may take over scoring |
+| `npm run e2e` | Playwright, Chromium 390×844, local only | headers + CSP, reduced motion, the offline match, live watching + scoring handoff — against the live backend (self-cleaning) |
