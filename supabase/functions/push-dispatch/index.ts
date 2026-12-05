@@ -5,7 +5,9 @@
 //   "Send me a test alert" to that device, if it belongs to the caller.
 // Design: docs/superpowers/specs/2026-12-05-m7-alerts-design.md
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { computeAlerts, type Alert, type AlertKind, type BoardEvent, type BoardState } from '../_shared/alerts.ts'
+import {
+  computeAlerts, computeTournamentAlerts, type Alert, type AlertKind, type BoardEvent, type BoardState, type TournamentAlertState,
+} from '../_shared/alerts.ts'
 import { callerId } from '../_shared/groups.ts'
 import { corsHeaders, json } from '../_shared/http.ts'
 import { sendPush } from '../_shared/webpush.ts'
@@ -14,16 +16,16 @@ const SUBJECT = 'https://pickle-hq.vercel.app'
 
 type Sub = {
   endpoint: string; player_id: string; p256dh: string; auth: string
-  alert_court: boolean; alert_next: boolean; alert_session: boolean; alert_organizer: boolean
+  alert_court: boolean; alert_next: boolean; alert_session: boolean; alert_organizer: boolean; alert_reminder: boolean
 }
 type EventRow = {
-  id: number; session_id: string; group_id: string; kind: 'opened' | 'changed'
+  id: number; session_id: string; group_id: string; kind: 'opened' | 'changed' | 'tournament' | 'reminder'
   old_state: BoardState | null; new_state: BoardState
   old_organizer: string | null; new_organizer: string; actor: string | null
 }
 
 const wants = (s: Sub, k: AlertKind) =>
-  ({ court: s.alert_court, next: s.alert_next, session: s.alert_session, organizer: s.alert_organizer })[k]
+  ({ court: s.alert_court, next: s.alert_next, session: s.alert_session, organizer: s.alert_organizer, reminder: s.alert_reminder })[k]
 
 function vapidKey(): JsonWebKey | null {
   try {
@@ -56,6 +58,17 @@ async function dispatch(admin: SupabaseClient, jwk: JsonWebKey): Promise<number>
 
   const alerts: Alert[] = []
   for (const e of events as EventRow[]) {
+    if (e.kind === 'tournament' || e.kind === 'reminder') {
+      const t = e.new_state as unknown as TournamentAlertState
+      const ids = [...t.teams.flatMap((x) => x.players), ...t.solo]
+      const { data: players } = await admin.from('players').select('id, display_name').in('id', ids)
+      const names = new Map((players ?? []).map((p: { id: string; display_name: string }) => [p.id, p.display_name]))
+      alerts.push(...computeTournamentAlerts(
+        { kind: e.kind, tournamentId: e.session_id, oldState: e.old_state as unknown as TournamentAlertState | null, newState: t, actor: e.actor },
+        { nameOf: (id) => names.get(id) ?? 'Player' },
+      ))
+      continue
+    }
     const ids = new Set<string>([e.new_organizer])
     for (const c of e.new_state.session.courts) for (const id of c.teams ? [...c.teams.A, ...c.teams.B] : []) ids.add(id)
     const [{ data: group }, { data: members }, { data: sent }] = await Promise.all([

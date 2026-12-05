@@ -10,11 +10,12 @@ import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
 import { MatchCard } from '../components/MatchCard'
 import { Sheet } from '../components/Sheet'
+import { GroupTournaments } from '../components/TournamentBits'
 import { db } from '../db/schema'
 import { bestDuos } from '../domain/profile'
 import { GroupBoard } from './RankingsPage'
 
-type TabId = 'rankings' | 'matches' | 'members'
+type TabId = 'rankings' | 'matches' | 'tournaments' | 'members'
 type Confirm =
   | { kind: 'leave' }
   | { kind: 'remove' | 'make_host'; playerId: string; name: string }
@@ -93,12 +94,12 @@ export function GroupPage() {
         </section>
       ) : <GroupCodeCard group={group} />)}
 
-      <div role="tablist" aria-label="Group" className="mt-6 grid grid-cols-3 gap-1 rounded-full bg-surface p-1">
-        {(['Rankings', 'Matches', 'Members'] as const).map((label) => {
+      <div role="tablist" aria-label="Group" className="mt-6 grid grid-cols-4 gap-1 rounded-full bg-surface p-1">
+        {(['Rankings', 'Matches', 'Tournaments', 'Members'] as const).map((label) => {
           const t = label.toLowerCase() as TabId
           return (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-              className={`min-h-11 rounded-full text-sm font-extrabold ${tab === t ? 'bg-chalk text-court' : 'text-muted'}`}>
+              className={`min-h-11 rounded-full text-xs font-extrabold sm:text-sm ${tab === t ? 'bg-chalk text-court' : 'text-muted'}`}>
               {label}
             </button>
           )
@@ -108,6 +109,7 @@ export function GroupPage() {
       {tab === 'rankings' && <GroupBoard groupId={id} />}
       {tab === 'rankings' && <BestDuos duos={bestDuos(league.completed.map((c) => c.rated))} nameOf={nameOf} />}
       {tab === 'matches' && <GroupMatches groupId={id} />}
+      {tab === 'tournaments' && <GroupTournaments groupId={id} nameOf={nameOf} />}
       {tab === 'members' && (
         <section className="mt-4">
           <ul className="flex flex-col gap-2">

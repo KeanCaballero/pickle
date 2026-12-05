@@ -22,6 +22,8 @@ const PlayersPage = lazy(() => import('../pages/PlayersPage').then((m) => ({ def
 const ProfilePage = lazy(() => import('../pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
 const ProfilesPage = lazy(() => import('../pages/ProfilesPage').then((m) => ({ default: m.ProfilesPage })))
 const RankingsPage = lazy(() => import('../pages/RankingsPage').then((m) => ({ default: m.RankingsPage })))
+const NewTournamentPage = lazy(() => import('../pages/NewTournamentPage').then((m) => ({ default: m.NewTournamentPage })))
+const TournamentPage = lazy(() => import('../pages/TournamentPage').then((m) => ({ default: m.TournamentPage })))
 const ScorePage = lazy(() => import('../pages/ScorePage').then((m) => ({ default: m.ScorePage })))
 
 function RequireSession() {
@@ -51,6 +53,8 @@ export default function AppShell() {
               <Route path="/matches/:id" element={<MatchDetailPage />} />
               <Route path="/players" element={<PlayersPage />} />
               <Route path="/groups/:id" element={<GroupPage />} />
+              <Route path="/groups/:id/tournaments/new" element={<NewTournamentPage />} />
+              <Route path="/tournaments/:id" element={<TournamentPage />} />
               <Route path="/players/:id" element={<PlayerProfilePage />} />
               <Route path="/rankings" element={<RankingsPage />} />
               <Route path="/profile" element={<ProfilePage />} />

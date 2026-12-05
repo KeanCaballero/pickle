@@ -8,6 +8,8 @@ import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
 import { Form } from '../components/Form'
 import { HistoryRow } from '../components/HistoryRow'
+import { ChampionBadge } from '../components/TournamentBits'
+import { useTournamentMatchIds } from '../app/tournaments'
 import { PlayerStats } from '../components/PlayerStats'
 import { db } from '../db/schema'
 import { bestPartners, headToHead, rivals, type ProfileMatch } from '../domain/profile'
@@ -32,6 +34,7 @@ export function PlayerProfilePage() {
   const { playerId: me } = useSession()
   const local = useLiveQuery(() => db.players.get(id), [id], null)
   const board = useOverall()
+  const tournamentIds = useTournamentMatchIds()
   const history = usePlayerHistory(id)
   const groups = usePlayerGroups(id)
   const myGroups = useMyGroups()
@@ -92,6 +95,7 @@ export function PlayerProfilePage() {
             {entry ? `#${entryIndex + 1} overall · ` : 'Not ranked yet · '}PickleRank{' '}
             <span className="numeric text-chalk" aria-label={`PickleRank ${entry?.rating ?? 1000}`}>{entry?.rating ?? 1000}</span>
           </p>
+          <ChampionBadge playerId={id} />
         </div>
       </div>
 
@@ -156,7 +160,7 @@ export function PlayerProfilePage() {
             <ul className="flex flex-col gap-2">
               {items.map((it) => (
                 <li key={it.match.id}>
-                  <HistoryRow item={it} pid={id} nameOf={nameOf} linked={localMatchIds.has(it.match.id)} />
+                  <HistoryRow item={it} pid={id} nameOf={nameOf} linked={localMatchIds.has(it.match.id)} tournament={tournamentIds.has(it.match.id)} />
                 </li>
               ))}
             </ul>

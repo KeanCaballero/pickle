@@ -10,6 +10,8 @@ import { Form } from '../components/Form'
 import { HistoryRow } from '../components/HistoryRow'
 import { LiveSessionCard } from '../components/LiveSessionCard'
 import { MatchCard } from '../components/MatchCard'
+import { TournamentCards } from '../components/TournamentBits'
+import { useTournamentMatchIds } from '../app/tournaments'
 import { listMatches } from '../db/repo'
 import { db } from '../db/schema'
 import { bestPartners, topRival, type ProfileMatch } from '../domain/profile'
@@ -28,6 +30,7 @@ export function HomePage() {
   const { player, playerId } = useSession()
   const players = usePlayersById()
   const groups = useMyGroups()
+  const tournamentIds = useTournamentMatchIds()
   const board = useOverall()
 
   const data = useLiveQuery(async () => {
@@ -98,6 +101,7 @@ export function HomePage() {
       <FindGroupCard />
 
       {playerId && groups?.map((g) => <LiveSessionCard key={g.id} group={g} me={playerId} players={players} />)}
+      <TournamentCards />
 
       {data && data.live.length > 0 && (
         <section className="mt-6">
@@ -177,7 +181,7 @@ export function HomePage() {
             </div>
             <ul className="flex flex-col gap-2">
               {data.recent.map((it) => (
-                <li key={it.match.id}><HistoryRow item={it} pid={playerId ?? ''} nameOf={nameOf} linked /></li>
+                <li key={it.match.id}><HistoryRow item={it} pid={playerId ?? ''} nameOf={nameOf} linked tournament={tournamentIds.has(it.match.id)} /></li>
               ))}
             </ul>
           </section>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeAlerts, type BoardEvent, type BoardState } from '../../supabase/functions/_shared/alerts'
+import { computeAlerts, computeTournamentAlerts, type BoardEvent, type BoardState } from '../../supabase/functions/_shared/alerts'
 
 const NAMES: Record<string, string> = { k: 'Kean', m: 'Mariel', j: 'Jay', a: 'Alex', b: 'Bea', c: 'Cy', d: 'Dee', e: 'Eli', o: 'Org' }
 type CourtIn = [string[], string[], string | null] | null
@@ -76,5 +76,36 @@ describe('turn alerts', () => {
     expect(handed.alerts).toEqual([expect.objectContaining({ playerId: 'k', kind: 'organizer', title: "You're the organizer now", body: 'Crew: you run the board now.' })])
     const claimed = computeAlerts({ ...changed(s, s, 'k'), newOrganizer: 'k' }, ctx())
     expect(claimed.alerts).toEqual([])
+  })
+})
+
+describe('tournament alerts', () => {
+  const T = (called: Record<string, { matchId: string; court: number; a: string; b: string }>) => ({
+    name: 'Winter Cup',
+    teams: [{ id: 'j+k', players: ['k', 'j'] }, { id: 'a+m', players: ['m', 'a'] }, { id: 'c', players: ['c'] }],
+    solo: ['d'],
+    called,
+  })
+
+  it('a game called to a court: both teams, with partners and opponents', () => {
+    const r = computeTournamentAlerts(
+      { kind: 'tournament', tournamentId: 't1', oldState: T({}), newState: T({ 'b0-0': { matchId: 'x', court: 2, a: 'j+k', b: 'a+m' } }), actor: 'o' },
+      { nameOf: (id) => NAMES[id] ?? 'Player' },
+    )
+    expect(r.map((a) => a.playerId).sort()).toEqual(['a', 'j', 'k', 'm'])
+    expect(r.find((a) => a.playerId === 'k')).toMatchObject({
+      kind: 'court', title: 'Head to Court 2', body: 'Winter Cup · Court 2: you and Jay vs Mariel and Alex', url: '/tournaments/t1',
+    })
+  })
+
+  it('games already called send nothing again', () => {
+    const called = { 'b0-0': { matchId: 'x', court: 2, a: 'j+k', b: 'a+m' } }
+    expect(computeTournamentAlerts({ kind: 'tournament', tournamentId: 't1', oldState: T(called), newState: T(called), actor: 'o' }, { nameOf: () => 'P' })).toEqual([])
+  })
+
+  it('the 30-minute reminder goes to everyone signed up, solo sign-ups too', () => {
+    const r = computeTournamentAlerts({ kind: 'reminder', tournamentId: 't1', oldState: null, newState: T({}), actor: null }, { nameOf: () => 'P' })
+    expect(r.map((a) => a.playerId).sort()).toEqual(['a', 'c', 'd', 'j', 'k', 'm'])
+    expect(r[0]).toMatchObject({ kind: 'reminder', title: 'Starts in 30 minutes', body: 'Winter Cup starts soon. Head to the courts.' })
   })
 })
