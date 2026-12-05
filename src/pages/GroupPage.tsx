@@ -106,6 +106,7 @@ export function GroupPage() {
       </div>
 
       {tab === 'rankings' && <GroupBoard groupId={id} />}
+      {tab === 'rankings' && <BestDuos duos={bestDuos(league.completed.map((c) => c.rated))} nameOf={nameOf} />}
       {tab === 'matches' && <GroupMatches groupId={id} />}
       {tab === 'members' && (
         <section className="mt-4">
@@ -148,6 +149,29 @@ export function GroupPage() {
 
       <ConfirmSheet confirm={confirm} groupName={group.name} onCancel={() => setConfirm(null)} onConfirm={run} />
     </div>
+  )
+}
+
+/** Pairs with 3+ games together in this group, best win rate first (M6). */
+function BestDuos({ duos, nameOf }: { duos: ReturnType<typeof bestDuos>; nameOf: (id: string) => string }) {
+  return (
+    <section aria-label="Best duos" className="mt-8">
+      <h2 className="mb-2 text-sm font-bold text-muted">Best duos</h2>
+      {duos.length === 0 ? (
+        <p className="text-sm text-muted">Pairs show up here after 3 games together.</p>
+      ) : (
+        <ol className="flex flex-col gap-2">
+          {duos.map((d, i) => (
+            <li key={d.players.join('|')} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3">
+              <span className="numeric w-6 text-sm font-bold text-muted">{i + 1}</span>
+              <span className="min-w-0 flex-1 truncate font-bold uppercase">{d.players.map(nameOf).sort((a, b) => a.localeCompare(b)).join(' + ')}</span>
+              <span className="numeric text-sm text-muted">{Math.round((d.wins / d.played) * 100)}%</span>
+              <span className="numeric w-12 text-right font-extrabold">{d.wins}–{d.losses}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   )
 }
 
