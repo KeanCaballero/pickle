@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -124,6 +124,26 @@ describe('In-app banner', () => {
       const banner = (await screen.findByText('Court 1: you and Alex vs Sam and Lea')).closest('[role=status]') as HTMLElement
       await user.click(within(banner).getByRole('button', { name: /Head to Court 1/ }))
       expect(await screen.findByRole('heading', { name: /roulette/i })).toBeInTheDocument()
+    } finally {
+      delete (navigator as unknown as Record<string, unknown>).serviceWorker
+    }
+  })
+
+  it('on the board for another group, tapping it switches to the group in the alert', async () => {
+    const user = userEvent.setup()
+    const other = (await createLocalGroup(db, { name: 'Weekday', created_by: id.Kean! })).id
+    localStorage.setItem('pickle.last-group', groupId)
+    const sw = new EventTarget()
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: sw })
+    try {
+      at('/matches/new')
+      const select = await screen.findByLabelText('Which group?')
+      expect(select).toHaveDisplayValue('Crew')
+      act(() => {
+        sw.dispatchEvent(new MessageEvent('message', { data: { type: 'pickle-alert', title: 'Session started', body: 'Kean opened a board for Weekday.', url: `/matches/new?group=${other}` } }))
+      })
+      await user.click(await screen.findByRole('button', { name: /Session started/ }))
+      await waitFor(() => expect(screen.getByLabelText('Which group?')).toHaveDisplayValue('Weekday'))
     } finally {
       delete (navigator as unknown as Record<string, unknown>).serviceWorker
     }

@@ -1,11 +1,15 @@
 /* PICKLE turn alerts (M7), loaded into the app's service worker via importScripts.
  * A push carries { title, body, url, tag }.
- * - App open on screen: an in-app banner instead of a phone notification.
- *   Except Safari, which requires a notification for every push.
+ * - App open on screen: an in-app banner instead of a phone notification, but
+ *   only on Chrome/Firefox outside iOS. Apple (every iOS browser, and Safari
+ *   on Mac) requires a notification for every push and drops the device if it
+ *   doesn't get one; a Home Screen app's user agent doesn't even say "Safari",
+ *   so this checks for the browsers that allow it instead.
  * - Tapping a notification opens (or focuses) the board. */
 /* eslint-env serviceworker */
 
-const isSafari = /Safari/.test(self.navigator.userAgent) && !/Chrome|Chromium|CriOS|Android/.test(self.navigator.userAgent)
+const ua = self.navigator.userAgent
+const bannerAllowed = /Chrome|Firefox/.test(ua) && !/iPhone|iPad|iPod/.test(ua)
 
 self.addEventListener('push', (event) => {
   let data = {}
@@ -19,7 +23,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     const visible = windows.filter((c) => c.visibilityState === 'visible')
-    if (visible.length && !isSafari) {
+    if (visible.length && bannerAllowed) {
       for (const c of visible) c.postMessage({ type: 'pickle-alert', title, body: data.body || '', url })
       return
     }
