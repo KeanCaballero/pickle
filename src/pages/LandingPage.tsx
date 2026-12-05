@@ -119,11 +119,11 @@ function TaglineReveal() {
 // --- 3. Product loop --------------------------------------------------------
 const LOOP: { title: string; body: ReactNode }[] = [
   { title: 'Roulette', body: <MiniChips items={['🦊', '🌊', '🐻', '⚡', '🐸', '🦅']} /> },
-  { title: 'Teams', body: <p className="font-extrabold">KEAN + ALEX<br /><span className="text-muted">vs</span><br />MARK + JAY</p> },
+  { title: 'Teams', body: <p className="font-extrabold">KEAN + MARIEL<br /><span className="text-muted">vs</span><br />MARK + JAY</p> },
   { title: 'Live score', body: <p className="display numeric text-5xl">11<span className="text-muted">–</span>9</p> },
-  { title: 'Result', body: <p className="font-extrabold"><span className="rounded bg-pickle px-1.5 text-court">W</span> KEAN + ALEX</p> },
+  { title: 'Result', body: <p className="font-extrabold"><span className="rounded bg-pickle px-1.5 text-court">W</span> KEAN + MARIEL</p> },
   { title: 'PickleRank', body: <p className="display numeric text-5xl">1128 <span className="text-base text-ball">▲16</span></p> },
-  { title: 'Rivalry', body: <p className="font-extrabold">KEAN 7 – 5 ALEX</p> },
+  { title: 'Rivalry', body: <p className="font-extrabold">KEAN 7 – 5 MARIEL</p> },
 ]
 function MiniChips({ items }: { items: string[] }) {
   return <div className="flex flex-wrap gap-1.5">{items.map((a) => <span key={a} className="grid size-9 place-items-center rounded-full bg-raised text-lg">{a}</span>)}</div>
