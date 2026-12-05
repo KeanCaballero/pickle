@@ -81,4 +81,40 @@ describe('profile stats', () => {
     expect(within(vs).getByText('As partners').nextElementSibling).toHaveTextContent('0–0')
     expect(await within(stats).findByRole('img', { name: /Kean and Mark/ })).toBeInTheDocument()
   })
+
+  it('a format filter still plots the real PickleRank: its last point matches the header', async () => {
+    const user = userEvent.setup()
+    await play([[11, 5], [5, 11], [11, 7], [11, 3], [8, 11]])
+    await play([[11, 6]], 'singles')
+    profile('Kean')
+    const header = await screen.findByLabelText(/^PickleRank \d+$/)
+    const now = header.getAttribute('aria-label')!.replace('PickleRank ', '')
+    const stats = await screen.findByRole('region', { name: 'Stats' })
+    await user.click(await within(stats).findByRole('radio', { name: 'Singles' }))
+    const chart = (await within(stats).findByRole('img', { name: /^Rating after each game/ })).closest('figure')!
+    expect(chart).toHaveTextContent(new RegExp(`Kean: [0-9]+ → ${now}$`))
+  })
+
+  it('a group I am not in shows the overall PickleRank at those games', async () => {
+    const user = userEvent.setup()
+    await play([[11, 5], [5, 11], [11, 7]])
+    // Mark's other group, without Kean: Mark wins there last.
+    const other = (await createLocalGroup(db, { name: 'Weekday', created_by: id.Mark! })).id
+    await joinLocalGroup(db, other, id.Jay!)
+    for (const [a, b] of [[11, 4], [11, 6], [9, 11]] as const) {
+      const m = await startMatch(db, { group_id: other, scorer_id: id.Mark!, format: 'singles', target_points: 11, win_by: 2, teams: { A: [id.Jay!], B: [id.Mark!] }, numbering: 'local' })
+      await new Promise((r) => setTimeout(r, 2))
+      await enterFinalScore(db, m.id, id.Mark!, { A: a, B: b })
+    }
+    // Kean left nothing in Weekday; take him out of it on this phone.
+    await db.group_members.where('group_id').equals(other).filter((r) => r.player_id === id.Kean).delete()
+    profile('Mark')
+    const header = await screen.findByLabelText(/^PickleRank \d+$/)
+    const now = header.getAttribute('aria-label')!.replace('PickleRank ', '')
+    const stats = await screen.findByRole('region', { name: 'Stats' })
+    await user.selectOptions(await within(stats).findByLabelText('Group'), 'Weekday')
+    expect(within(stats).getByText(/not in this group/)).toBeInTheDocument()
+    const chart = (await within(stats).findByRole('img', { name: /^Rating after each game/ })).closest('figure')!
+    expect(chart).toHaveTextContent(new RegExp(`Mark: [0-9]+ → ${now}$`))
+  })
 })

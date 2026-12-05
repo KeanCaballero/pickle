@@ -41,10 +41,27 @@ export function filterGames(games: readonly Game[], f: { groupId?: string; forma
   return games.filter((x) => (!f.groupId || x.groupId === f.groupId) && (!f.format || x.format === f.format))
 }
 
-/** Rating after each game, oldest first. */
-export function ratingLine(games: readonly Game[], start = START_RATING): number[] {
-  let r = start
-  return inOrder(games).map((x) => (r += x.delta ?? 0))
+/**
+ * Rating after each game, by game id. With `endRating` (the player's rating
+ * now) it walks back from the newest game, so it's right even when older games
+ * aren't loaded; without it, it counts up from 1000. Work this out over ALL of
+ * a player's games in scope, then pick the filtered ones: summing only the
+ * filtered games' changes gives a rating that never existed.
+ */
+export function ratingAfter(games: readonly Game[], endRating?: number): Map<string, number> {
+  const ordered = inOrder(games)
+  const out = new Map<string, number>()
+  if (endRating === undefined) {
+    let r = START_RATING
+    for (const x of ordered) out.set(x.id, (r += x.delta ?? 0))
+    return out
+  }
+  let r = endRating
+  for (const x of ordered.reverse()) {
+    out.set(x.id, r)
+    r -= x.delta ?? 0
+  }
+  return new Map([...out].reverse())
 }
 
 /** Win rate (0–1) over the last `window` games, after each game. */

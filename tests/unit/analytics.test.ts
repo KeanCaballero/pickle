@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterGames, longestWinStreak, monthly, ratingLine, rollingWinRate, UNLOCK_GAMES, type Game } from '../../src/domain/analytics'
+import { filterGames, longestWinStreak, monthly, ratingAfter, rollingWinRate, UNLOCK_GAMES, type Game } from '../../src/domain/analytics'
 
 let n = 0
 /** A finished game on a local date; `won` and the rating change. */
@@ -16,11 +16,6 @@ const g = (date: string, won: boolean, delta: number | null = won ? 10 : -10, ex
 describe('analytics', () => {
   it('unlocks after 5 games', () => {
     expect(UNLOCK_GAMES).toBe(5)
-  })
-
-  it('rating line: rating after each game, oldest first, from 1000', () => {
-    const games = [g('2026-11-02', false, -12), g('2026-11-01', true, 15), g('2026-11-03', true, null)]
-    expect(ratingLine(games)).toEqual([1015, 1003, 1003])
   })
 
   it('rolling win rate over the last 10 games (fewer at the start)', () => {
@@ -58,5 +53,17 @@ describe('analytics', () => {
     expect(filterGames(games, { groupId: 'g2' }).map((x) => x.groupId)).toEqual(['g2'])
     expect(filterGames(games, { format: 'singles' }).map((x) => x.format)).toEqual(['singles'])
     expect(filterGames(games, {})).toHaveLength(2)
+  })
+
+  it('rating after each game, anchored on the current rating (works on a partial list)', () => {
+    const a = g('2026-11-01', true, 15)
+    const b = g('2026-11-02', false, -12)
+    const c = g('2026-11-03', true, 8)
+    // Only the newest two are loaded, and the player is on 911 now.
+    const after = ratingAfter([c, b], 911)
+    expect(after.get(c.id)).toBe(911)
+    expect(after.get(b.id)).toBe(903)
+    // No anchor: from 1000, oldest first.
+    expect([...ratingAfter([a, b, c]).values()]).toEqual([1015, 1003, 1011])
   })
 })

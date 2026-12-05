@@ -4,8 +4,9 @@ Decided with Kean on 2026-12-05 in two question rounds after M5 shipped.
 
 ## Where and who
 
-- A **Stats** section on every player's profile, below what is there today.
-  No new tab in the bottom bar.
+- A **Stats** section on every player's profile, after the record tiles and
+  groups and before Match history (my call: a long paged history would bury
+  it). No new tab in the bottom bar.
 - Visible to whoever can see the profile (every player), like rankings.
 - Unlocks after **5 finished games**; before that: "Play N more games to
   unlock your stats".
@@ -24,7 +25,8 @@ Decided with Kean on 2026-12-05 in two question rounds after M5 shipped.
      matches on this device. If this phone isn't in that group, it shows the
      overall line and says so.
 2. **Win-rate trend**: win rate over the last 10 games, as a second line.
-3. **Records**: longest win streak; best month (highest win rate, 5+ games).
+3. **Records**: longest win streak; best month ever (highest win rate, 5+
+   games). The monthly table highlights the best of its 6 months.
 4. **Monthly**: the last 6 months, one row each: games, W–L, win rate,
    rating change; the best month highlighted.
 5. **Compare with…**: pick any player. Shows their record against each other,
@@ -40,4 +42,8 @@ Decided with Kean on 2026-12-05 in two question rounds after M5 shipped.
 - Analytics loads the player's full history page by page (30 at a time).
   Offline it uses what was loaded last.
 - Monthly and records use the phone's local time zone.
-- Games without a known rating change count as 0 on the overall line.
+- The rating after each game is worked out over all the player's games in
+  scope, anchored on their current rating, then the filtered games' points are
+  shown. (Summing only the filtered games' changes gives ratings that never
+  existed.)
+- Games without a known rating change count as 0.

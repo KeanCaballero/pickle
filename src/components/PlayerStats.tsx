@@ -5,7 +5,7 @@ import { useGroupLeague } from '../app/league'
 import { useOverall } from '../app/overallHooks'
 import { useSession } from '../app/session'
 import {
-  filterGames, longestWinStreak, monthly, ratingLine, rollingWinRate, UNLOCK_GAMES, type Game, type MonthRow,
+  filterGames, longestWinStreak, monthly, ratingAfter, rollingWinRate, UNLOCK_GAMES, type Game, type MonthRow,
 } from '../domain/analytics'
 import { headToHead, type ProfileMatch } from '../domain/profile'
 import type { MatchFormat, TeamId } from '../domain/types'
@@ -41,10 +41,26 @@ export function PlayerStats({ playerId, name }: { playerId: string; name: string
 
   const total = data?.games.length ?? 0
   const filters = { groupId: groupId || undefined, format: format === 'all' ? undefined : format }
-  const withGroupRating = (games: Game[], pid: string) =>
-    inGroup && group ? games.map((x) => ({ ...x, delta: group.league.changeFor(x.id, pid) ?? 0 })) : games
-  const games = data ? withGroupRating(filterGames(data.games, filters), playerId) : []
-  const otherGames = other ? withGroupRating(filterGames(other.games, filters), otherId) : []
+  const games = data ? filterGames(data.games, filters) : []
+  const otherGames = other ? filterGames(other.games, filters) : []
+  const boardRating = (pid: string) => board?.data?.find((e) => e.player.id === pid)?.rating
+  /**
+   * The rating line for the filtered games: the rating after each game is
+   * worked out over everything in scope (all games, or all of this group's
+   * games when it's my group), anchored on the rating now, then the filtered
+   * games' points are picked out.
+   */
+  const line = (all: Game[], shown: Game[], pid: string) => {
+    const after =
+      inGroup && group
+        ? ratingAfter(
+            all.filter((x) => x.groupId === groupId).map((x) => ({ ...x, delta: group.league.changeFor(x.id, pid) ?? 0 })),
+            group.league.ratingOf(pid),
+          )
+        : ratingAfter(all, boardRating(pid))
+    const ids = new Set(shown.map((x) => x.id))
+    return [...after].filter(([gid]) => ids.has(gid)).map(([, r]) => r) // oldest first
+  }
   const otherName = board?.data?.find((e) => e.player.id === otherId)?.player.display_name ?? ''
   const groupName = groupNames.find(([id]) => id === groupId)?.[1]
   const ratingLabel = inGroup && groupName ? `Rating in ${groupName}` : 'PickleRank'
@@ -65,7 +81,7 @@ export function PlayerStats({ playerId, name }: { playerId: string; name: string
   return (
     <section aria-label="Stats" className="mt-8">
       <h2 className="mb-2 text-sm font-bold text-muted">Stats</h2>
-      {!data ? (
+      {!data || !board ? (
         <p className="text-sm text-muted">Loading stats…</p>
       ) : total < UNLOCK_GAMES ? (
         <p className="rounded-2xl bg-surface px-4 py-3 text-sm font-semibold">
@@ -130,8 +146,8 @@ export function PlayerStats({ playerId, name }: { playerId: string; name: string
                 title={ratingLabel}
                 label={`${ratingLabel === 'PickleRank' ? 'Rating' : ratingLabel} after each game${otherId && otherGames.length ? `: ${name} and ${otherName}` : ''}`}
                 series={[
-                  { name, values: ratingLine(games), className: 'stroke-ball' },
-                  ...(otherId && otherGames.length ? [{ name: otherName, values: ratingLine(otherGames), className: 'stroke-paddle' }] : []),
+                  { name, values: line(data.games, games, playerId), className: 'stroke-ball' },
+                  ...(otherId && otherGames.length ? [{ name: otherName, values: line(other!.games, otherGames, otherId), className: 'stroke-paddle' }] : []),
                 ]}
               />
               <LineChart
@@ -162,7 +178,7 @@ function Records({ games }: { games: Game[] }) {
         <dd className="display numeric text-4xl">{longestWinStreak(games)}</dd>
       </div>
       <div className="rounded-2xl bg-surface px-4 py-3">
-        <dt className="text-xs font-semibold text-muted">Best month</dt>
+        <dt className="text-xs font-semibold text-muted">Best month ever</dt>
         <dd className="font-extrabold">{best ? `${monthName(best.month)} · ${pct(best.winRate)}` : <span className="font-normal text-muted">5 games in a month</span>}</dd>
       </div>
     </dl>
