@@ -4,9 +4,13 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from '../../src/app/App'
 import { demoTournaments } from '../../src/app/tournamentStore'
+import { Route, Routes } from 'react-router-dom'
+import { TournamentPage } from '../../src/pages/TournamentPage'
+import type { TournamentStore } from '../../src/app/tournamentStore'
+import { SessionProvider } from '../../src/app/session'
 import { createLocalGroup, createLocalPlayer, enterFinalScore, joinLocalGroup } from '../../src/db/repo'
 import { db } from '../../src/db/schema'
-import { newTournament, type TournamentState } from '../../src/domain/tournament'
+import { newTournament, startTournament, type TournamentState } from '../../src/domain/tournament'
 
 const id: Record<string, string> = {}
 const NAMES = ['Kean', 'Mariel', 'Mark', 'Jay', 'Sam']
@@ -20,6 +24,10 @@ beforeEach(async () => {
   for (const n of NAMES.slice(1)) await joinLocalGroup(db, groupId, id[n]!)
   localStorage.setItem('pickle.session.player_id', id.Kean!)
 })
+
+const TournamentRoute = ({ store }: { store: TournamentStore }) => (
+  <SessionProvider><Routes><Route path="/tournaments/:id" element={<TournamentPage store={store} />} /></Routes></SessionProvider>
+)
 
 const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>)
 
@@ -97,6 +105,18 @@ describe('Tournaments', () => {
     expect(saved).toMatchObject({ status: 'done' })
     expect(saved && saved !== 'offline' && saved.championPlayers).toHaveLength(1)
     expect(await db.matches.count()).toBe(6)
+  })
+
+  it('if the organizer can’t save the court calls, no matches are created and it says why', async () => {
+    const four = NAMES.slice(0, 4)
+    const tid = await seed(startTournament({ ...newTournament({ name: 'Winter Cup', startsAt: '2026-12-12T01:00:00.000Z', format: 'round_robin', matchFormat: 'singles', target: 11, courts: 2 }), teams: four.map((n) => ({ id: id[n]!, players: [id[n]!] })) }))
+    const all = JSON.parse(localStorage.getItem('pickle.tournaments')!)
+    all[tid] = { ...all[tid], status: 'live' }
+    localStorage.setItem('pickle.tournaments', JSON.stringify(all))
+    const offline: TournamentStore = { ...demoTournaments, save: async () => 'offline' }
+    render(<MemoryRouter initialEntries={[`/tournaments/${tid}`]}><TournamentRoute store={offline} /></MemoryRouter>)
+    expect(await screen.findByText(/You're offline/)).toBeInTheDocument()
+    expect(await db.matches.count()).toBe(0)
   })
 
   it('a finished tournament shows in the group’s Champions and as a 🏆 badge on the winner', async () => {

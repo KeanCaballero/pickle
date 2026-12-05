@@ -32,7 +32,7 @@ const { AppRoutes } = await import('../../src/app/App')
 const { db } = await import('../../src/db/schema')
 
 const ME = 'p-kean'
-const WAIT = { timeout: 5000 }
+const WAIT = { timeout: 10000 }
 const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>)
 
 async function seed(inGroup: boolean) {

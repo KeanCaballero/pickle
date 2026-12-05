@@ -72,11 +72,13 @@ export interface StartMatchInput {
   location?: string | null
   /** 'local' = count + 1 (demo). 'server' = null until the first sync assigns it. */
   numbering?: 'local' | 'server'
+  /** Use this id (a tournament records the call before the match exists). */
+  id?: string
 }
 
 export async function startMatch(db: PickleDB, input: StartMatchInput): Promise<MatchRow> {
   const now = new Date().toISOString()
-  const id = uuid()
+  const id = input.id ?? uuid()
   return db.transaction('rw', [db.matches, db.match_players, db.match_events, db.group_members], async () => {
     const everyone = [input.scorer_id, ...input.teams.A, ...input.teams.B]
     for (const pid of everyone) {

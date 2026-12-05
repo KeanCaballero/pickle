@@ -79,7 +79,7 @@ function TournamentView({ t, store }: { t: Tournament; store: TournamentStore })
           isOrganizer={isOrganizer} store={store} save={save} onNotice={setNotice} />
       )}
       {(t.status === 'live' || t.status === 'done') && (
-        <Live t={t} me={me} done={finished} matches={matches} label={label} isOrganizer={isOrganizer} save={save} />
+        <Live t={t} me={me} done={finished} matches={matches} label={label} isOrganizer={isOrganizer} save={save} onNotice={setNotice} />
       )}
 
       {notice && <p role="alert" className="mt-4 text-sm font-medium text-fault">{notice}</p>}
@@ -218,9 +218,9 @@ function Signup({ t, me, members, nameOf, label, rating, isOrganizer, store, sav
 
 // --- live ------------------------------------------------------------------------
 
-function Live({ t, me, done, matches, label, isOrganizer, save }: {
+function Live({ t, me, done, matches, label, isOrganizer, save, onNotice }: {
   t: Tournament; me: string | null; done: Finished; matches: Map<string, MatchRow>
-  label: (team: string | null) => string; isOrganizer: boolean; save: Save
+  label: (team: string | null) => string; isOrganizer: boolean; save: Save; onNotice: (n: string | null) => void
 }) {
   const s = t.state
   const all = fixtures(s, done)
@@ -233,7 +233,7 @@ function Live({ t, me, done, matches, label, isOrganizer, save }: {
     .map(([fid, c]) => ({ fid, ...c }))
     .sort((x, y) => x.court - y.court)
 
-  useAutoCaller(t, me, done, matches, isOrganizer && t.status === 'live', save)
+  useAutoCaller(t, me, done, matches, isOrganizer && t.status === 'live', save, onNotice)
 
   const busy = new Set(onCourt.flatMap((c) => [c.a, c.b]))
   const upNext = t.status === 'live' ? nextToCall(s, done, busy).slice(0, 3) : []
@@ -368,10 +368,12 @@ function ChampionBanner({ t, done, label }: { t: Tournament; done: Finished; lab
  * with the next games (no team twice at once), creating each match here.
  * When every game is decided, finishes the tournament.
  */
-function useAutoCaller(t: Tournament, me: string | null, done: Finished, matches: Map<string, MatchRow>, active: boolean, save: Save) {
+function useAutoCaller(t: Tournament, me: string | null, done: Finished, matches: Map<string, MatchRow>, active: boolean, save: Save, onNotice: (n: string | null) => void) {
   const running = useRef(false)
   /** The version we last saved from: wait for a newer one before acting again. */
   const savedFrom = useRef<number | null>(null)
+  /** After a failed save, try again in a few seconds (not on every render). */
+  const retryLater = () => setTimeout(() => { savedFrom.current = null }, 5000)
   useEffect(() => {
     if (!active || !me || running.current || savedFrom.current === t.version) return
     const s = t.state
@@ -384,7 +386,7 @@ function useAutoCaller(t: Tournament, me: string | null, done: Finished, matches
       running.current = true
       savedFrom.current = t.version
       void save((cur) => ({ state: { ...cur, phase: 'done' }, status: 'done', champions: players }))
-        .then((ok) => { if (!ok) savedFrom.current = null })
+        .then((ok) => { if (!ok) retryLater() })
         .finally(() => { running.current = false })
       return
     }
@@ -398,7 +400,7 @@ function useAutoCaller(t: Tournament, me: string | null, done: Finished, matches
         const called = { ...cur.called }
         for (const fid of dropped) if (called[fid]?.matchId === s.called[fid]!.matchId) delete called[fid]
         return { state: { ...cur, called } }
-      }).then((ok) => { if (!ok) savedFrom.current = null }).finally(() => { running.current = false })
+      }).then((ok) => { if (!ok) retryLater() }).finally(() => { running.current = false })
       return
     }
 
@@ -422,21 +424,36 @@ function useAutoCaller(t: Tournament, me: string | null, done: Finished, matches
     running.current = true
     savedFrom.current = t.version
     void (async () => {
+      // Record the calls first, then create the matches: a failed save leaves no stray match behind.
+      const planned = picks.map((f, i) => ({ f, matchId: crypto.randomUUID(), court: freeCourts[i]! }))
+      let applied: typeof planned = []
+      const ok = await save((cur) => {
+        applied = planned.filter((g) => !cur.called[g.f.id])
+        return { state: applied.reduce((acc, g) => callGame(acc, g.f.id, g.matchId, g.court, g.f.a!, g.f.b!), cur) }
+      })
+      if (!ok) { retryLater(); return }
       const teams = new Map(s.teams.map((x) => [x.id, x.players]))
-      const made: { f: Fixture; matchId: string; court: number }[] = []
-      for (const [i, f] of picks.entries()) {
-        const m = await startMatch(db, {
-          group_id: t.groupId, scorer_id: me, format: s.matchFormat, target_points: s.target, win_by: 2,
-          teams: { A: teams.get(f.a!)!, B: teams.get(f.b!)! },
-        })
-        made.push({ f, matchId: m.id, court: freeCourts[i]! })
+      const failed: string[] = []
+      for (const g of applied) {
+        try {
+          await startMatch(db, {
+            id: g.matchId, group_id: t.groupId, scorer_id: me, format: s.matchFormat, target_points: s.target, win_by: 2,
+            teams: { A: teams.get(g.f.a!)!, B: teams.get(g.f.b!)! },
+          })
+        } catch {
+          failed.push(g.f.id)
+        }
       }
-      const ok = await save((cur) => ({
-        state: made.reduce((acc, g) => (acc.called[g.f.id] ? acc : callGame(acc, g.f.id, g.matchId, g.court, g.f.a!, g.f.b!)), cur),
-      }))
-      if (!ok) savedFrom.current = null
-    })().catch(() => { savedFrom.current = null }).finally(() => { running.current = false })
-  }, [t, me, done, matches, active, save])
+      if (failed.length) {
+        onNotice("Couldn't start a game: everyone playing must still be in the group. Withdraw the team or set the result.")
+        await save((cur) => {
+          const called = { ...cur.called }
+          for (const fid of failed) if (called[fid]?.matchId === planned.find((g) => g.f.id === fid)!.matchId) delete called[fid]
+          return { state: { ...cur, called } }
+        })
+      }
+    })().catch(() => { retryLater() }).finally(() => { running.current = false })
+  }, [t, me, done, matches, active, save, onNotice])
 }
 
 // --- organizer tools -------------------------------------------------------------
