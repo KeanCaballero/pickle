@@ -96,30 +96,6 @@ export function PlayerStats({ playerId, name }: { playerId: string; name: string
             <p className="text-xs text-muted">You're not in this group, so the chart shows the overall PickleRank.</p>
           )}
           {!data.complete && <p className="text-xs text-muted">Showing the games loaded so far. Connect to see all of them.</p>}
-
-          {games.length === 0 ? (
-            <p className="rounded-2xl bg-surface px-4 py-3 text-sm">{format === 'all' ? 'No games in this group yet.' : `No ${format} games yet.`}</p>
-          ) : (
-            <>
-              <LineChart
-                label={`${ratingLabel === 'PickleRank' ? 'Rating' : ratingLabel} after each game${otherId && otherGames.length ? `: ${name} and ${otherName}` : ''}`}
-                series={[
-                  { name, values: ratingLine(games), className: 'stroke-ball' },
-                  ...(otherId && otherGames.length ? [{ name: otherName, values: ratingLine(otherGames), className: 'stroke-paddle' }] : []),
-                ]}
-              />
-              <LineChart
-                label="Win rate over the last 10 games"
-                series={[{ name: 'Win rate (last 10)', values: rollingWinRate(games), className: 'stroke-pickle' }]}
-                min={0}
-                max={1}
-                format={(n) => pct(n)}
-              />
-              <Records games={games} />
-              <Months rows={monthly(games)} />
-            </>
-          )}
-
           <label className="flex flex-col gap-1 text-xs font-semibold text-muted">
             Compare with
             <select className="field" value={otherId} onChange={(e) => setOtherId(e.target.value)}>
@@ -145,6 +121,32 @@ export function PlayerStats({ playerId, name }: { playerId: string; name: string
               </dl>
             </section>
           )}
+
+          {games.length === 0 ? (
+            <p className="rounded-2xl bg-surface px-4 py-3 text-sm">{format === 'all' ? 'No games in this group yet.' : `No ${format} games yet.`}</p>
+          ) : (
+            <>
+              <LineChart
+                title={ratingLabel}
+                label={`${ratingLabel === 'PickleRank' ? 'Rating' : ratingLabel} after each game${otherId && otherGames.length ? `: ${name} and ${otherName}` : ''}`}
+                series={[
+                  { name, values: ratingLine(games), className: 'stroke-ball' },
+                  ...(otherId && otherGames.length ? [{ name: otherName, values: ratingLine(otherGames), className: 'stroke-paddle' }] : []),
+                ]}
+              />
+              <LineChart
+                title="Win rate, last 10 games"
+                label="Win rate over the last 10 games"
+                series={[{ name: 'Win rate (last 10)', values: rollingWinRate(games), className: 'stroke-pickle' }]}
+                min={0}
+                max={1}
+                format={(n) => pct(n)}
+              />
+              <Records games={games} />
+              <Months rows={monthly(games)} />
+            </>
+          )}
+
         </div>
       )}
     </section>

@@ -10,7 +10,9 @@ const W = 320
 const H = 120
 const PAD = 6
 
-export function LineChart({ label, series, min, max, format = (n) => String(Math.round(n)) }: {
+export function LineChart({ title, label, series, min, max, format = (n) => String(Math.round(n)) }: {
+  /** Shown above the chart. */
+  title: string
   label: string
   series: Series[]
   min?: number
@@ -31,6 +33,7 @@ export function LineChart({ label, series, min, max, format = (n) => String(Math
 
   return (
     <figure className="rounded-2xl bg-raised p-3">
+      <p className="mb-1 text-xs font-semibold text-muted">{title}</p>
       <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${H}`} className="h-32 w-full" preserveAspectRatio="none">
         <line x1={PAD} x2={W - PAD} y1={y(lo)} y2={y(lo)} className="stroke-line" strokeWidth={1} vectorEffect="non-scaling-stroke" />
         {series.map((s) =>

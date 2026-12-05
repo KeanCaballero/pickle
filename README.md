@@ -30,6 +30,13 @@ each rally ("4, 2, 1", "Side out", "Game point", and the winners at the end)
 through the phone, or a Bluetooth speaker paired to it. It's off until you turn
 it on, and each phone remembers.
 
+Every profile has a **Stats** section once a player has 5 finished games: a
+PickleRank chart (game by game), win rate over the last 10 games, longest win
+streak, best month, and the last 6 months in a table. Filter by group (the
+chart then shows the rating within that group) or by singles/doubles, and
+**Compare with** any player to see both rating lines and your record against
+each other and as partners. Each group's Rankings tab lists its **Best duos**.
+
 Whoever starts a court scores it. A player on that court can tap **Score this
 match** to score it on their own phone instead. With no signal on court, the
 organizer keeps it, or taps **Enter final score** after the game. Anyone in the
