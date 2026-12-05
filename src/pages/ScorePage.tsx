@@ -1,5 +1,5 @@
 import { ArrowLeft, Flag, MessageSquarePlus, Pause, PencilLine, Play, Undo2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { matchNo, teamName, useMatch, usePlayersById } from '../app/hooks'
 import { useSession } from '../app/session'
@@ -21,6 +21,16 @@ export function ScorePage() {
   const { playerId } = useSession()
   const navigate = useNavigate()
   const [sheet, setSheet] = useState<SheetKind>(null)
+  const finishRef = useRef<HTMLButtonElement>(null)
+  const gameOver = !!view && view.state.winner !== null
+
+  // The deciding rally disables the rally buttons, and browsers then drop focus to
+  // <body>. Hand it to Finish match so a keyboard or switch user keeps their place.
+  useEffect(() => {
+    const active = document.activeElement
+    const lost = !active || active === document.body || active.getAttribute('aria-label')?.startsWith('Rally won')
+    if (gameOver && lost) finishRef.current?.focus()
+  }, [gameOver])
 
   if (view === undefined) return null
   if (view === null) return <Navigate to="/matches" replace />
@@ -80,6 +90,7 @@ export function ScorePage() {
       </div>
 
       <button
+        ref={finishRef}
         className={`btn w-full ${decided ? 'btn-primary' : 'btn-ghost'}`}
         disabled={!decided}
         onClick={() => setSheet('finish')}
