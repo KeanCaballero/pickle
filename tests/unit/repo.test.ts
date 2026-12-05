@@ -10,6 +10,8 @@ import {
   listMatches,
   startMatch,
   verifyLocalPin,
+  enterFinalScore,
+  isFinalScore,
 } from '../../src/db/repo'
 import { replay } from '../../src/domain/scoring'
 
@@ -258,5 +260,47 @@ describe('Dexie v4: groups on the phone', () => {
     await v4.open()
     expect(await v4.groups.count()).toBe(0)
     v4.close()
+  })
+})
+
+describe('M3: enter final score', () => {
+  async function doubles() {
+    const [k, a, m, j] = await fourPlayers()
+    const match = await startMatch(db, { group_id: gid, scorer_id: k!.id, format: 'doubles', target_points: 11, win_by: 2, teams: { A: [k!.id, a!.id], B: [m!.id, j!.id] } })
+    return { match, k: k! }
+  }
+
+  it('finishes the match with that score and winner', async () => {
+    const { match, k } = await doubles()
+    expect(await enterFinalScore(db, match.id, k.id, { A: 7, B: 11 })).toBe(true)
+    const row = await db.matches.get(match.id)
+    expect(row).toMatchObject({ status: 'completed', score_a: 7, score_b: 11, winner: 'B' })
+    expect(row!.finished_at).toBeTruthy()
+    const types = (await getMatchEvents(db, match.id)).map((e) => e.type)
+    expect(types).toEqual(['MATCH_STARTED', 'SCORE_CORRECTED', 'MATCH_FINISHED'])
+  })
+
+  it('works after some rallies were scored', async () => {
+    const { match, k } = await doubles()
+    await appendEvent(db, match.id, k.id, { type: 'RALLY_WON', data: { team: 'A' } })
+    expect(await enterFinalScore(db, match.id, k.id, { A: 13, B: 11 })).toBe(true)
+    expect(await db.matches.get(match.id)).toMatchObject({ status: 'completed', winner: 'A' })
+  })
+
+  it('refuses a score that does not end the game, and writes nothing', async () => {
+    const { match, k } = await doubles()
+    expect(await enterFinalScore(db, match.id, k.id, { A: 11, B: 10 })).toBe(false) // not win by 2
+    expect(await enterFinalScore(db, match.id, k.id, { A: 9, B: 7 })).toBe(false) // nobody at 11
+    expect(await enterFinalScore(db, match.id, k.id, { A: 15, B: 3 })).toBe(false) // would have ended at 11
+    expect((await getMatchEvents(db, match.id)).map((e) => e.type)).toEqual(['MATCH_STARTED'])
+  })
+})
+
+describe('M3: isFinalScore', () => {
+  it('accepts a decided game and the deuce run-on', () => {
+    expect(isFinalScore({ A: 11, B: 0 }, 11, 2)).toBe(true)
+    expect(isFinalScore({ A: 12, B: 14 }, 11, 2)).toBe(true)
+    expect(isFinalScore({ A: 11, B: 11 }, 11, 2)).toBe(false)
+    expect(isFinalScore({ A: 14, B: 11 }, 11, 2)).toBe(false)
   })
 })

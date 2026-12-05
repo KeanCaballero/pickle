@@ -6,7 +6,7 @@
  *   Auth password); the app never calls Supabase password sign-in itself.
  * Errors come back as plain messages for the UI, never thrown.
  */
-import { createLocalGroup, createLocalPlayer, joinLocalGroup, verifyLocalPin } from '../db/repo'
+import { createLocalGroup, createLocalPlayer, joinLocalGroup, setLocalPin, verifyLocalPin } from '../db/repo'
 import { db, type PlayerRow } from '../db/schema'
 import { isDemoMode } from '../lib/env'
 import { supabase } from '../lib/supabase'
@@ -41,6 +41,14 @@ export interface Auth {
   /** Members only: the code to share. */
   groupCode(groupId: string): Promise<AuthResult<string>>
   manageGroup(groupId: string, action: GroupAction, extra?: { name?: string; player_id?: string }): Promise<AuthResult<{ code?: string }>>
+  /** Become this match's scorer (a player on the court, or the organizer who started it). */
+  takeOverScoring(matchId: string): Promise<AuthResult>
+  /** Is the signed-in player a PICKLE admin? false when unknown (e.g. offline). */
+  isAdmin(): Promise<boolean>
+  /** Admins only. */
+  resetPin(playerId: string, pin: string): Promise<AuthResult>
+  /** Admins only. */
+  editPlayer(playerId: string, changes: { display_name: string; avatar: string }): Promise<AuthResult>
   signOut(): Promise<void>
 }
 
@@ -96,6 +104,31 @@ const demoAuth: Auth = {
     if (action === 'remove_member' && extra?.player_id) await db.group_members.delete([groupId, extra.player_id])
     if (action === 'make_host' && extra?.player_id) await db.group_members.update([groupId, extra.player_id], { role: 'host' })
     return { ok: true, value: {} }
+  },
+  async takeOverScoring(matchId) {
+    const me = currentPlayer()
+    const m = await db.matches.get(matchId)
+    const onCourt = me ? !!(await db.match_players.get([matchId, me])) : false
+    if (!me || !m || m.status === 'completed' || !(onCourt || m.created_by === me)) {
+      return { ok: false, error: "You can't score this match." }
+    }
+    await db.matches.update(matchId, { scorer_id: me })
+    return { ok: true, value: undefined }
+  },
+  async isAdmin() {
+    // Demo: the first profile made on this device is the admin (not secure).
+    const first = (await db.players.toArray()).sort((a, b) => a.created_at.localeCompare(b.created_at))[0]
+    return !!first && first.id === currentPlayer()
+  },
+  async resetPin(playerId, pin) {
+    if (!(await this.isAdmin())) return { ok: false, error: "You can't reset PINs." }
+    await setLocalPin(db, playerId, pin)
+    return { ok: true, value: undefined }
+  },
+  async editPlayer(playerId, changes) {
+    if (!(await this.isAdmin())) return { ok: false, error: "You can't edit players." }
+    await db.players.update(playerId, { display_name: changes.display_name.trim(), avatar: changes.avatar })
+    return { ok: true, value: undefined }
   },
   async signOut() {},
 }
@@ -199,6 +232,38 @@ function liveAuth(): Auth {
       if (!r.ok) return r
       await resync()
       return { ok: true, value: { code: r.value.code } }
+    },
+
+    async takeOverScoring(matchId) {
+      if (!navigator.onLine) return { ok: false, error: "You're offline. Taking over scoring needs a connection once." }
+      const { error } = await sb.rpc('take_over_scoring', { p_match: matchId })
+      if (error) return { ok: false, error: "You can't score this match (it may be finished)." }
+      await requestSync() // bring down every event so far and the new scorer
+      return { ok: true, value: undefined }
+    },
+
+    async isAdmin() {
+      const { data: s } = await sb.auth.getSession()
+      const uid = s.session?.user.id
+      if (!uid || !navigator.onLine) return false
+      const { data } = await sb.from('app_admins').select('player_id').eq('player_id', uid).maybeSingle()
+      return !!data
+    },
+
+    async resetPin(playerId, pin) {
+      if (!navigator.onLine) return { ok: false, error: OFFLINE }
+      // reset-pin answers 204 with no body, so only the error matters
+      const { error } = await sb.functions.invoke('reset-pin', { body: { player_id: playerId, new_pin: pin } })
+      if (!error) return { ok: true, value: undefined }
+      const { body } = await functionError(error)
+      return { ok: false, error: messageOf(body) ?? GENERIC }
+    },
+
+    async editPlayer(playerId, changes) {
+      const r = await call<{ ok: true }>('admin-edit-player', { player_id: playerId, ...changes, display_name: changes.display_name.trim() })
+      if (!r.ok) return r
+      await db.players.update(playerId, { display_name: changes.display_name.trim(), avatar: changes.avatar })
+      return { ok: true, value: undefined }
     },
 
     async signOut() {

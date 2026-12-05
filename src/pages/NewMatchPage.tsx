@@ -12,11 +12,11 @@ import type { MatchFormat, TeamId } from '../domain/types'
 const LAST_GROUP_KEY = 'pickle.last-group'
 
 /**
- * Minimal match setup (Pickle Roulette replaces this in M3).
+ * Pick teams by hand (Roulette at /matches/new does it for you).
  * Tap players to put them on Team A, then Team B. The first player listed on
  * each team starts in the right court and serves first for that team.
  */
-export function NewMatchPage() {
+export function PickTeamsPage() {
   const { playerId } = useSession()
   const myGroups = useMyGroups()
   const [picked, setPicked] = useState<string | null>(() => localStorage.getItem(LAST_GROUP_KEY))
@@ -74,7 +74,7 @@ export function NewMatchPage() {
   if (myGroups && myGroups.length === 0) {
     return (
       <div>
-        <h1 className="display text-6xl">New match</h1>
+        <h1 className="display text-6xl">Pick teams</h1>
         <FindGroupCard reason="Join or start a group first: matches are played with your group's players." />
       </div>
     )
@@ -82,7 +82,7 @@ export function NewMatchPage() {
 
   return (
     <div>
-      <h1 className="display text-6xl">New match</h1>
+      <h1 className="display text-6xl">Pick teams</h1>
 
       {myGroups && myGroups.length > 1 && (
         <div className="mt-6">

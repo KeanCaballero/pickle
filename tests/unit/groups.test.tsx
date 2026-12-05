@@ -155,7 +155,7 @@ describe('new match', () => {
   it('with no group, offers Join with a code and Start a group', async () => {
     await seed(false)
     sessionStorage.setItem('pickle.group-choice.dismissed', '1')
-    at('/matches/new')
+    at('/matches/new/pick')
     expect(await screen.findByRole('button', { name: /join with a code/i }, WAIT)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /start a group/i })).toBeInTheDocument()
   })
@@ -163,7 +163,7 @@ describe('new match', () => {
   it('lists only the chosen group’s players, and switching group changes the list', async () => {
     await twoGroups()
     const user = userEvent.setup()
-    at('/matches/new')
+    at('/matches/new/pick')
     const select = await screen.findByRole('combobox', { name: /which group/i }, WAIT)
     await screen.findByRole('button', { name: /alex/i }, WAIT)
     expect(screen.queryByRole('button', { name: /sam/i })).toBeNull()
@@ -176,7 +176,7 @@ describe('new match', () => {
   it('remembers the last group used', async () => {
     await twoGroups()
     localStorage.setItem('pickle.last-group', 'g2')
-    at('/matches/new')
+    at('/matches/new/pick')
     const select = await screen.findByRole('combobox', { name: /which group/i }, WAIT)
     expect((select as HTMLSelectElement).value).toBe('g2')
     expect(await screen.findByRole('button', { name: /sam/i }, WAIT)).toBeInTheDocument()

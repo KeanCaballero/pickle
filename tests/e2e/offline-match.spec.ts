@@ -77,7 +77,7 @@ test('offline match syncs once and ranks', async ({ browser }) => {
 
   // --- Set up a singles match (A's device pulls B in) ----------------------
   await expect(async () => {
-    await a.goto('/matches/new')
+    await a.goto('/matches/new/pick')
     await expect(a.getByRole('button', { name: nameB })).toBeVisible({ timeout: 3_000 })
   }).toPass({ timeout: 45_000 })
   await a.getByRole('radio', { name: /singles/i }).click()
