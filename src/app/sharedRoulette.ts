@@ -13,6 +13,8 @@ import { LIVE_POLL_MS } from '../sync/liveMatch'
 import { requestSync } from '../sync/requestSync'
 import { rouletteStore, type RouletteStore, type SharedSession, type SharedState } from './rouletteStore'
 
+/** The group the Roulette page opens on. */
+export const LAST_GROUP_KEY = 'pickle.last-group'
 const PENDING_KEY = 'pickle.roulette.pending'
 /** The last board loaded per group, so a reopen with no signal still shows it. */
 const CACHE_KEY = 'pickle.roulette.cache'
@@ -166,6 +168,35 @@ export function useSharedRoulette(groupId: string | undefined, base: BaseOptions
       return ok
     },
   }
+}
+
+/**
+ * Read-only view of a group's active session, for Home: the server copy, or
+ * the last one seen when there's no signal. Never sends anything; the board
+ * page does that.
+ */
+export function useActiveSession(groupId: string, store: RouletteStore = rouletteStore): SharedSession | null | undefined {
+  const [s, setS] = useState<SharedSession | null | undefined>(undefined)
+  useEffect(() => {
+    let live = true
+    const load = async () => {
+      const r = await store.load(groupId)
+      if (live) setS(r === 'offline' ? cachedSession(groupId) : r)
+    }
+    const kick = () => {
+      void load()
+      void requestSync() // bring down the courts' live scores from other phones
+    }
+    void load()
+    const stop = store.watch(groupId, kick)
+    const poll = setInterval(kick, LIVE_POLL_MS)
+    return () => {
+      live = false
+      stop()
+      clearInterval(poll)
+    }
+  }, [groupId, store])
+  return s
 }
 
 /** Is `playerId` organizing an active Roulette session in this group? (last known; false when unknown) */

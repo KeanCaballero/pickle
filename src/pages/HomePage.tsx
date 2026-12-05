@@ -8,6 +8,7 @@ import { useOverall } from '../app/overallHooks'
 import { useSession } from '../app/session'
 import { Form } from '../components/Form'
 import { HistoryRow } from '../components/HistoryRow'
+import { LiveSessionCard } from '../components/LiveSessionCard'
 import { MatchCard } from '../components/MatchCard'
 import { listMatches } from '../db/repo'
 import { db } from '../db/schema'
@@ -95,6 +96,8 @@ export function HomePage() {
 
       <GroupChoiceSheet />
       <FindGroupCard />
+
+      {playerId && groups?.map((g) => <LiveSessionCard key={g.id} group={g} me={playerId} players={players} />)}
 
       {data && data.live.length > 0 && (
         <section className="mt-6">
