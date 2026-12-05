@@ -145,3 +145,12 @@ describe('scoring a court', () => {
     expect((await db.matches.get(match.id))!.scorer_id).toBe(onCourt.player_id)
   })
 })
+
+describe('stale session', () => {
+  it("a session for a group you've left is dropped and setup shows", async () => {
+    localStorage.setItem('pickle.roulette', JSON.stringify({ groupId: 'gone', target: 11, session: { format: 'doubles', mode: 'random', courts: [], queue: [], leaving: [], started: false } }))
+    at('/matches/new')
+    expect(await screen.findByRole('button', { name: /spin/i })).toBeInTheDocument()
+    expect(localStorage.getItem('pickle.roulette')).toBeNull()
+  })
+})

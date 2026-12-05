@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Shuffle, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FindGroupCard, useMyGroups } from '../app/groups'
 import { useGroupLeague } from '../app/league'
@@ -60,6 +60,11 @@ function useGroupPlayers(groupId: string | undefined) {
 export function RoulettePage() {
   const [saved, save] = useRouletteSession()
   const myGroups = useMyGroups()
+  // A session for a group you've since left can't start matches: drop it.
+  const stale = !!saved && !!myGroups && !myGroups.some((g) => g.id === saved.groupId)
+  useEffect(() => {
+    if (stale) save(null)
+  }, [stale, save])
 
   if (myGroups && myGroups.length === 0) {
     return (
@@ -69,12 +74,7 @@ export function RoulettePage() {
       </div>
     )
   }
-  // A session for a group you've since left can't start matches: drop it.
-  if (saved && myGroups && !myGroups.some((g) => g.id === saved.groupId)) {
-    save(null)
-    return null
-  }
-  return saved ? <Courts saved={saved} save={save} /> : <Setup onSpin={save} />
+  return stale ? null : saved ? <Courts saved={saved} save={save} /> : <Setup onSpin={save} />
 }
 
 // --- setup ---------------------------------------------------------------------
@@ -285,13 +285,13 @@ function Courts({ saved, save }: { saved: SavedSession; save: (s: SavedSession |
                 {c.teams && !c.matchId && (
                   <button className="btn btn-primary flex-1" onClick={() => start(i, c.teams!)}>Start court {i + 1}</button>
                 )}
-                {c.matchId && !done && (
+                {c.matchId && match && !done && (
                   <>
-                    {match?.scorer_id === playerId && (
+                    {match.scorer_id === playerId && (
                       <Link to={`/matches/${c.matchId}/score`} className="btn btn-primary flex-1">Score</Link>
                     )}
                     <Link to={`/matches/${c.matchId}`} className="btn btn-ghost flex-1">
-                      {match?.scorer_id === playerId ? 'Final score' : `Scored by ${name(match?.scorer_id ?? '')}`}
+                      {match.scorer_id === playerId ? 'Final score' : `Scored by ${name(match.scorer_id)}`}
                     </Link>
                   </>
                 )}
@@ -306,7 +306,7 @@ function Courts({ saved, save }: { saved: SavedSession; save: (s: SavedSession |
 
       {canReshuffle && (
         <button className="btn btn-ghost mt-3 w-full" onClick={() => update(reshuffle(session, options))}>
-          <Shuffle className="size-5" aria-hidden /> Re-shuffle {session.started ? 'unstarted courts' : ''}
+          <Shuffle className="size-5" aria-hidden /> {session.started ? 'New teams' : 'Re-shuffle'}
         </button>
       )}
 
