@@ -11,6 +11,7 @@ import { db, type PlayerRow } from '../db/schema'
 import { isDemoMode } from '../lib/env'
 import { supabase } from '../lib/supabase'
 import { requestSync } from '../sync/requestSync'
+import { demoStore } from './rouletteStore'
 
 export type AuthResult<T = void> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -109,7 +110,10 @@ const demoAuth: Auth = {
     const me = currentPlayer()
     const m = await db.matches.get(matchId)
     const onCourt = me ? !!(await db.match_players.get([matchId, me])) : false
-    if (!me || !m || m.status === 'completed' || !(onCourt || m.created_by === me)) {
+    // the organizer of the group's active Roulette session may take over any court
+    const session = m ? await demoStore.load(m.group_id) : null
+    const organizer = !!session && session !== 'offline' && session.organizerId === me
+    if (!me || !m || m.status === 'completed' || !(onCourt || m.created_by === me || organizer)) {
       return { ok: false, error: "You can't score this match." }
     }
     await db.matches.update(matchId, { scorer_id: me })

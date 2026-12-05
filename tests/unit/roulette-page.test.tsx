@@ -224,3 +224,36 @@ describe('shared with the group', () => {
     expect(await screen.findByRole('button', { name: /end session/i })).toBeInTheDocument()
   })
 })
+
+describe('remembered group', () => {
+  it("a remembered group you've since left falls back to your first group and shows setup", async () => {
+    localStorage.setItem('pickle.last-group', 'gone')
+    at('/matches/new')
+    expect(await screen.findByRole('button', { name: /spin/i })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^alex$/i })).toBeInTheDocument()
+  })
+})
+
+describe('organizer takes over a court', () => {
+  it('the organizer, not playing, can take over a match a player started', async () => {
+    const user = userEvent.setup()
+    at('/matches/new')
+    for (const n of ['Alex', 'Mark', 'Jay', 'Sam']) await user.click(await screen.findByRole('button', { name: new RegExp(`^${n}$`, 'i') }))
+    await user.click(screen.getByRole('button', { name: /spin/i }))
+    await courtWithNames()
+
+    document.body.innerHTML = ''
+    localStorage.setItem(SESSION_KEY, ids.Alex!)
+    at('/matches/new')
+    await user.click(within(await courtWithNames()).getByRole('button', { name: /start/i }))
+    await waitFor(async () => expect(await db.matches.count()).toBe(1))
+    const match = (await db.matches.toArray())[0]!
+    expect(match.scorer_id).toBe(ids.Alex)
+
+    document.body.innerHTML = ''
+    localStorage.setItem(SESSION_KEY, ids.Kean!)
+    at(`/matches/${match.id}`)
+    await user.click(await screen.findByRole('button', { name: /score this match/i }))
+    await waitFor(async () => expect((await db.matches.get(match.id))!.scorer_id).toBe(ids.Kean))
+  })
+})

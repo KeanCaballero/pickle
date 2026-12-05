@@ -1,7 +1,8 @@
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { attachMatch, startSession } from '../../src/domain/roulette'
 import { seededRng } from '../../src/domain/rouletteActions'
-import { flushPending, pendingFor, queueAction } from '../../src/app/sharedRoulette'
+import { flushPending, pendingFor, queueAction, useSharedRoulette } from '../../src/app/sharedRoulette'
 import type { RouletteStore, SaveResult, SharedSession, SharedState } from '../../src/app/rouletteStore'
 
 const base = { rating: () => 1000, recentPartners: new Set<string>() }
@@ -105,5 +106,32 @@ describe('pending actions', () => {
   it('queues are per group', () => {
     queueAction('g1', { type: 'attach', court: 0, matchId: 'm1' })
     expect(pendingFor('g2')).toEqual([])
+  })
+})
+
+describe('useSharedRoulette offline', () => {
+  it('reopening the app with no signal still shows the last board, and changes queue', async () => {
+    const f = fakeStore(row())
+    const first = renderHook(() => useSharedRoulette('g1', base, f.store))
+    await waitFor(() => expect(first.result.current.shared?.id).toBe('s1'))
+    first.unmount()
+
+    f.setOffline(true)
+    const again = renderHook(() => useSharedRoulette('g1', base, f.store))
+    await waitFor(() => expect(again.result.current.offline).toBe(true))
+    expect(again.result.current.view).not.toBeNull()
+    act(() => again.result.current.dispatch({ type: 'attach', court: 0, matchId: 'm1' }))
+    await waitFor(() => expect(again.result.current.view!.courts[0]!.matchId).toBe('m1'))
+    expect(pendingFor('g1')).toHaveLength(1)
+  })
+
+  it('forgets the remembered board once the session has ended', async () => {
+    const f = fakeStore(row())
+    const first = renderHook(() => useSharedRoulette('g1', base, f.store))
+    await waitFor(() => expect(first.result.current.shared?.id).toBe('s1'))
+    first.unmount()
+    const ended = fakeStore(null)
+    const again = renderHook(() => useSharedRoulette('g1', base, ended.store))
+    await waitFor(() => expect(again.result.current.shared).toBeNull())
   })
 })

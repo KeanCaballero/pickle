@@ -5,6 +5,7 @@ import { auth } from '../app/auth'
 import { formatDuration, matchNo, useMatch, usePlayersById } from '../app/hooks'
 import { useLeague } from '../app/league'
 import { useSession } from '../app/session'
+import { useOrganizesSession } from '../app/sharedRoulette'
 import { Avatar } from '../components/Avatar'
 import { Sheet } from '../components/Sheet'
 import { useOnline } from '../components/StatusPill'
@@ -26,6 +27,7 @@ export function MatchDetailPage() {
   const [taking, setTaking] = useState(false)
   const isLive = !!view && view.state.status !== 'completed'
   useLiveMatch(id, isLive && !isDemoMode)
+  const organizer = useOrganizesSession(view?.match.group_id, playerId)
 
   if (view === undefined) return null
   if (view === null) {
@@ -94,7 +96,7 @@ export function MatchDetailPage() {
           <p className="text-sm text-muted">
             Scored by {players.get(match.scorer_id)?.display_name ?? 'another player'}.{!isDemoMode && ' The score updates live.'}
           </p>
-          {playerId && (state.teams.A.includes(playerId) || state.teams.B.includes(playerId) || match.created_by === playerId) && (
+          {playerId && (state.teams.A.includes(playerId) || state.teams.B.includes(playerId) || match.created_by === playerId || organizer) && (
             <>
               <button className="btn btn-primary mt-3 w-full" disabled={taking} onClick={async () => {
                 setTaking(true)
