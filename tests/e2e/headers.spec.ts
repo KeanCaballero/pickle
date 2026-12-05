@@ -23,5 +23,5 @@ test('no CSP violations', async ({ page }) => {
 test('service worker registers', async ({ page }) => {
   await page.goto('/')
   const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope)
-  expect(scope).toMatch(/localhost:4173\/$/)
+  expect(scope).toMatch(/localhost:\d+\/$/)
 })
