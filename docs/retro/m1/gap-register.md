@@ -19,13 +19,13 @@ Sub-slice A = domain, db, lib, session, hooks. Sub-slice B = pages, components, 
 | G-007 | missing | No CI; no dependency updates | no `.github/` | GitHub Actions: `npm ci`, typecheck, test, build; Dependabot (npm, weekly) | P2 | S | done — CI + Dependabot |
 | G-008 | missing | No lint; stale disable comment | `src/pages/ScorePage.tsx:250` | Try typescript-eslint + react-hooks on TS 7; if incompatible → wont-fix with reason. Remove stale comment either way | P2 | S | wont-fix: typescript-eslint 8.74 peers `typescript <6.1`; project is on 7.0.2. Revisit when typescript-eslint supports TS 7 (Dependabot will surface it) or if the owner approves a TS downgrade. Stale comment removed |
 | G-009 | thinking | Five significant decisions have no written record | see target-design §ADR drafts | Draft ADRs, owner confirms, then write to `docs/adr/` | P2 | S | open |
-| G-010 | missing | No security headers | `vercel.json` | CSP + frame/referrer headers — **M2**, needs the Supabase origin for `connect-src` | P2 | S | deferred-M2 |
-| G-011 | missing | Match numbers are `count + 1` per device; two phones collide | `src/db/repo.ts` `startMatch` | Server-assigned number (identity) — **M2**; show "—" until synced | P1 | M | deferred-M2 |
+| G-010 | missing | No security headers | `vercel.json` | CSP + frame/referrer headers — **M2**, needs the Supabase origin for `connect-src` | P2 | S | done — `c04a677` (CSP, nosniff, referrer, frame, permissions; mirrored in `vite preview`, checked by `tests/e2e/headers.spec.ts`) |
+| G-011 | missing | Match numbers are `count + 1` per device; two phones collide | `src/db/repo.ts` `startMatch` | Server-assigned number (identity) — **M2**; show "—" until synced | P1 | M | done — groups work (PR #4): server identity number, "—" until synced |
 | G-012 | missing | Avatar choices named only by emoji | `src/pages/CreateProfilePage.tsx` (probe: labels `🥒 🔥 ⚡`) | — | P3 | S | wont-fix: screen readers announce emoji names ("fire", "fox"); revisit if a tester reports confusion |
-| G-013 | missing | 430/1440px, keyboard-only and reduced-motion not browser-checked | spec §19 | Fold into the M2 browser verification pass | P2 | S | deferred-M2 |
-| G-014 | missing | `/players/:id` shows the list; `events.ts`, e2e, docs absent | `src/app/App.tsx` | Planned in M2/M3 (target-design) | P3 | M | deferred-M2/M3 |
+| G-013 | missing | 430/1440px, keyboard-only and reduced-motion not browser-checked | spec §19 | Fold into the M2 browser verification pass | P2 | S | done — `51f1bd4`: 430px all screens, keyboard flow (focus-loss fix), reduced motion pinned by `tests/e2e/motion.spec.ts` |
+| G-014 | missing | `/players/:id` shows the list; `events.ts`, e2e, docs absent | `src/app/App.tsx` | Planned in M2/M3 (target-design) | P3 | M | M2 parts done: player profiles (PR #4), e2e (`tests/e2e/`), `docs/ARCHITECTURE.md`; rest M3 |
 | G-015 | selection | TypeScript 7.0.2 (native compiler) is new; tooling compatibility unknown | `package.json` | Keep; record in ADR; G-008 is the first compatibility probe | P3 | S | open |
-| G-016 | selection | Single 427 kB chunk; landing and app ship together | build output | Route-level `lazy()` split of landing vs app — **M2** alongside PWA precache | P3 | S | deferred-M2 |
+| G-016 | selection | Single 427 kB chunk; landing and app ship together | build output | Route-level `lazy()` split of landing vs app — **M2** alongside PWA precache | P3 | S | done — `6939c87`: landing entry 289 kB, app in a lazy shell, every chunk precached |
 
 ## Closure delta (2026-12-05)
 

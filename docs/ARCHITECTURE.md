@@ -1,0 +1,94 @@
+# PICKLE architecture
+
+A phone-first PWA. Scoring never waits for the network: everything is written
+to the phone first and synced to Supabase when there is a connection.
+
+```
+TAP → scoring engine → UI → IndexedDB (Dexie) → sync queue → Supabase
+```
+
+## Layers
+
+| Layer | Where | Does |
+|---|---|---|
+| Domain | `src/domain/` | Pure logic: side-out scoring engine (`scoring.ts`), PickleRank Elo (`rating.ts`), stats, partners/rivals (`profile.ts`). No I/O. |
+| Local data | `src/db/` | Dexie schema and repositories. The app reads only from here (`useLiveQuery`). DB `pickle` in demo mode, `pickle-live` with a backend. |
+| Sync | `src/sync/` | Push queue + pull of my groups and my matches; overall rankings client with an offline cache. |
+| App | `src/app/`, `src/pages/` | Routes, session, groups, pages. The landing page is its own bundle; everything else loads through a lazy `AppShell`. |
+| Backend | `supabase/` | Postgres with RLS, Edge Functions (Deno), SQL tests. |
+
+## Event model
+
+A match is a list of events (`MATCH_STARTED`, `RALLY_WON`, `UNDO`,
+`SCORE_CORRECTED`, `MATCH_PAUSED`, `MATCH_RESUMED`, `NOTE_ADDED`,
+`MATCH_FINISHED`) with a client-made
+`event_id` and a per-match `seq`. The score is always replayed from the events,
+so undo and corrections are just more events. Only the match's scorer appends
+events.
+
+## Offline + sync
+
+- Every event is stored in Dexie first, marked pending.
+- The sync engine pushes match rows, rosters and events in batches. `event_id`
+  is the Postgres primary key and inserts ignore duplicates, so retries can
+  never double-count. Rosters use `resolution=ignore-duplicates` (there is no
+  UPDATE grant). Backoff 1s → 2s → 4s … max 60s; resumes on reconnect.
+- Each event ends as success, duplicate or rejected; rejected events stay
+  local and are shown. The status pill reads *Offline — saved on this device*,
+  *Syncing — N pending*, *Retrying — N waiting*, *All synced* or *Sync paused*.
+- Pull brings in my groups' matches plus any match I'm rostered in, so a
+  group I left keeps its matches in my history.
+- After a completed match uploads, the app asks `recompute-ratings` to rebuild
+  overall and group ratings (watermark in `rating_runs`; overlapping runs are
+  safe — upserts only).
+- Overall rankings, other players' history and their groups come from the
+  server and are cached in `db.meta`; offline they show the cached copy with
+  "Updated <time>".
+
+## PWA
+
+`vite-plugin-pwa` (generateSW). The service worker precaches the built app —
+every JS/CSS chunk, fonts, icons — and serves `index.html` for any route, so
+the app opens offline on any page. It never caches Supabase calls; app data
+lives in Dexie. Updates use `registerType: 'prompt'`: the *New version* bar
+waits for a tap and is hidden on the score screen. `sw.js` is served
+`no-cache` so updates are seen.
+
+## Auth and the PIN lock
+
+- Profiles are made by the `create-profile` function (name, avatar, 6-digit
+  PIN). There is no email sign-up.
+- Sign-in goes through `sign-in`: `reserve_pin_attempt` in SQL allows 5 wrong
+  PINs, then locks the profile for 15 minutes (a correct PIN is refused while
+  locked). The Auth password is HMAC-SHA256(`PIN_PEPPER`, "id:pin"), so the PIN
+  never is the password and the pepper never leaves the function.
+- The service-role key and `PIN_PEPPER` exist only as Edge Function secrets
+  (and, for the E2E runner, in the git-ignored `.env.e2e.local`). Never `VITE_`.
+
+## Groups
+
+Reclub-style: each group has members (host/member), a join code (visible to
+members only), its own rankings and match history. Matches belong to one
+group; every roster player must be a member when the match is created (SQL
+trigger). Shared across groups: your own history and one overall PickleRank
+for everyone. Functions: `create-group`, `join-group` (10 wrong codes an hour),
+`manage-group` (rename, reset code, remove, make host, leave — the last host
+can't leave while others remain), `find-players` (sign-in search by name with
+group names), `reset-pin` (admins).
+
+## Security headers
+
+`vercel.json` sends a CSP (`default-src 'self'`; `connect-src` only the app and
+the Supabase project; `frame-ancestors 'none'`; no inline scripts), plus
+`nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY` and a
+`Permissions-Policy`. `vite preview` sends the same headers (read from
+`vercel.json`), and `tests/e2e/headers.spec.ts` checks them.
+
+## Tests
+
+| Suite | Runs | Covers |
+|---|---|---|
+| `npm test` | Vitest + RTL, jsdom | domain, repos, sync engine with a fake server, every page |
+| `npm run test:build` | Vitest on `dist/` | landing bundle has no app code; every chunk precached |
+| `supabase/tests/groups.sql` | SQL via `execute_sql`, rolls back | RLS, membership trigger, PIN lock |
+| `npm run e2e` | Playwright, Chromium 390×844, local only | headers + CSP, reduced motion, the offline match against the live backend (self-cleaning) |
