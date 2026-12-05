@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { b64url, encryptPayload, fromB64url, publicKeyOf, vapidAuthorization } from '../../supabase/functions/_shared/webpush'
+import { b64url, encryptPayload, fromB64url, parseVapidJwk, publicKeyOf, vapidAuthorization } from '../../supabase/functions/_shared/webpush'
 
 const enc = new TextEncoder()
 const subtle = crypto.subtle
@@ -63,5 +63,20 @@ describe('web push', () => {
     expect(JSON.parse(new TextDecoder().decode(fromB64url(p!)))).toEqual({ aud: 'https://fcm.googleapis.com', exp: 1_800_000_000 + 12 * 3600, sub: 'https://pickle-hq.vercel.app' })
     const ok = await subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pair.publicKey, fromB64url(sig!) as BufferSource, enc.encode(`${h}.${p}`))
     expect(ok).toBe(true)
+  })
+})
+
+describe('reading the VAPID_PRIVATE_JWK secret', () => {
+  const key = { kty: 'EC', crv: 'P-256', d: 'ddd', x: 'xxx', y: 'yyy' }
+  const raw = JSON.stringify(key)
+  it('accepts the JSON key, and the usual paste slips around it', () => {
+    for (const v of [raw, ` ${raw}\n`, `VAPID_PRIVATE_JWK=${raw}`, `'${raw}'`, `"${raw}"`]) {
+      expect(parseVapidJwk(v)).toEqual({ jwk: key })
+    }
+  })
+  it('says what is wrong without echoing the value', () => {
+    expect(parseVapidJwk(undefined)).toEqual({ problem: 'VAPID_PRIVATE_JWK is not set.' })
+    expect(parseVapidJwk('BL64abc')).toEqual({ problem: 'VAPID_PRIVATE_JWK is not JSON: paste the {...} after the = sign.' })
+    expect(parseVapidJwk(JSON.stringify({ kty: 'EC', x: 'x', y: 'y' }))).toEqual({ problem: 'VAPID_PRIVATE_JWK is missing the private part ("d").' })
   })
 })

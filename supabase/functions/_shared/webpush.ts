@@ -87,3 +87,24 @@ export async function sendPush(target: PushTarget, payload: unknown, jwk: JsonWe
   await res.body?.cancel()
   return res.status
 }
+
+/**
+ * Reads the VAPID_PRIVATE_JWK secret. Forgives the usual paste slips (the
+ * `NAME=` prefix, wrapping quotes, spaces) and says what's wrong otherwise,
+ * without ever echoing the value.
+ */
+export function parseVapidJwk(raw: string | undefined): { jwk: JsonWebKey } | { problem: string } {
+  let v = (raw ?? '').trim()
+  if (!v) return { problem: 'VAPID_PRIVATE_JWK is not set.' }
+  v = v.replace(/^VAPID_PRIVATE_JWK\s*=\s*/, '').trim()
+  if (/^(['"]).*\1$/s.test(v)) v = v.slice(1, -1).trim()
+  let jwk: JsonWebKey
+  try {
+    jwk = JSON.parse(v) as JsonWebKey
+  } catch {
+    return { problem: 'VAPID_PRIVATE_JWK is not JSON: paste the {...} after the = sign.' }
+  }
+  if (!jwk || typeof jwk !== 'object' || !jwk.d) return { problem: 'VAPID_PRIVATE_JWK is missing the private part ("d").' }
+  if (!jwk.x || !jwk.y) return { problem: 'VAPID_PRIVATE_JWK is missing "x" or "y".' }
+  return { jwk }
+}
