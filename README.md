@@ -4,7 +4,9 @@
 
 ## Stack
 
-React 19 · Vite · TypeScript (strict) · Tailwind CSS v4 · React Router · Dexie (IndexedDB) · Vitest. Supabase backend arrives in Milestone 2.
+React 19 · Vite · TypeScript (strict) · Tailwind CSS v4 · React Router · Dexie (IndexedDB) · Supabase (Postgres, Auth, Edge Functions) · vite-plugin-pwa · Vitest · Playwright.
+
+How it fits together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Backend setup: [supabase/README.md](supabase/README.md).
 
 ## Run locally
 
@@ -23,6 +25,42 @@ Without `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` (see `.env.example
 | `npm test` | Unit + UI tests (Vitest) |
 | `npm run typecheck` | TypeScript, no emit |
 | `npm run build` | Typecheck + production build |
+| `npm run test:build` | Checks on `dist/` (landing split, every chunk precached) — run after `build` |
+| `npm run e2e` | Playwright: security headers, reduced motion, and the offline match against the live backend |
+
+## Install the app
+
+PICKLE is a PWA. Open the site on your phone, then:
+
+- **Android (Chrome):** menu ⋮ → *Install app* (or *Add to Home screen*).
+- **iPhone (Safari):** Share → *Add to Home Screen*.
+
+It opens full screen to your dashboard and works with no signal: scoring,
+history and your groups' rankings are saved on the phone and sync when you're
+back online. When a new version is out, a bar says *New version of PICKLE is
+ready* — tap **Reload** (it never reloads by itself, and stays hidden while
+you're scoring).
+
+## Run the E2E test
+
+The key scenario (§20 of the master prompt) runs against the **live** Supabase
+project: two throwaway players (`E2E <run> A/B`) start a group, play a singles
+game offline with an undo, reload offline, reconnect, and the test checks every
+event synced exactly once and the rankings moved (1016 / 984). Everything it
+creates is deleted at the end, pass or fail; leftovers from a crashed run older
+than an hour are swept on the next run.
+
+1. Create `.env.e2e.local` (git-ignored) with three lines — see `.env.example`:
+   the two `VITE_SUPABASE_*` values and `SUPABASE_SERVICE_ROLE_KEY` (Dashboard →
+   Project Settings → API Keys). The key is only read by the test runner;
+   `npm run build:e2e` fails if it ever appears in `dist/`.
+2. Stop `npm run dev` — the test server uses port 5173, the origin the Edge
+   Functions allow (`E2E_PORT` picks another allowed one).
+3. `npx playwright install chromium` (once), then `npm run e2e`.
+
+Without the file, the backend tests are skipped with *not run — no backend
+credentials*. The E2E suite is local only; CI runs typecheck, unit tests and
+the build.
 
 ## Layout
 
@@ -31,7 +69,11 @@ src/domain/   pure logic — scoring.ts (side-out engine), types.ts
 src/db/       Dexie schema + local repositories
 src/app/      routes, layout, session
 src/pages/    screens (landing in pages/landing/)
+src/sync/     sync engine (push/pull), overall rankings client
+supabase/     migrations, Edge Functions, SQL tests
 tests/unit/   Vitest suites
+tests/build/  checks on the built app
+tests/e2e/    Playwright (support/ = Node-side backend helper)
 ```
 
 The full spec lives in `PICKLE_MASTER_PROMPT.md`.

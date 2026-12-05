@@ -99,3 +99,23 @@ describe('full doubles scoring flow', () => {
     expect(within(list).getByText('W')).toBeInTheDocument()
   })
 })
+
+describe('keyboard', () => {
+  it('moves focus to Finish match when the game is decided', async () => {
+    const user = userEvent.setup()
+    at('/matches/new')
+    await user.click(await screen.findByRole('radio', { name: /singles/i }))
+    for (const name of [/kean/i, /alex/i]) await user.click(await screen.findByRole('button', { name }))
+    await user.click(screen.getByRole('button', { name: /start match/i }))
+
+    const teamA = async () => screen.findByRole('button', { name: /rally won by team a/i })
+    for (let i = 0; i < 11; i++) {
+      const before = screen.queryByLabelText(/^Score call /)?.getAttribute('aria-label')
+      await user.click(await teamA())
+      await screen.findByLabelText((l) => l.startsWith('Score call ') && l !== before)
+    }
+    expect(await screen.findByText(/team a wins/i)).toBeInTheDocument()
+    // The rally button is now disabled; focus must not be left on it (browsers drop it to <body>).
+    expect(screen.getByRole('button', { name: /finish match/i })).toHaveFocus()
+  })
+})
