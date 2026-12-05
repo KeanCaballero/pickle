@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { DemoBanner } from '../components/DemoBanner'
+import { PwaUpdate } from '../components/UpdateBar'
 import { CreateProfilePage } from '../pages/CreateProfilePage'
 import { HomePage } from '../pages/HomePage'
 import { LandingPage } from '../pages/LandingPage'
@@ -31,6 +32,7 @@ export function AppRoutes() {
     <SessionProvider>
       <SyncProvider>
       <DemoBanner />
+      <PwaUpdate />
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/profiles" element={<ProfilesPage />} />
