@@ -16,7 +16,7 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${PORT}`, viewport: { width: 390, height: 844 } },
   projects: [{ name: 'chromium-phone', use: { browserName: 'chromium' } }],
   webServer: {
-    command: `npm run build -- --mode e2e && npx vite preview --mode e2e --port ${PORT} --strictPort`,
+    command: `npm run build:e2e && npx vite preview --mode e2e --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 180_000,

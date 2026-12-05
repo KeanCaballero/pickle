@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "test:build": "vitest run --config vitest.build.config.ts",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "build:e2e": "vite build --mode e2e && node scripts/check-no-secret.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.0",
