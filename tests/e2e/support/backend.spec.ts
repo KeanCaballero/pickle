@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { cleanupPlayers, createTestPlayer, e2eCreds, remainingPlayers } from './backend'
+import { cleanupPlayers, createTestPlayer, e2eCreds, isTestPlayerName, remainingPlayers } from './backend'
 
 test('cleanup removes a player even after a failure', async () => {
   test.skip(!e2eCreds(), 'not run — no backend credentials')
@@ -31,4 +31,12 @@ test('check-no-secret fails when the key is in dist', () => {
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('the stale sweep only matches names the tests create', () => {
+  expect(isTestPlayerName('E2E mx9xarq7 A')).toBe(true)
+  expect(isTestPlayerName('E2E mx9xarq7 X')).toBe(true)
+  expect(isTestPlayerName('E2E Team')).toBe(false)
+  expect(isTestPlayerName('E2E mx9xarq7 Mariel')).toBe(false)
+  expect(isTestPlayerName('Kean')).toBe(false)
 })

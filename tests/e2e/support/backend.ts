@@ -64,13 +64,17 @@ export async function cleanupPlayers(ids: string[]): Promise<void> {
   }
 }
 
-/** Removes `E2E ` players left by a crashed run more than an hour ago. */
+/** Exactly the names the tests make: `E2E <base36 run id> <A|B|X>` — never a real player's name. */
+export const isTestPlayerName = (name: string) => /^E2E [0-9a-z]{6,12} [ABX]$/.test(name)
+
+/** Removes test players left by a crashed run more than an hour ago. */
 export async function sweepStale(): Promise<number> {
   const hourAgo = new Date(Date.now() - 3_600_000).toISOString()
-  const stale = await must(
-    adminClient().from('players').select('id').like('display_name', 'E2E %').lt('created_at', hourAgo),
+  const rows = await must(
+    adminClient().from('players').select('id, display_name').like('display_name', 'E2E %').lt('created_at', hourAgo),
     'stale players',
   )
+  const stale = rows.filter((p: { display_name: string }) => isTestPlayerName(p.display_name))
   await cleanupPlayers(stale.map((p: { id: string }) => p.id))
   return stale.length
 }
