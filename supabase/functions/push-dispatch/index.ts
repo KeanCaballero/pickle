@@ -10,7 +10,7 @@ import {
 } from '../_shared/alerts.ts'
 import { callerId } from '../_shared/groups.ts'
 import { corsHeaders, json } from '../_shared/http.ts'
-import { sendPush } from '../_shared/webpush.ts'
+import { parseVapidJwk, sendPush } from '../_shared/webpush.ts'
 
 const SUBJECT = 'https://pickle-hq.vercel.app'
 
@@ -27,13 +27,7 @@ type EventRow = {
 const wants = (s: Sub, k: AlertKind) =>
   ({ court: s.alert_court, next: s.alert_next, session: s.alert_session, organizer: s.alert_organizer, reminder: s.alert_reminder })[k]
 
-function vapidKey(): JsonWebKey | null {
-  try {
-    return JSON.parse(Deno.env.get('VAPID_PRIVATE_JWK') ?? '') as JsonWebKey
-  } catch {
-    return null
-  }
-}
+
 
 /** Sends to each device; deletes devices the push service says are gone. */
 async function deliver(admin: SupabaseClient, jwk: JsonWebKey, items: { sub: Sub; payload: unknown }[]): Promise<number> {
@@ -115,8 +109,9 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
-  const jwk = vapidKey()
-  if (!jwk) return json(req, 503, { error: 'Alerts are not set up on the server yet.' })
+  const key = parseVapidJwk(Deno.env.get('VAPID_PRIVATE_JWK'))
+  if ('problem' in key) return json(req, 503, { error: 'Alerts are not set up on the server yet.', detail: key.problem })
+  const jwk = key.jwk
 
   const body = (await req.json().catch(() => ({}))) as { test?: boolean; endpoint?: unknown }
   if (body.test) {
