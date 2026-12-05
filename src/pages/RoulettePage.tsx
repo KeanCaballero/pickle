@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { FindGroupCard, useMyGroups } from '../app/groups'
 import { useGroupLeague } from '../app/league'
 import type { SharedState } from '../app/rouletteStore'
-import { useSharedRoulette, type SharedRoulette } from '../app/sharedRoulette'
+import { LAST_GROUP_KEY, useSharedRoulette, type SharedRoulette } from '../app/sharedRoulette'
 import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
 import { Sheet } from '../components/Sheet'
@@ -15,7 +15,7 @@ import { courtSize, pairKey, sessionPlayers, startSession, type RouletteMode } f
 import { allowed, newSeed, type BaseOptions, type RouletteAction } from '../domain/rouletteActions'
 import type { MatchFormat, Teams } from '../domain/types'
 
-const LAST_GROUP_KEY = 'pickle.last-group'
+
 const MAX_PLAYERS = 30
 /** Partnerships from this many recent group matches count as "recent". */
 const RECENT_MATCHES = 10

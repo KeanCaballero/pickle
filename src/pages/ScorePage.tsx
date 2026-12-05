@@ -1,4 +1,4 @@
-import { ArrowLeft, Flag, MessageSquarePlus, Pause, PencilLine, Play, Undo2 } from 'lucide-react'
+import { ArrowLeft, Flag, MessageSquarePlus, Pause, PencilLine, Play, Undo2, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { matchNo, teamName, useMatch, usePlayersById } from '../app/hooks'
@@ -8,7 +8,9 @@ import { StatusPill } from '../components/StatusPill'
 import { appendEvent } from '../db/repo'
 import { isDemoMode } from '../lib/env'
 import { db, type PlayerRow } from '../db/schema'
+import { announcement } from '../domain/announcer'
 import type { ScoreState } from '../domain/scoring'
+import { speak, useAnnouncerSetting } from '../lib/speech'
 import type { EventPayload, TeamId } from '../domain/types'
 
 type SheetKind = 'correct' | 'note' | 'finish' | null
@@ -23,6 +25,19 @@ export function ScorePage() {
   const [sheet, setSheet] = useState<SheetKind>(null)
   const finishRef = useRef<HTMLButtonElement>(null)
   const gameOver = !!view && view.state.winner !== null
+  const [announce, toggleAnnounce] = useAnnouncerSetting()
+  // What the last tap was, so the next state change is called as a rally or a correction.
+  const lastTap = useRef<'rally' | 'fix'>('rally')
+  const lastState = useRef<ScoreState | null>(null)
+  const current = view?.state ?? null
+  useEffect(() => {
+    if (!current) return
+    const prev = lastState.current
+    lastState.current = current
+    if (!announce || !prev) return
+    const text = announcement(prev, current, lastTap.current, (pid) => players.get(pid)?.display_name ?? 'Player')
+    if (text) speak(text)
+  }, [current, announce, players])
 
   // The deciding rally disables the rally buttons, and browsers then drop focus to
   // <body>. Hand it to Finish match so a keyboard or switch user keeps their place.
@@ -42,6 +57,7 @@ export function ScorePage() {
   const send = (payload: EventPayload) => {
     if (!playerId) return
     navigator.vibrate?.(12)
+    lastTap.current = payload.type === 'RALLY_WON' ? 'rally' : 'fix'
     void appendEvent(db, id, playerId, payload)
   }
   const name = (pid: string) => players.get(pid)?.display_name ?? '?'
@@ -53,10 +69,22 @@ export function ScorePage() {
     <div className={`mx-auto flex ${isDemoMode ? 'h-[calc(100dvh-2rem)]' : 'h-dvh'} max-w-xl flex-col gap-2 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]`}>
       <header className="flex items-center justify-between gap-2 px-1">
         <Link to={`/matches/${id}`} className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-muted">
-          <ArrowLeft className="size-5" aria-hidden /> Back
+          <ArrowLeft className="size-5" aria-hidden /> <span className="max-[420px]:sr-only">Back</span>
         </Link>
-        <p className="display numeric text-2xl">Match {matchNo(match.number)}</p>
-        <StatusPill />
+        <p className="display numeric whitespace-nowrap text-2xl">Match {matchNo(match.number)}</p>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label="Announce score"
+            aria-pressed={announce}
+            title={announce ? 'Announcer on' : 'Announcer off'}
+            onClick={toggleAnnounce}
+            className={`inline-flex size-11 items-center justify-center rounded-full ${announce ? 'bg-ball text-court' : 'bg-surface text-muted'}`}
+          >
+            {announce ? <Volume2 className="size-5" aria-hidden /> : <VolumeX className="size-5" aria-hidden />}
+          </button>
+          <StatusPill />
+        </div>
       </header>
 
       <StatusStrip state={state} name={name} />
