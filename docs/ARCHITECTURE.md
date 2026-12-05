@@ -51,11 +51,27 @@ events.
 front of the waiting line, and a finished court's players go to the back, so
 whoever sat out plays next. Random = Fisher–Yates; balanced = group by rating,
 then the team split with the smallest rating gap (recent partners cost 40
-points). The session lives in `localStorage` on the organizer's phone
-(`src/app/rouletteSession.ts`), so it works offline.
+points).
+
+**Shared session (M4).** The session is a row in `roulette_sessions` (one
+active per group): `state` is `{target, session}` as JSON, plus a `version`.
+Every change is an action (`src/domain/rouletteActions.ts`: attach, next,
+reshuffle, add, remove) with a guard that makes it a no-op once it no longer
+applies, and a seed for its random draws. `src/app/sharedRoulette.ts` keeps a
+per-group queue of this phone's actions in `localStorage`, replays each on the
+latest server state and saves with `roulette_save(session, version, state)`;
+a stale version (`40001`) means reload and replay, so another phone's change
+is never overwritten and two taps on Next advance a court once. Offline, the
+actions wait and the board shows them on top of the last known copy. Who may
+do what is checked in the app (`allowed`); the server checks membership, the
+version, and that only the organizer changes format, mode, target or court
+count (`roulette_open`, `roulette_handover`, `roulette_end`). Realtime on
+`roulette_sessions` plus a 10 s poll refresh the board. Demo mode uses the same
+`RouletteStore` interface over `localStorage` (`src/app/rouletteStore.ts`).
 
 The phone that starts a court is its scorer. `take_over_scoring` (SQL) lets a
-player on that court, or the match's creator, become the scorer; the old
+player on that court, the match's creator, or the organizer of the group's
+active Roulette session become the scorer; the old
 phone's unsynced events then clash on `(match_id, seq)` and are rejected. A
 court nobody scored live gets **Enter final score**: a `SCORE_CORRECTED` to the
 final score plus `MATCH_FINISHED`, so ratings count it like any match.
