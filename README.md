@@ -21,7 +21,14 @@ same courts and the waiting line, with "You're on Court 2" or "You're #3 in
 line" at the top. Players can tap **I'm here** / **I'm leaving**, and Start or
 Next match on their own court. The organizer re-shuffles, adds people, hands
 the organizer role to someone else, and ends the session. Changes made without
-signal wait on the phone and send when it's back.
+signal wait on the phone and send when it's back. The server holds players to
+the same rules. While a session runs, **Home** shows a card for it: the courts
+with live scores, your spot, and **Open board**.
+
+On the scoring screen, the **speaker** button reads the score out loud after
+each rally ("4, 2, 1", "Side out", "Game point", and the winners at the end)
+through the phone, or a Bluetooth speaker paired to it. It's off until you turn
+it on, and each phone remembers.
 
 Whoever starts a court scores it. A player on that court can tap **Score this
 match** to score it on their own phone instead. With no signal on court, the
