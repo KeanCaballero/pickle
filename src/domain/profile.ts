@@ -61,6 +61,17 @@ export function rivals(pid: string, ms: ProfileMatch[]) {
     .sort((a, b) => b.played - a.played || a.opponentId.localeCompare(b.opponentId))
 }
 
+/**
+ * Your rivalry: the opponent you've met most (2+ games); among equals, the
+ * closest record wins the title.
+ */
+export function topRival(pid: string, ms: ProfileMatch[]) {
+  const ranked = rivals(pid, ms)
+    .filter((r) => r.played >= 2)
+    .sort((a, b) => b.played - a.played || Math.abs(a.wins - a.losses) - Math.abs(b.wins - b.losses) || a.opponentId.localeCompare(b.opponentId))
+  return ranked[0] ?? null
+}
+
 /** My record with `them` as partner and against them as opponent. */
 export function headToHead(me: string, them: string, ms: ProfileMatch[]) {
   const out = { with: { wins: 0, losses: 0 }, against: { wins: 0, losses: 0 } }
