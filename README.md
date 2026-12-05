@@ -49,6 +49,20 @@ match** to score it on their own phone instead. With no signal on court, the
 organizer keeps it, or taps **Enter final score** after the game. Anyone in the
 group can open a live match and watch the score update.
 
+**Tournaments** (group page → Tournaments). Anyone in the group creates one:
+round robin, single elimination, or pools → bracket, doubles or singles, games
+to 11 or 15 (win by 2), 4–32 teams. Players sign up as a pair, or alone and the
+organizer taps **Auto-pair**. Seeds follow PickleRank (pair average) unless the
+organizer moves them. Once started, keep the tournament page open on the
+organizer's phone: it calls the next games to free courts (alerting the players)
+and crowns the champion when every game is done. Ties in a table go to wins,
+head-to-head, point difference, points scored, then a coin flip that is shown.
+The organizer can fix a result (tournament only: PickleRank keeps the score as
+played), withdraw a team (forfeits don't change PickleRank) and hand the
+tournament over. Tournament games count for PickleRank and show 🏆 in history;
+winners get a 🏆 ×N badge and a place in the group's Champions list. Players who
+turn on **Tournament reminders** get an alert 30 minutes before the start.
+
 ## Run locally
 
 ```bash

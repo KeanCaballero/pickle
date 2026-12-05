@@ -2,7 +2,7 @@
 // Pure (no Deno, no IO) so the app's unit tests cover it.
 // Design: docs/superpowers/specs/2026-12-05-m7-alerts-design.md
 
-export type AlertKind = 'court' | 'next' | 'session' | 'organizer'
+export type AlertKind = 'court' | 'next' | 'session' | 'organizer' | 'reminder'
 
 interface Teams { A: string[]; B: string[] }
 export interface BoardState {
@@ -91,4 +91,52 @@ export function computeAlerts(e: BoardEvent, ctx: AlertContext): { alerts: Alert
     add(e.newOrganizer, 'organizer', "You're the organizer now", `${ctx.groupName}: you run the board now.`)
   }
   return { alerts, nextSent }
+}
+
+// --- tournaments (M8) ------------------------------------------------------------
+
+/** The parts of a tournament's state the alerts read (domain/tournament.ts). */
+export interface TournamentAlertState {
+  name: string
+  teams: { id: string; players: string[] }[]
+  solo: string[]
+  called: Record<string, { matchId: string; court: number; a: string; b: string }>
+}
+
+export interface TournamentEvent {
+  kind: 'tournament' | 'reminder'
+  tournamentId: string
+  oldState: TournamentAlertState | null
+  newState: TournamentAlertState
+  actor: string | null
+}
+
+/** "Head to Court N" for games newly called to a court; the 30-minute reminder for everyone signed up. */
+export function computeTournamentAlerts(e: TournamentEvent, ctx: { nameOf: (playerId: string) => string }): Alert[] {
+  const t = e.newState
+  const url = `/tournaments/${e.tournamentId}`
+  const alerts: Alert[] = []
+  const add = (playerId: string, kind: AlertKind, title: string, body: string) => {
+    if (playerId !== e.actor) alerts.push({ playerId, kind, title, body, url, tag: `${kind}-${e.tournamentId}` })
+  }
+  if (e.kind === 'reminder') {
+    for (const id of [...t.teams.flatMap((x) => x.players), ...t.solo]) add(id, 'reminder', 'Starts in 30 minutes', `${t.name} starts soon. Head to the courts.`)
+    return alerts
+  }
+  const players = new Map(t.teams.map((x) => [x.id, x.players]))
+  const names = (ids: string[]) => ids.map(ctx.nameOf).join(' and ')
+  for (const [fid, g] of Object.entries(t.called)) {
+    const before = e.oldState?.called[fid]
+    if (before && before.matchId === g.matchId && before.court === g.court) continue
+    for (const [mine, theirs] of [[g.a, g.b], [g.b, g.a]] as const) {
+      const us = players.get(mine) ?? []
+      const them = players.get(theirs) ?? []
+      for (const id of us) {
+        const partners = us.filter((x) => x !== id)
+        const you = partners.length ? `you and ${names(partners)}` : 'you'
+        add(id, 'court', `Head to Court ${g.court}`, `${t.name} · Court ${g.court}: ${you} vs ${names(them)}`)
+      }
+    }
+  }
+  return alerts
 }

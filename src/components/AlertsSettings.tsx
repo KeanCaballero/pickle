@@ -8,6 +8,7 @@ const TYPES: { key: keyof AlertPrefs; label: string; hint: string }[] = [
   { key: 'next', label: "You're up next", hint: 'You play on the next free court.' },
   { key: 'session', label: 'Session started', hint: 'Someone in your group opened a board.' },
   { key: 'organizer', label: "You're the organizer", hint: 'The board was handed to you.' },
+  { key: 'reminder', label: 'Tournament reminders', hint: 'A tournament you signed up for starts in 30 minutes.' },
 ]
 
 /** Profile → Alerts (M7): this device's switch, alert types, test, guide link. */

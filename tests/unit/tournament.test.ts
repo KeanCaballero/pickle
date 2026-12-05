@@ -66,6 +66,12 @@ describe('round robin', () => {
     expect(standings(s, new Map())[0]![0]!.team).toBe(table[0]!.team)
   })
 
+  it('before anyone plays, the table is in seed order with no coin flip', () => {
+    const table = standings(startTournament(singles(4)), new Map())[0]!
+    expect(table.map((r) => r.team)).toEqual(['t1', 't2', 't3', 't4'])
+    expect(table.some((r) => r.coin)).toBe(false)
+  })
+
   it('head-to-head breaks a two-way tie on wins', () => {
     let s = startTournament(singles(4))
     const done: Finished = new Map()

@@ -5,6 +5,7 @@ import { auth } from '../app/auth'
 import { useSession } from '../app/session'
 import { AlertsSettings } from '../components/AlertsSettings'
 import { Avatar } from '../components/Avatar'
+import { ChampionBadge } from '../components/TournamentBits'
 import { turnOffAlerts } from '../lib/push'
 
 export function ProfilePage() {
@@ -17,6 +18,7 @@ export function ProfilePage() {
       <Avatar avatar={player.avatar} size="xl" />
       <h1 className="display mt-5 text-6xl">{player.display_name}</h1>
       <p className="mt-2 text-sm text-muted">Playing since {new Date(player.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</p>
+      <ChampionBadge playerId={player.id} />
       <AlertsSettings />
       {admin && (
         <Link to="/admin" className="btn btn-light mt-10">

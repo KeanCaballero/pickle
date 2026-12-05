@@ -10,6 +10,7 @@ const ALERTS = [
   ['You’re up next', 'You play on the next court that frees up.'],
   ['Session started', 'Someone in your group opened a board (you’re not on it yet).'],
   ['You’re the organizer now', 'The board was handed to you.'],
+  ['Starts in 30 minutes', 'A tournament you signed up for is about to start. During a tournament you also get Head to Court.'],
 ] as const
 
 function Steps({ title, children, first }: { title: string; children: ReactNode; first?: boolean }) {
@@ -92,7 +93,7 @@ export function AlertsGuidePage() {
 
       <h2 className="mt-8 text-xl font-extrabold">Good to know</h2>
       <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed">
-        <li>Alerts only come during a live session on the board.</li>
+        <li>Alerts come during a live session on the board or a tournament, plus the tournament reminder.</li>
         <li>You don&rsquo;t get an alert for a change you made yourself.</li>
         <li>If PICKLE is open on your screen, a banner shows at the top instead of a phone alert (on iPhone you get the phone alert).</li>
         <li>Each device has its own switch. <strong>Switch player</strong> turns alerts off on that device.</li>

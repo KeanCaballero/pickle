@@ -13,7 +13,7 @@ import type { AlertPrefs, AlertSupport } from '../../src/lib/push'
 const fake = vi.hoisted(() => ({
   support: 'ok' as AlertSupport,
   on: false,
-  prefs: { court: true, next: true, session: true, organizer: true } as AlertPrefs,
+  prefs: { court: true, next: true, session: true, organizer: true, reminder: true } as AlertPrefs,
   turnOn: vi.fn(async () => null as string | null),
   turnOff: vi.fn(async () => {}),
   setPrefs: vi.fn(async (_p: AlertPrefs) => null as string | null),
@@ -59,10 +59,10 @@ describe('Turn alerts on the profile', () => {
     at('/profile')
     const section = (await screen.findByRole('heading', { name: 'Turn alerts' })).closest('section')!
     const boxes = within(section).getAllByRole('checkbox')
-    expect(boxes).toHaveLength(4)
+    expect(boxes).toHaveLength(5)
     expect(boxes.every((b) => (b as HTMLInputElement).checked)).toBe(true)
     await user.click(within(section).getByRole('checkbox', { name: /Session started/ }))
-    expect(fake.setPrefs).toHaveBeenCalledWith({ court: true, next: true, session: false, organizer: true })
+    expect(fake.setPrefs).toHaveBeenCalledWith({ court: true, next: true, session: false, organizer: true, reminder: true })
     await user.click(within(section).getByRole('button', { name: 'Send me a test alert' }))
     expect(fake.test).toHaveBeenCalled()
   })

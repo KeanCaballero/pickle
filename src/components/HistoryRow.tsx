@@ -7,7 +7,7 @@ const sideOf = (pid: string, item: HistoryItem): TeamId | null =>
   item.roster.find((r) => r.player_id === pid)?.team ?? null
 
 /** One finished match from `pid`'s side: result, opponents, group, score, rating change. */
-export function HistoryRow({ item, pid, nameOf, linked }: { item: HistoryItem; pid: string; nameOf: (id: string) => string; linked: boolean }) {
+export function HistoryRow({ item, pid, nameOf, linked, tournament = false }: { item: HistoryItem; pid: string; nameOf: (id: string) => string; linked: boolean; tournament?: boolean }) {
   const { match } = item
   const side = sideOf(pid, item) ?? 'A'
   const opp: TeamId = side === 'A' ? 'B' : 'A'
@@ -20,6 +20,7 @@ export function HistoryRow({ item, pid, nameOf, linked }: { item: HistoryItem; p
       <span className="min-w-0">
         <span className="block truncate text-sm font-bold uppercase">vs {opponents}</span>
         <span className="flex gap-2 text-xs text-muted">
+          {tournament && <span className="shrink-0 font-bold" title="Tournament game">🏆</span>}
           <span className="truncate font-semibold">{item.groupName || 'Former group'}</span>
           <span className="numeric">Match {matchNo(match.number)} · {side === 'A' ? match.score_a : match.score_b}–{side === 'A' ? match.score_b : match.score_a}</span>
         </span>

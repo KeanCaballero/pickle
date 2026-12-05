@@ -11,8 +11,8 @@ import { supabase } from './supabase'
 /** Public half of the VAPID pair (scripts/make-vapid-keys.mjs). Not a secret. */
 export const VAPID_PUBLIC_KEY = 'BL64VzaBExZ4fR6kuydNdKsaWxW5sQ2nVg8GJ9gA09tjbb3NrclpmSB7A-1T0Qu_6yQgE74NKM8JAWS59RX7j1U'
 
-export interface AlertPrefs { court: boolean; next: boolean; session: boolean; organizer: boolean }
-export const ALL_ALERTS: AlertPrefs = { court: true, next: true, session: true, organizer: true }
+export interface AlertPrefs { court: boolean; next: boolean; session: boolean; organizer: boolean; reminder: boolean }
+export const ALL_ALERTS: AlertPrefs = { court: true, next: true, session: true, organizer: true, reminder: true }
 
 /**
  * ok: can turn on here. install: iPhone/iPad Safari, needs Add to Home Screen
@@ -70,7 +70,7 @@ async function register(sub: PushSubscription, prefs: AlertPrefs): Promise<strin
   const j = sub.toJSON()
   const { error } = await supabase!.rpc('push_subscribe', {
     p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth,
-    p_court: prefs.court, p_next: prefs.next, p_session: prefs.session, p_organizer: prefs.organizer,
+    p_court: prefs.court, p_next: prefs.next, p_session: prefs.session, p_organizer: prefs.organizer, p_reminder: prefs.reminder,
   })
   return error ? "Couldn't save your alerts. Check your connection and try again." : null
 }

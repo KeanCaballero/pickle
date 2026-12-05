@@ -50,6 +50,8 @@ export interface TournamentState {
   withdrawn: string[]
   /** Random per tournament; decides coin flips, the same way every time. */
   seed: string
+  /** The organizer reordered the seeds by hand (otherwise: by PickleRank at the start). */
+  manualSeeds?: boolean
 }
 
 export interface Fixture {
@@ -142,7 +144,7 @@ export function autoPair(s: TournamentState, mode: 'random' | 'balanced', rating
 const teamRating = (t: TTeam, rating: (p: string) => number) => t.players.reduce((sum, p) => sum + rating(p), 0) / t.players.length
 
 export function seedByRating(s: TournamentState, rating: (p: string) => number): TournamentState {
-  return { ...s, teams: [...s.teams].sort((x, y) => teamRating(y, rating) - teamRating(x, rating)) }
+  return { ...s, manualSeeds: false, teams: [...s.teams].sort((x, y) => teamRating(y, rating) - teamRating(x, rating)) }
 }
 
 /** Moves the team at `index` up (-1) or down (+1) one seed. */
@@ -151,7 +153,7 @@ export function moveTeam(s: TournamentState, index: number, dir: -1 | 1): Tourna
   if (j < 0 || j >= s.teams.length) return s
   const teams = [...s.teams]
   ;[teams[index], teams[j]] = [teams[j]!, teams[index]!]
-  return { ...s, teams }
+  return { ...s, teams, manualSeeds: true }
 }
 
 export function withdraw(s: TournamentState, team: string): TournamentState {
@@ -235,6 +237,7 @@ function table(s: TournamentState, teams: readonly string[], games: readonly Fix
     if (r.a > r.b) { A.wins++; B.losses++ } else { B.wins++; A.losses++ }
   }
   const diff = (x: StandingRow) => x.pointsFor - x.pointsAgainst
+  const seedIndex = (team: string) => s.teams.findIndex((x) => x.id === team)
   const byWins = new Map<number, StandingRow[]>()
   for (const row of rows.values()) byWins.set(row.wins, [...(byWins.get(row.wins) ?? []), row])
   const out: StandingRow[] = []
@@ -252,10 +255,12 @@ function table(s: TournamentState, teams: readonly string[], games: readonly Fix
     tied.sort((x, y) => {
       const [kx, ky] = [key(x), key(y)]
       for (let i = 0; i < kx.length; i++) if (kx[i] !== ky[i]) return ky[i]! - kx[i]!
+      // Nothing played yet: seed order. Otherwise everything is equal: the coin.
+      if (!x.played || !y.played) return x.played - y.played || seedIndex(x.team) - seedIndex(y.team)
       return coin(s.seed, y.team) - coin(s.seed, x.team)
     })
     tied.forEach((row, i) => {
-      const same = (o?: StandingRow) => !!o && key(o).every((v, j) => v === key(row)[j])
+      const same = (o?: StandingRow) => !!o && !!o.played && !!row.played && key(o).every((v, j) => v === key(row)[j])
       row.coin = same(tied[i - 1]) || same(tied[i + 1])
     })
     out.push(...tied)
