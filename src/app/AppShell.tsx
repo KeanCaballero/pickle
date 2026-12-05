@@ -1,0 +1,59 @@
+import { lazy } from 'react'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { SyncProvider } from '../sync/SyncProvider'
+import { AppLayout } from './AppLayout'
+import { SessionProvider, useSession } from './session'
+
+// Everything except the landing page: session, sync and the app's pages.
+// Loaded on first visit to any app route; each page is its own chunk, and
+// the service worker precaches them all so they open offline.
+const CreateProfilePage = lazy(() => import('../pages/CreateProfilePage').then((m) => ({ default: m.CreateProfilePage })))
+const HomePage = lazy(() => import('../pages/HomePage').then((m) => ({ default: m.HomePage })))
+const LoginPage = lazy(() => import('../pages/LoginPage').then((m) => ({ default: m.LoginPage })))
+const MatchDetailPage = lazy(() => import('../pages/MatchDetailPage').then((m) => ({ default: m.MatchDetailPage })))
+const MatchesPage = lazy(() => import('../pages/MatchesPage').then((m) => ({ default: m.MatchesPage })))
+const GroupPage = lazy(() => import('../pages/GroupPage').then((m) => ({ default: m.GroupPage })))
+const NewMatchPage = lazy(() => import('../pages/NewMatchPage').then((m) => ({ default: m.NewMatchPage })))
+const PlayerProfilePage = lazy(() => import('../pages/PlayerProfilePage').then((m) => ({ default: m.PlayerProfilePage })))
+const PlayersPage = lazy(() => import('../pages/PlayersPage').then((m) => ({ default: m.PlayersPage })))
+const ProfilePage = lazy(() => import('../pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
+const ProfilesPage = lazy(() => import('../pages/ProfilesPage').then((m) => ({ default: m.ProfilesPage })))
+const RankingsPage = lazy(() => import('../pages/RankingsPage').then((m) => ({ default: m.RankingsPage })))
+const ScorePage = lazy(() => import('../pages/ScorePage').then((m) => ({ default: m.ScorePage })))
+
+function RequireSession() {
+  const { playerId, player } = useSession()
+  const location = useLocation()
+  if (!playerId || player === null) return <Navigate to="/profiles" replace state={{ from: location }} />
+  if (player === undefined) return null // loading from IndexedDB
+  return <Outlet />
+}
+
+export default function AppShell() {
+  return (
+    <SessionProvider>
+      <SyncProvider>
+        <Routes>
+          <Route path="/profiles" element={<ProfilesPage />} />
+          <Route path="/create-profile" element={<CreateProfilePage />} />
+          <Route path="/login/:playerId" element={<LoginPage />} />
+          <Route element={<RequireSession />}>
+            <Route path="/matches/:id/score" element={<ScorePage />} />
+            <Route element={<AppLayout />}>
+              <Route path="/home" element={<HomePage />} />
+              <Route path="/matches" element={<MatchesPage />} />
+              <Route path="/matches/new" element={<NewMatchPage />} />
+              <Route path="/matches/:id" element={<MatchDetailPage />} />
+              <Route path="/players" element={<PlayersPage />} />
+              <Route path="/groups/:id" element={<GroupPage />} />
+              <Route path="/players/:id" element={<PlayerProfilePage />} />
+              <Route path="/rankings" element={<RankingsPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+            </Route>
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </SyncProvider>
+    </SessionProvider>
+  )
+}
