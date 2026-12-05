@@ -1,4 +1,4 @@
--- Checks for 20261205230000_m4_shared_roulette.sql. Run with execute_sql;
+-- Checks for 20261205230000_m4_shared_roulette.sql and 20261206000000_m5_roulette_rules.sql. Run with execute_sql;
 -- everything is rolled back. Any failed assert aborts with its message.
 -- r1 = organizer, r2 = member, r3 = not in the group.
 begin;
@@ -47,7 +47,7 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000
 do $$ begin
   assert (select count(*) from public.roulette_sessions) = 1, 'a member sees the session';
   assert public.roulette_save((select v::uuid from t where k = 'sid'), 1,
-    '{"target":11,"session":{"format":"doubles","mode":"random","courts":[{"teams":null,"matchId":null}],"queue":["x"],"leaving":[],"started":false}}') = 2,
+    '{"target":11,"session":{"format":"doubles","mode":"random","courts":[{"teams":null,"matchId":null}],"queue":["00000000-0000-4000-8000-000000000022"],"leaving":[],"started":false}}') = 2,
     'save returns the new version';
 end $$;
 
@@ -72,6 +72,37 @@ begin
   exception when insufficient_privilege then refused := true;
   end;
   assert refused, 'member cannot change settings';
+end $$;
+
+-- M5 rules. The organizer sets a board: court a+b v c+d (not started), line r2 then e.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000021","role":"authenticated"}', true);
+select public.roulette_save((select v::uuid from t where k = 'sid'), 2,
+  '{"target":11,"session":{"format":"doubles","mode":"random","courts":[{"teams":{"A":["a","b"],"B":["c","d"]},"matchId":null}],"queue":["00000000-0000-4000-8000-000000000022","e"],"leaving":[],"started":false}}');
+
+-- a member can't add someone else, reorder the line, re-shuffle a court they aren't on, or mark someone leaving
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000022","role":"authenticated"}', true);
+do $$
+declare
+  refused int := 0;
+  bad text[] := array[
+    '{"target":11,"session":{"format":"doubles","mode":"random","courts":[{"teams":{"A":["a","b"],"B":["c","d"]},"matchId":null}],"queue":["00000000-0000-4000-8000-000000000022","e","f"],"leaving":[],"started":false}}',
+    '{"target":11,"session":{"format":"doubles","mode":"random","courts":[{"teams":{"A":["a","b"],"B":["c","d"]},"matchId":null}],"queue":["e","00000000-0000-4000-8000-000000000022"],"leaving":[],"started":false}}',
+    '{"target":11,"session":{"format":"doubles","mode":"random","courts":[{"teams":{"A":["a","c"],"B":["b","d"]},"matchId":null}],"queue":["00000000-0000-4000-8000-000000000022","e"],"leaving":[],"started":false}}',
+    '{"target":11,"session":{"format":"doubles","mode":"random","courts":[{"teams":{"A":["a","b"],"B":["c","d"]},"matchId":null}],"queue":["00000000-0000-4000-8000-000000000022","e"],"leaving":["a"],"started":false}}'
+  ];
+  b text;
+begin
+  foreach b in array bad loop
+    begin
+      perform public.roulette_save((select v::uuid from t where k = 'sid'), 3, b::jsonb);
+    exception when insufficient_privilege then refused := refused + 1;
+    end;
+  end loop;
+  assert refused = 4, format('member rule breaches refused: %s of 4', refused);
+  -- but they can take themselves out of the line
+  assert public.roulette_save((select v::uuid from t where k = 'sid'), 3,
+    '{"target":11,"session":{"format":"doubles","mode":"random","courts":[{"teams":{"A":["a","b"],"B":["c","d"]},"matchId":null}],"queue":["e"],"leaving":[],"started":false}}') = 4,
+    'member removes themselves';
 end $$;
 
 -- a member cannot hand over or end
