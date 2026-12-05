@@ -7,9 +7,14 @@ Project `akigjduhvcqgvqlylcic` (Kean'Dev). Groups design:
 
 - [x] Migrations applied: `initial_schema`, `private_helpers`, `groups`.
 - [x] `tests/groups.sql` passes (run with `execute_sql`; it rolls back).
-- [ ] Secrets: add `PIN_PEPPER`, delete `JOIN_CODE` (dashboard — Kean).
-- [ ] Functions deployed (list below); `list-profiles` and `invite-code` deleted.
-- [ ] Smoke test: 5 wrong PINs → 423 locked; ~20 sign-ins in a row → no 429.
+- [x] Secret `PIN_PEPPER` set.
+- [ ] Delete the `JOIN_CODE` secret (dashboard — Kean).
+- [x] Functions deployed (list below).
+- [ ] Delete the old `list-profiles` and `invite-code` functions (dashboard — Kean).
+- [x] Smoke test: 5 wrong PINs → 423 locked; 20 sign-ins in a row → no 429.
+- [x] Two-player round trip through the API: profiles, start/join group
+  (wrong code 403), a full match, overall + group ratings, history with
+  group name and delta, leave group (last host 409). Test data deleted.
 
 ## Setup, in order
 
