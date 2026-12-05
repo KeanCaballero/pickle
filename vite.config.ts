@@ -3,8 +3,16 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import vercel from './vercel.json' with { type: 'json' }
+
+/** The headers vercel.json sends on every route, so `vite preview` behaves like production. */
+function previewHeaders(): Record<string, string> {
+  const all = vercel.headers.find((h) => h.source === '/(.*)')!.headers
+  return Object.fromEntries(all.map((h) => [h.key, h.value]))
+}
 
 export default defineConfig({
+  preview: { headers: previewHeaders() },
   plugins: [
     react(),
     tailwindcss(),
