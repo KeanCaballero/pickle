@@ -146,11 +146,81 @@ describe('scoring a court', () => {
   })
 })
 
-describe('stale session', () => {
-  it("a session for a group you've left is dropped and setup shows", async () => {
-    localStorage.setItem('pickle.roulette', JSON.stringify({ groupId: 'gone', target: 11, session: { format: 'doubles', mode: 'random', courts: [], queue: [], leaving: [], started: false } }))
+describe('shared with the group', () => {
+  /** Kean spins; then the test continues as `who` on the same board. */
+  async function spinThenBe(who: string) {
+    const user = userEvent.setup()
+    const court = await spin(user)
+    const players = namesIn(court)
+    document.body.innerHTML = ''
+    localStorage.setItem(SESSION_KEY, ids[who]!)
     at('/matches/new')
-    expect(await screen.findByRole('button', { name: /spin/i })).toBeInTheDocument()
-    expect(localStorage.getItem('pickle.roulette')).toBeNull()
+    return { user, players, court: await courtWithNames() }
+  }
+
+  it('another member sees the same board, with who organizes it', async () => {
+    const before = namesIn(await spin(userEvent.setup()))
+    document.body.innerHTML = ''
+    localStorage.setItem(SESSION_KEY, ids.Alex!)
+    at('/matches/new')
+    expect(namesIn(await courtWithNames()).sort()).toEqual(before.sort())
+    expect(screen.getByText(/organizer: kean/i)).toBeInTheDocument()
+  })
+
+  it('a member cannot reshuffle or end the session', async () => {
+    await spinThenBe('Alex')
+    expect(screen.queryByRole('button', { name: /re-shuffle/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /end session/i })).toBeNull()
+  })
+
+  it('a member on a court can start it; one sitting out cannot, and sees their place in line', async () => {
+    const user = userEvent.setup()
+    const court = await spin(user)
+    const playing = NAMES.find((n) => n !== 'Kean' && namesIn(court).includes(n))!
+    const waiting = NAMES.find((n) => n !== 'Kean' && !namesIn(court).includes(n))!
+
+    document.body.innerHTML = ''
+    localStorage.setItem(SESSION_KEY, ids[waiting]!)
+    at('/matches/new')
+    const c1 = await courtWithNames()
+    expect(within(c1).queryByRole('button', { name: /start/i })).toBeNull()
+    expect(screen.getByText(/in line/i)).toBeInTheDocument()
+
+    document.body.innerHTML = ''
+    localStorage.setItem(SESSION_KEY, ids[playing]!)
+    at('/matches/new')
+    const c2 = await courtWithNames()
+    expect(screen.getByText(/you're on court 1/i)).toBeInTheDocument()
+    await user.click(within(c2).getByRole('button', { name: /start/i }))
+    expect(await within(c2).findByText(/live/i)).toBeInTheDocument()
+  })
+
+  it("someone not playing today taps I'm here and joins the line", async () => {
+    const user = userEvent.setup()
+    // spin with only 4 so Lea is not in the session
+    at('/matches/new')
+    for (const n of ['Kean', 'Alex', 'Mark', 'Jay']) await user.click(await screen.findByRole('button', { name: new RegExp(n, 'i') }))
+    await user.click(screen.getByRole('button', { name: /spin/i }))
+    await courtWithNames()
+    document.body.innerHTML = ''
+    localStorage.setItem(SESSION_KEY, ids.Lea!)
+    at('/matches/new')
+    await user.click(await screen.findByRole('button', { name: /i'm here/i }))
+    const line = await screen.findByRole('region', { name: /sitting out/i })
+    await waitFor(() => expect(namesIn(line)).toContain('Lea'))
+  })
+
+  it('the organizer hands over; the new organizer can end the session', async () => {
+    const user = userEvent.setup()
+    await spin(user)
+    await user.click(screen.getByRole('button', { name: /make someone organizer/i }))
+    await user.click(await screen.findByRole('button', { name: /^alex$/i }))
+    expect(await screen.findByText(/organizer: alex/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /end session/i })).toBeNull()
+
+    document.body.innerHTML = ''
+    localStorage.setItem(SESSION_KEY, ids.Alex!)
+    at('/matches/new')
+    expect(await screen.findByRole('button', { name: /end session/i })).toBeInTheDocument()
   })
 })
