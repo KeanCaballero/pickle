@@ -49,7 +49,12 @@ function useGroupPlayers(groupId: string | undefined) {
 
 export function RoulettePage() {
   const myGroups = useMyGroups()
-  const [picked, setPicked] = useState<string | null>(() => localStorage.getItem(LAST_GROUP_KEY))
+  // An alert opens /matches/new?group=… on that group's board.
+  const [picked, setPicked] = useState<string | null>(() => {
+    const fromAlert = new URLSearchParams(window.location.search).get('group')
+    if (fromAlert) localStorage.setItem(LAST_GROUP_KEY, fromAlert)
+    return fromAlert ?? localStorage.getItem(LAST_GROUP_KEY)
+  })
   const groupId = myGroups?.some((g) => g.id === picked) ? picked! : myGroups?.[0]?.id
   const base = useRouletteOptions(groupId)
   const shared = useSharedRoulette(groupId, base)

@@ -337,6 +337,7 @@ function Footer() {
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <Logo className="text-xl text-chalk" />
         <p>Play. Compete. Improve. Built for one group of friends.</p>
+        <Link to="/alerts" className="font-bold text-chalk underline underline-offset-4">Turn alerts guide</Link>
       </div>
     </footer>
   )
