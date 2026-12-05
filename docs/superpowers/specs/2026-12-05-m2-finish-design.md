@@ -1,6 +1,6 @@
 # Finish M2: installable app, offline E2E, headers, split — design
 
-**Date:** 2026-12-05 · **Status:** draft for Kean's review
+**Date:** 2026-12-05 · **Status:** approved 2026-12-05
 **Milestone:** M2 (master prompt §23). *Green when:* the offline E2E
 scenario passes against the configured backend.
 
