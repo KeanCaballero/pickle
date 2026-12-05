@@ -8,6 +8,7 @@ import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
 import { Form } from '../components/Form'
 import { HistoryRow } from '../components/HistoryRow'
+import { PlayerStats } from '../components/PlayerStats'
 import { db } from '../db/schema'
 import { bestPartners, headToHead, rivals, type ProfileMatch } from '../domain/profile'
 import type { Result } from '../domain/stats'
@@ -141,6 +142,8 @@ export function PlayerProfilePage() {
           </ul>
         )}
       </section>
+
+      <PlayerStats playerId={id} name={who.display_name} />
 
       <section className="mt-8">
         <h2 className="mb-2 text-sm font-bold text-muted">Match history</h2>

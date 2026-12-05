@@ -1,0 +1,84 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { AppRoutes } from '../../src/app/App'
+import { createLocalGroup, createLocalPlayer, enterFinalScore, joinLocalGroup, startMatch } from '../../src/db/repo'
+import { db } from '../../src/db/schema'
+
+const SESSION_KEY = 'pickle.session.player_id'
+const id: Record<string, string> = {}
+let groupId = ''
+
+async function play(results: [number, number][], format: 'doubles' | 'singles' = 'doubles') {
+  for (const [a, b] of results) {
+    const teams = format === 'doubles' ? { A: [id.Kean!, id.Mariel!], B: [id.Mark!, id.Jay!] } : { A: [id.Kean!], B: [id.Mark!] }
+    const m = await startMatch(db, { group_id: groupId, scorer_id: id.Kean!, format, target_points: 11, win_by: 2, teams, numbering: 'local' })
+    await new Promise((r) => setTimeout(r, 2))
+    await enterFinalScore(db, m.id, id.Kean!, { A: a, B: b })
+  }
+}
+
+beforeEach(async () => {
+  await Promise.all(db.tables.map((t) => t.clear()))
+  localStorage.clear()
+  for (const n of ['Kean', 'Mariel', 'Mark', 'Jay']) id[n] = (await createLocalPlayer(db, { display_name: n, avatar: '🥒', pin: '123456' })).id
+  groupId = (await createLocalGroup(db, { name: 'Crew', created_by: id.Kean! })).id
+  for (const n of ['Mariel', 'Mark', 'Jay']) await joinLocalGroup(db, groupId, id[n]!)
+  localStorage.setItem(SESSION_KEY, id.Kean!)
+})
+
+const profile = (who: string) => render(<MemoryRouter initialEntries={[`/players/${id[who]}`]}><AppRoutes /></MemoryRouter>)
+
+describe('profile stats', () => {
+  it('stay locked until 5 finished games', async () => {
+    await play([[11, 5], [11, 9], [5, 11], [11, 7]])
+    profile('Kean')
+    const stats = await screen.findByRole('region', { name: 'Stats' })
+    expect(await within(stats).findByText('Play 1 more game to unlock your stats.')).toBeInTheDocument()
+  })
+
+  it('show the rating chart, trend, records and this month once unlocked', async () => {
+    await play([[11, 5], [11, 9], [5, 11], [11, 7], [11, 3], [11, 8]])
+    profile('Kean')
+    const stats = await screen.findByRole('region', { name: 'Stats' })
+    expect(await within(stats).findByRole('img', { name: /^Rating after each game/ })).toBeInTheDocument()
+    expect(within(stats).getByRole('img', { name: /^Win rate over the last 10 games/ })).toBeInTheDocument()
+    expect(within(stats).getByText('Longest win streak').nextElementSibling).toHaveTextContent('3')
+    const months = within(stats).getByRole('table', { name: 'Monthly' })
+    expect(within(months).getAllByRole('row')).toHaveLength(7) // header + 6 months
+    expect(within(months).getByText('5–1')).toBeInTheDocument()
+  })
+
+  it('filter by format', async () => {
+    const user = userEvent.setup()
+    await play([[11, 5], [11, 9], [5, 11], [11, 7], [11, 3], [11, 8]])
+    profile('Kean')
+    const stats = await screen.findByRole('region', { name: 'Stats' })
+    await user.click(await within(stats).findByRole('radio', { name: 'Singles' }))
+    expect(await within(stats).findByText('No singles games yet.')).toBeInTheDocument()
+    await user.click(within(stats).getByRole('radio', { name: 'Doubles' }))
+    expect(await within(stats).findByRole('img', { name: /^Rating after each game/ })).toBeInTheDocument()
+  })
+
+  it('filter by group shows the rating within that group', async () => {
+    const user = userEvent.setup()
+    await play([[11, 5], [11, 9], [5, 11], [11, 7], [11, 3], [11, 8]])
+    profile('Kean')
+    const stats = await screen.findByRole('region', { name: 'Stats' })
+    await user.selectOptions(await within(stats).findByLabelText('Group'), 'Crew')
+    expect(await within(stats).findByRole('img', { name: /^Rating in Crew after each game/ })).toBeInTheDocument()
+  })
+
+  it('compare with another player: record against and together, two lines', async () => {
+    const user = userEvent.setup()
+    await play([[11, 5], [11, 9], [5, 11], [11, 7], [11, 3], [11, 8]])
+    profile('Kean')
+    const stats = await screen.findByRole('region', { name: 'Stats' })
+    await user.selectOptions(await within(stats).findByLabelText('Compare with'), 'Mark')
+    const vs = await within(stats).findByRole('region', { name: 'Kean vs Mark' })
+    expect(within(vs).getByText('Against each other').nextElementSibling).toHaveTextContent('5–1')
+    expect(within(vs).getByText('As partners').nextElementSibling).toHaveTextContent('0–0')
+    expect(await within(stats).findByRole('img', { name: /Kean and Mark/ })).toBeInTheDocument()
+  })
+})
