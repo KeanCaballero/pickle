@@ -6,7 +6,20 @@
 
 React 19 · Vite · TypeScript (strict) · Tailwind CSS v4 · React Router · Dexie (IndexedDB) · Supabase (Postgres, Auth, Edge Functions) · vite-plugin-pwa · Vitest · Playwright.
 
-How it fits together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Backend setup: [supabase/README.md](supabase/README.md).
+**New here? [SETUP.md](SETUP.md)** walks you through your own copy, step by step.
+How it fits together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Rating maths: [docs/RATING.md](docs/RATING.md). Backend details: [supabase/README.md](supabase/README.md).
+
+## Playing a session
+
+**New match** opens **Pickle Roulette**: pick who's here (up to 30), doubles or
+singles, how many courts, random or balanced teams, then **Spin**. Each court
+has its own **Start**. When a game ends, tap **Next match**: the people who sat
+out go on, the finished players join the back of the line.
+
+Whoever starts a court scores it. A player on that court can tap **Score this
+match** to score it on their own phone instead. With no signal on court, the
+organizer keeps it, or taps **Enter final score** after the game. Anyone in the
+group can open a live match and watch the score update.
 
 ## Run locally
 
@@ -65,7 +78,8 @@ the build.
 ## Layout
 
 ```
-src/domain/   pure logic — scoring.ts (side-out engine), types.ts
+src/domain/   pure logic — scoring.ts (side-out engine), rating.ts, stats.ts,
+              profile.ts (partners, rivals), roulette.ts (court queue)
 src/db/       Dexie schema + local repositories
 src/app/      routes, layout, session
 src/pages/    screens (landing in pages/landing/)
