@@ -1,6 +1,7 @@
 -- M5: the Roulette rules the app enforces, now also on the server.
 -- A save by anyone but the organizer may only:
---   * add or remove the caller (nobody else joins or leaves the session);
+--   * add or remove the caller (nobody else joins or leaves the session,
+--     except players already marked as leaving when their court finishes);
 --   * mark only the caller as leaving;
 --   * change courts the caller is on, or fill empty ones (no re-shuffle of
 --     other courts);
@@ -28,12 +29,13 @@ declare
   old_q text[];
   new_q text[];
 begin
-  -- only the caller joins or leaves
+  -- only the caller joins or leaves (players already marked leaving may drop out)
   if exists (
     (select p from private.roulette_people(old) p except select p from private.roulette_people(new) p)
     union
     (select p from private.roulette_people(new) p except select p from private.roulette_people(old) p)
     except select me
+    except select jsonb_array_elements_text(coalesce(old -> 'leaving', '[]'))
   ) then
     return 'only the organizer adds or removes other players';
   end if;
