@@ -1,28 +1,18 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Shuffle, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FindGroupCard, useMyGroups } from '../app/groups'
 import { useGroupLeague } from '../app/league'
-import { useRouletteSession, type SavedSession } from '../app/rouletteSession'
+import type { SharedState } from '../app/rouletteStore'
+import { useSharedRoulette, type SharedRoulette } from '../app/sharedRoulette'
 import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
 import { Sheet } from '../components/Sheet'
 import { startMatch } from '../db/repo'
 import { db, type MatchRow, type PlayerRow } from '../db/schema'
-import {
-  addPlayer,
-  attachMatch,
-  courtSize,
-  nextOnCourt,
-  pairKey,
-  removePlayer,
-  reshuffle,
-  sessionPlayers,
-  startSession,
-  type RouletteMode,
-  type RouletteOptions,
-} from '../domain/roulette'
+import { courtSize, pairKey, sessionPlayers, startSession, type RouletteMode } from '../domain/roulette'
+import { allowed, newSeed, type BaseOptions, type RouletteAction } from '../domain/rouletteActions'
 import type { MatchFormat, Teams } from '../domain/types'
 
 const LAST_GROUP_KEY = 'pickle.last-group'
@@ -31,7 +21,7 @@ const MAX_PLAYERS = 30
 const RECENT_MATCHES = 10
 
 /** Ratings and recent partners for balanced mode, from the group's own matches. */
-function useRouletteOptions(groupId: string | undefined): RouletteOptions {
+function useRouletteOptions(groupId: string | undefined): BaseOptions {
   const data = useGroupLeague(groupId)
   return useMemo(() => {
     const completed = [...(data?.league.completed ?? [])]
@@ -40,7 +30,7 @@ function useRouletteOptions(groupId: string | undefined): RouletteOptions {
     const recentPartners = new Set(
       completed.flatMap(({ rated }) => [rated.teams.A, rated.teams.B].filter((t) => t.length === 2).map(([a, b]) => pairKey(a!, b!))),
     )
-    return { rating: (id) => data?.league.ratingOf(id) ?? 1000, recentPartners, rng: Math.random }
+    return { rating: (id: string) => data?.league.ratingOf(id) ?? 1000, recentPartners }
   }, [data])
 }
 
@@ -58,13 +48,12 @@ function useGroupPlayers(groupId: string | undefined) {
 }
 
 export function RoulettePage() {
-  const [saved, save] = useRouletteSession()
   const myGroups = useMyGroups()
-  // A session for a group you've since left can't start matches: drop it.
-  const stale = !!saved && !!myGroups && !myGroups.some((g) => g.id === saved.groupId)
-  useEffect(() => {
-    if (stale) save(null)
-  }, [stale, save])
+  const [picked, setPicked] = useState<string | null>(() => localStorage.getItem(LAST_GROUP_KEY))
+  const groupId = myGroups?.some((g) => g.id === picked) ? picked! : myGroups?.[0]?.id
+  const base = useRouletteOptions(groupId)
+  const shared = useSharedRoulette(groupId, base)
+  const [error, setError] = useState<string | null>(null)
 
   if (myGroups && myGroups.length === 0) {
     return (
@@ -74,15 +63,47 @@ export function RoulettePage() {
       </div>
     )
   }
-  return stale ? null : saved ? <Courts saved={saved} save={save} /> : <Setup onSpin={save} />
+
+  async function open(state: SharedState) {
+    setError(null)
+    const r = await shared.open(state)
+    if (r === 'taken') setError('Someone in the group just started a session. Here it is.')
+    if (r === 'offline') setError("You're offline. Starting a session needs a connection.")
+    if (r === 'denied') setError("You can't start a session for this group.")
+  }
+
+  return (
+    <div>
+      {myGroups && myGroups.length > 1 && (
+        <div className="mb-6">
+          <label htmlFor="roulette-group" className="label mb-2 block">Which group?</label>
+          <select id="roulette-group" className="field w-full" value={groupId ?? ''}
+            onChange={(e) => { setPicked(e.target.value); localStorage.setItem(LAST_GROUP_KEY, e.target.value); setError(null) }}>
+            {myGroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+          </select>
+        </div>
+      )}
+      {error && <p role="alert" className="mb-4 rounded-xl bg-paddle/20 px-4 py-3 text-sm font-semibold">{error}</p>}
+      {!groupId || shared.shared === undefined ? null : shared.shared && shared.view ? (
+        <Board groupId={groupId} r={shared} />
+      ) : shared.offline ? (
+        <div>
+          <h1 className="display text-6xl">Pickle Roulette</h1>
+          <p className="mt-4 text-sm text-muted">You're offline. Roulette needs a connection to load your group's courts.</p>
+        </div>
+      ) : (
+        <div>
+          <h1 className="display text-6xl">Pickle Roulette</h1>
+          <Setup key={groupId} groupId={groupId} onSpin={(s) => void open(s)} />
+        </div>
+      )}
+    </div>
+  )
 }
 
 // --- setup ---------------------------------------------------------------------
 
-function Setup({ onSpin }: { onSpin: (s: SavedSession) => void }) {
-  const myGroups = useMyGroups()
-  const [picked, setPicked] = useState<string | null>(() => localStorage.getItem(LAST_GROUP_KEY))
-  const groupId = myGroups?.some((g) => g.id === picked) ? picked! : myGroups?.[0]?.id
+function Setup({ groupId, onSpin }: { groupId: string; onSpin: (s: SharedState) => void }) {
   const players = useGroupPlayers(groupId)
   const options = useRouletteOptions(groupId)
   const [here, setHere] = useState<Set<string>>(new Set())
@@ -105,25 +126,13 @@ function Setup({ onSpin }: { onSpin: (s: SavedSession) => void }) {
     })
 
   function spin() {
-    if (!groupId || present.length < size) return
-    localStorage.setItem(LAST_GROUP_KEY, groupId)
-    onSpin({ groupId, target, session: startSession(present, courtCount, format, mode, options) })
+    if (present.length < size) return
+    onSpin({ target, session: startSession(present, courtCount, format, mode, { ...options, rng: Math.random }) })
   }
 
   return (
     <div>
-      <h1 className="display text-6xl">Pickle Roulette</h1>
-      <p className="mt-1 text-sm text-muted">Pick who's here, then spin. Courts refill as games finish.</p>
-
-      {myGroups && myGroups.length > 1 && (
-        <div className="mt-6">
-          <label htmlFor="roulette-group" className="label mb-2 block">Which group?</label>
-          <select id="roulette-group" className="field w-full" value={groupId ?? ''}
-            onChange={(e) => { setPicked(e.target.value); setHere(new Set()) }}>
-            {myGroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-          </select>
-        </div>
-      )}
+      <p className="mt-2 text-sm text-muted">Pick who's here, then spin. Everyone in the group sees the courts.</p>
 
       <div className="mt-6 flex items-end justify-between gap-3">
         <h2 className="font-bold">Who's here? <span className="font-normal text-muted">{present.length} picked</span></h2>
@@ -199,12 +208,16 @@ function Choice({ label, value, onChange, options }: {
   )
 }
 
-// --- the session -----------------------------------------------------------------
+// --- the shared board ------------------------------------------------------------
 
-function Courts({ saved, save }: { saved: SavedSession; save: (s: SavedSession | null) => void }) {
+function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
   const { playerId } = useSession()
-  const { groupId, target, session } = saved
-  const options = useRouletteOptions(groupId)
+  const shared = r.shared!
+  const session = r.view!
+  const { target } = shared
+  const me = playerId ?? ''
+  const isOrganizer = me === shared.organizerId
+  const can = (a: RouletteAction) => allowed(a, { me, organizerId: shared.organizerId, session })
   const players = useGroupPlayers(groupId)
   const byId = new Map(players.map((p) => [p.id, p]))
   const matchIds = session.courts.flatMap((c) => (c.matchId ? [c.matchId] : []))
@@ -213,25 +226,35 @@ function Courts({ saved, save }: { saved: SavedSession; save: (s: SavedSession |
     [matchIds.join()],
     new Map<string, MatchRow>(),
   )
-  const [ending, setEnding] = useState(false)
-  const [adding, setAdding] = useState(false)
+  const [sheet, setSheet] = useState<null | 'end' | 'add' | 'organizer'>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const update = (s: typeof session) => save({ ...saved, session: s })
   const name = (id: string) => byId.get(id)?.display_name ?? 'Player'
   const inSession = new Set(sessionPlayers(session))
   const notHere = players.filter((p) => !inSession.has(p.id))
-  const canReshuffle = session.courts.some((c) => c.teams && !c.matchId)
+  const canReshuffle = isOrganizer && session.courts.some((c) => c.teams && !c.matchId)
+  const myCourt = session.courts.findIndex((c) => c.teams && [...c.teams.A, ...c.teams.B].includes(me))
+  const myPlace = session.queue.indexOf(me)
 
   async function start(i: number, teams: Teams) {
     if (!playerId) return
     setError(null)
     try {
       const m = await startMatch(db, { group_id: groupId, scorer_id: playerId, format: session.format, target_points: target, win_by: 2, teams })
-      update(attachMatch(session, i, m.id))
+      r.dispatch({ type: 'attach', court: i, matchId: m.id })
     } catch {
       setError("Couldn't start that court: everyone must still be in the group.")
     }
+  }
+
+  async function end() {
+    setSheet(null)
+    if (!(await r.end())) setError("Couldn't end the session. Ending needs a connection.")
+  }
+
+  async function handover(id: string) {
+    setSheet(null)
+    if (!(await r.handover(id))) setError("Couldn't change the organizer. That needs a connection.")
   }
 
   return (
@@ -242,10 +265,40 @@ function Courts({ saved, save }: { saved: SavedSession; save: (s: SavedSession |
           <p className="mt-1 text-sm text-muted">
             {session.format === 'doubles' ? 'Doubles' : 'Singles'} to {target} · {session.mode === 'balanced' ? 'balanced' : 'random'} teams
           </p>
+          <p className="mt-1 text-sm text-muted">Organizer: {name(shared.organizerId)}{isOrganizer ? ' (you)' : ''}</p>
         </div>
-        <button className="btn btn-ghost min-h-11 px-3 text-xs" onClick={() => setEnding(true)}>End session</button>
+        {isOrganizer && (
+          <button className="btn btn-ghost min-h-11 px-3 text-xs" onClick={() => setSheet('end')}>End session</button>
+        )}
       </div>
 
+      <div className="mt-4 flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2" aria-live="polite">
+        <p className="font-bold">
+          {myCourt >= 0
+            ? `You're on Court ${myCourt + 1}${session.courts[myCourt]!.matchId ? ' · playing now' : ' · head over'}`
+            : myPlace >= 0
+              ? `You're #${myPlace + 1} in line`
+              : 'Not playing today'}
+        </p>
+        {inSession.has(me) ? (
+          !session.leaving.includes(me) && (
+            <button className="btn btn-ghost min-h-11 px-3 text-xs" onClick={() => r.dispatch({ type: 'remove', playerId: me, seed: newSeed() })}>
+              I'm leaving
+            </button>
+          )
+        ) : (
+          <button className="btn btn-primary min-h-11 px-3 text-xs" onClick={() => r.dispatch({ type: 'add', playerId: me, seed: newSeed() })}>
+            I'm here
+          </button>
+        )}
+      </div>
+
+      {(r.offline || r.pending > 0) && (
+        <p className="mt-3 text-sm text-muted">
+          {r.offline ? "Offline. The board updates when you're back" : 'Sending'}
+          {r.pending > 0 ? ` · ${r.pending} ${r.pending === 1 ? 'change' : 'changes'} waiting` : ''}
+        </p>
+      )}
       {error && <p role="alert" className="mt-4 rounded-xl bg-paddle/20 px-4 py-3 text-sm font-semibold">{error}</p>}
 
       <div className="mt-6 flex flex-col gap-3">
@@ -282,9 +335,10 @@ function Courts({ saved, save }: { saved: SavedSession; save: (s: SavedSession |
               )}
 
               <div className="mt-4 flex gap-2">
-                {c.teams && !c.matchId && (
-                  <button className="btn btn-primary flex-1" onClick={() => start(i, c.teams!)}>Start court {i + 1}</button>
+                {c.teams && !c.matchId && can({ type: 'attach', court: i, matchId: '' }) && (
+                  <button className="btn btn-primary flex-1" onClick={() => void start(i, c.teams!)}>Start court {i + 1}</button>
                 )}
+                {c.matchId && !match && <p className="text-sm text-muted">Loading the score…</p>}
                 {c.matchId && match && !done && (
                   <>
                     {match.scorer_id === playerId && (
@@ -295,8 +349,10 @@ function Courts({ saved, save }: { saved: SavedSession; save: (s: SavedSession |
                     </Link>
                   </>
                 )}
-                {done && (
-                  <button className="btn btn-primary flex-1" onClick={() => update(nextOnCourt(session, i, options))}>Next match</button>
+                {done && can({ type: 'next', court: i, matchId: c.matchId!, seed: 0 }) && (
+                  <button className="btn btn-primary flex-1" onClick={() => r.dispatch({ type: 'next', court: i, matchId: c.matchId!, seed: newSeed() })}>
+                    Next match
+                  </button>
                 )}
               </div>
             </section>
@@ -305,7 +361,7 @@ function Courts({ saved, save }: { saved: SavedSession; save: (s: SavedSession |
       </div>
 
       {canReshuffle && (
-        <button className="btn btn-ghost mt-3 w-full" onClick={() => update(reshuffle(session, options))}>
+        <button className="btn btn-ghost mt-3 w-full" onClick={() => r.dispatch({ type: 'reshuffle', seed: newSeed() })}>
           <Shuffle className="size-5" aria-hidden /> {session.started ? 'New teams' : 'Re-shuffle'}
         </button>
       )}
@@ -321,10 +377,12 @@ function Courts({ saved, save }: { saved: SavedSession; save: (s: SavedSession |
                 <span className="w-5 text-sm font-bold text-muted">{k + 1}</span>
                 <Avatar avatar={byId.get(id)?.avatar ?? '?'} size="sm" />
                 <span className="flex-1 truncate font-bold uppercase">{name(id)}</span>
-                <button aria-label={`${name(id)} left`} className="grid size-11 place-items-center rounded-full hover:bg-white/10"
-                  onClick={() => update(removePlayer(session, id, options))}>
-                  <X className="size-5" aria-hidden />
-                </button>
+                {isOrganizer && id !== me && (
+                  <button aria-label={`${name(id)} left`} className="grid size-11 place-items-center rounded-full hover:bg-white/10"
+                    onClick={() => r.dispatch({ type: 'remove', playerId: id, seed: newSeed() })}>
+                    <X className="size-5" aria-hidden />
+                  </button>
+                )}
               </li>
             ))}
           </ol>
@@ -332,17 +390,20 @@ function Courts({ saved, save }: { saved: SavedSession; save: (s: SavedSession |
         {session.leaving.length > 0 && (
           <p className="mt-2 text-sm text-muted">Leaving after this game: {session.leaving.map(name).join(', ')}</p>
         )}
-        {notHere.length > 0 && (
-          <button className="btn btn-ghost mt-3 w-full" onClick={() => setAdding(true)}>Someone arrived</button>
+        {isOrganizer && notHere.length > 0 && (
+          <button className="btn btn-ghost mt-3 w-full" onClick={() => setSheet('add')}>Someone arrived</button>
+        )}
+        {isOrganizer && players.length > 1 && (
+          <button className="btn btn-ghost mt-3 w-full" onClick={() => setSheet('organizer')}>Make someone organizer</button>
         )}
       </section>
 
-      <Sheet open={adding} onClose={() => setAdding(false)} title="Who arrived?">
+      <Sheet open={sheet === 'add'} onClose={() => setSheet(null)} title="Who arrived?">
         <ul className="flex flex-col gap-2">
           {notHere.map((p) => (
             <li key={p.id}>
               <button className="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface px-3 font-bold uppercase"
-                onClick={() => { update(addPlayer(session, p.id, options)); setAdding(false) }}>
+                onClick={() => { r.dispatch({ type: 'add', playerId: p.id, seed: newSeed() }); setSheet(null) }}>
                 <Avatar avatar={p.avatar} size="sm" /> {p.display_name}
               </button>
             </li>
@@ -350,11 +411,25 @@ function Courts({ saved, save }: { saved: SavedSession; save: (s: SavedSession |
         </ul>
       </Sheet>
 
-      <Sheet open={ending} onClose={() => setEnding(false)} title="End today's session?">
-        <p className="text-sm text-muted">Matches already played stay in history. Live courts keep going; you can still score them from Matches.</p>
+      <Sheet open={sheet === 'organizer'} onClose={() => setSheet(null)} title="Who organizes now?">
+        <p className="mb-4 text-sm text-muted">They can re-shuffle, add people and end the session. You stay a player.</p>
+        <ul className="flex flex-col gap-2">
+          {players.filter((p) => p.id !== me).map((p) => (
+            <li key={p.id}>
+              <button aria-label={p.display_name} className="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface px-3 font-bold uppercase"
+                onClick={() => void handover(p.id)}>
+                <Avatar avatar={p.avatar} size="sm" /> {p.display_name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
+
+      <Sheet open={sheet === 'end'} onClose={() => setSheet(null)} title="End today's session?">
+        <p className="text-sm text-muted">Ends it for everyone in the group. Matches already played stay in history; live courts keep going and can still be scored from Matches.</p>
         <div className="mt-5 flex gap-2">
-          <button className="btn btn-ghost flex-1" onClick={() => setEnding(false)}>Keep playing</button>
-          <button className="btn btn-primary flex-1" onClick={() => { setEnding(false); save(null) }}>End</button>
+          <button className="btn btn-ghost flex-1" onClick={() => setSheet(null)}>Keep playing</button>
+          <button className="btn btn-primary flex-1" onClick={() => void end()}>End</button>
         </div>
       </Sheet>
     </div>

@@ -16,6 +16,13 @@ singles, how many courts, random or balanced teams, then **Spin**. Each court
 has its own **Start**. When a game ends, tap **Next match**: the people who sat
 out go on, the finished players join the back of the line.
 
+The session is shared with the group: everyone who opens **New match** sees the
+same courts and the waiting line, with "You're on Court 2" or "You're #3 in
+line" at the top. Players can tap **I'm here** / **I'm leaving**, and Start or
+Next match on their own court. The organizer re-shuffles, adds people, hands
+the organizer role to someone else, and ends the session. Changes made without
+signal wait on the phone and send when it's back.
+
 Whoever starts a court scores it. A player on that court can tap **Score this
 match** to score it on their own phone instead. With no signal on court, the
 organizer keeps it, or taps **Enter final score** after the game. Anyone in the

@@ -1,0 +1,190 @@
+/**
+ * The shared Roulette session on this phone (M4): the last known server copy,
+ * plus this phone's changes that haven't reached the server yet. Changes are
+ * actions (domain/rouletteActions) kept in a per-group queue in localStorage,
+ * so they survive a reload and send, in order, when the signal is back. Each
+ * one is replayed on the latest server state, so another phone's change is
+ * never overwritten.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Session } from '../domain/roulette'
+import { applyAction, type BaseOptions, type RouletteAction } from '../domain/rouletteActions'
+import { LIVE_POLL_MS } from '../sync/liveMatch'
+import { requestSync } from '../sync/requestSync'
+import { rouletteStore, type RouletteStore, type SharedSession, type SharedState } from './rouletteStore'
+
+const PENDING_KEY = 'pickle.roulette.pending'
+/** The last board loaded per group, so a reopen with no signal still shows it. */
+const CACHE_KEY = 'pickle.roulette.cache'
+/** Give up after this many clashes in one flush (someone else keeps changing it). */
+const MAX_TRIES = 20
+
+function readPending(): Record<string, RouletteAction[]> {
+  try {
+    return JSON.parse(localStorage.getItem(PENDING_KEY) ?? '{}') as Record<string, RouletteAction[]>
+  } catch {
+    return {}
+  }
+}
+function writePending(groupId: string, actions: RouletteAction[]) {
+  const all = readPending()
+  if (actions.length) all[groupId] = actions
+  else delete all[groupId]
+  localStorage.setItem(PENDING_KEY, JSON.stringify(all))
+}
+
+function readCache(): Record<string, SharedSession> {
+  try {
+    return JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') as Record<string, SharedSession>
+  } catch {
+    return {}
+  }
+}
+export const cachedSession = (groupId: string): SharedSession | null => readCache()[groupId] ?? null
+function writeCache(groupId: string, s: SharedSession | null) {
+  const all = readCache()
+  if (s) all[groupId] = s
+  else delete all[groupId]
+  localStorage.setItem(CACHE_KEY, JSON.stringify(all))
+}
+
+export const pendingFor = (groupId: string): RouletteAction[] => readPending()[groupId] ?? []
+
+export function queueAction(groupId: string, a: RouletteAction) {
+  writePending(groupId, [...pendingFor(groupId), a])
+}
+
+const flushing = new Map<string, Promise<void>>()
+
+/** Send this phone's waiting changes, oldest first. One flush per group at a time. */
+export function flushPending(store: RouletteStore, groupId: string, base: BaseOptions): Promise<void> {
+  const running = flushing.get(groupId)
+  if (running) return running.then(() => flushPending(store, groupId, base))
+  const run = (async () => {
+    for (let tries = 0; tries < MAX_TRIES && pendingFor(groupId).length; tries++) {
+      const cur = await store.load(groupId)
+      if (cur === 'offline') return
+      if (cur === null) return writePending(groupId, []) // the session ended
+      const [a, ...rest] = pendingFor(groupId)
+      const next = applyAction(cur.session, a!, base)
+      if (!next) {
+        writePending(groupId, rest) // no longer applies (someone did it already)
+        continue
+      }
+      const r = await store.save(cur, { target: cur.target, session: next })
+      if (r === 'offline') return
+      if (r === 'ok' || r === 'denied') writePending(groupId, rest)
+      // 'conflict': reload and replay the same action
+    }
+  })().finally(() => flushing.delete(groupId))
+  flushing.set(groupId, run)
+  return run
+}
+
+/** What this phone shows: the server copy with its own waiting changes on top. */
+export function withPending(session: Session, pending: RouletteAction[], base: BaseOptions): Session {
+  return pending.reduce((s, a) => applyAction(s, a, base) ?? s, session)
+}
+
+export interface SharedRoulette {
+  /** undefined while loading the first time. */
+  shared: SharedSession | null | undefined
+  /** The board to show (server copy + waiting changes). */
+  view: Session | null
+  pending: number
+  offline: boolean
+  dispatch: (a: RouletteAction) => void
+  open: (state: SharedState) => Promise<'ok' | 'taken' | 'offline' | 'denied'>
+  handover: (playerId: string) => Promise<boolean>
+  end: () => Promise<boolean>
+}
+
+export function useSharedRoulette(groupId: string | undefined, base: BaseOptions, store: RouletteStore = rouletteStore): SharedRoulette {
+  const [state, setState] = useState<{ for?: string; shared?: SharedSession | null; offline: boolean }>({ offline: false })
+  const [pending, setPending] = useState<RouletteAction[]>(() => (groupId ? pendingFor(groupId) : []))
+  const baseRef = useRef(base)
+  baseRef.current = base
+
+  const refresh = useCallback(async () => {
+    if (!groupId) return
+    await flushPending(store, groupId, baseRef.current)
+    const r = await store.load(groupId)
+    setPending(pendingFor(groupId))
+    if (r !== 'offline') writeCache(groupId, r)
+    setState(r === 'offline' ? { for: groupId, offline: true, shared: cachedSession(groupId) } : { for: groupId, shared: r, offline: false })
+  }, [groupId, store])
+
+  useEffect(() => {
+    if (!groupId) return
+    void refresh()
+    const kick = () => {
+      void refresh()
+      void requestSync() // other phones' courts: bring down their matches and scores
+    }
+    const stop = store.watch(groupId, kick)
+    const poll = setInterval(kick, LIVE_POLL_MS)
+    window.addEventListener('online', kick)
+    return () => {
+      stop()
+      clearInterval(poll)
+      window.removeEventListener('online', kick)
+    }
+  }, [groupId, store, refresh])
+
+  const shared = state.for === groupId ? state.shared : undefined
+  const dispatch = useCallback(
+    (a: RouletteAction) => {
+      if (!groupId) return
+      queueAction(groupId, a)
+      setPending(pendingFor(groupId))
+      void refresh()
+    },
+    [groupId, refresh],
+  )
+
+  return {
+    shared,
+    view: shared ? withPending(shared.session, pending, base) : null,
+    pending: pending.length,
+    offline: state.offline,
+    dispatch,
+    async open(s) {
+      if (!groupId) return 'denied'
+      const r = await store.open(groupId, s)
+      await refresh()
+      return r.ok ? 'ok' : r.error
+    },
+    async handover(playerId) {
+      const ok = !!shared && (await store.handover(shared.id, playerId))
+      await refresh()
+      return ok
+    },
+    async end() {
+      const ok = !!shared && (await store.end(shared.id))
+      if (ok && groupId) writePending(groupId, [])
+      await refresh()
+      return ok
+    },
+  }
+}
+
+/** Is `playerId` organizing an active Roulette session in this group? (last known; false when unknown) */
+export async function organizesSession(groupId: string, playerId: string, store: RouletteStore = rouletteStore): Promise<boolean> {
+  const r = await store.load(groupId)
+  const s = r === 'offline' ? cachedSession(groupId) : r
+  return !!s && s.organizerId === playerId
+}
+
+export function useOrganizesSession(groupId: string | undefined, playerId: string | null): boolean {
+  const [value, setValue] = useState<{ key: string; v: boolean } | null>(null)
+  const key = `${groupId}|${playerId}`
+  useEffect(() => {
+    if (!groupId || !playerId) return
+    let live = true
+    void organizesSession(groupId, playerId).then((v) => live && setValue({ key, v }))
+    return () => {
+      live = false
+    }
+  }, [groupId, playerId, key])
+  return value?.key === key && value.v
+}

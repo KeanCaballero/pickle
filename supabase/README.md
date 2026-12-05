@@ -9,6 +9,8 @@ Project `akigjduhvcqgvqlylcic` (Kean'Dev). Groups design:
 
 - [x] Migrations applied: `initial_schema`, `private_helpers`, `groups`.
 - [x] M3 migration `m3_takeback_realtime` applied (organizer takes a court back; realtime on `matches` + `match_events`).
+- [x] M4 migration `m4_shared_roulette` applied (shared Roulette sessions; organizer may take over any court in the group).
+- [x] `tests/roulette.sql` passes (and `tests/takeover.sql` still passes).
 - [x] `admin-edit-player` deployed (verify_jwt on); refuses non-admins.
 - [x] `tests/takeover.sql` passes (player on court / organizer may take over; bystander and finished match refused).
 - [x] `tests/groups.sql` passes (run with `execute_sql`; it rolls back).
