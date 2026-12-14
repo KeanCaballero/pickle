@@ -8,7 +8,8 @@ import { Avatar } from '../components/Avatar'
 import { ChampionBadge } from '../components/TournamentBits'
 import { turnOffAlerts } from '../lib/push'
 import { useTheme, type ThemePref } from '../app/theme'
-import { Segmented } from '../ui'
+import { canVibrate, useVibrationSetting } from '../lib/vibration'
+import { Segmented, Switch } from '../ui'
 
 export function ProfilePage() {
   const { player, signOut } = useSession()
@@ -30,6 +31,7 @@ export function ProfilePage() {
         <h2 id="appearance-title" className="label mb-2">Appearance</h2>
         <Segmented<ThemePref> label="Appearance" value={theme.pref} onChange={theme.setPref} options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} />
       </section>
+      {canVibrate() && <VibrationSetting />}
       {admin && (
         <Link to="/admin" className="btn btn-ghost mt-10">
           <ShieldCheck className="size-5" aria-hidden /> Admin
@@ -39,5 +41,15 @@ export function ProfilePage() {
         <LogOut className="size-5" aria-hidden /> Switch player
       </button>
     </div>
+  )
+}
+
+function VibrationSetting() {
+  const [on, set] = useVibrationSetting()
+  return (
+    <section aria-labelledby="vibration-title" className="mt-6 w-full max-w-md text-left">
+      <h2 id="vibration-title" className="label mb-2">Vibration</h2>
+      <Switch label="Vibrate on each point" hint="A short buzz when you tap a score" checked={on} onChange={set} />
+    </section>
   )
 }
