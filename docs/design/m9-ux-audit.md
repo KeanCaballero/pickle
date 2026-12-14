@@ -1,0 +1,65 @@
+# M9 UI/UX audit (2026-12-14)
+
+Every current screen checked in demo mode on a phone (375×812), in phone
+landscape (812×375) and on a tablet (820×1180), with sample data (6 players,
+14 games, 1 live game). Each problem says which M9 part fixes it:
+**P1** design system, themes and tabs · **P2** Play · **P3** Home, Groups,
+Rankings, Me · **P4** Tournaments, sign-in, landing, final checks.
+Nothing on this list is still open when M9 ends.
+
+## Whole app
+
+1. **Blank screen while a page loads.** Opening a screen for the first time shows an empty dark page for up to a second (seen on Who's playing). Needs a placeholder in the shape of the page. — P1
+2. **No light theme.** Dark only, hard to read in outdoor sun. — P1
+3. **Header can sit under the iPhone notch.** Only the tab bar, sheets and toasts respect the safe areas; page headers don't. — P1
+4. **Big shouted headings take up the top third of every screen** ("GOOD MORNING, KEAN.", "MATCHES", "GROUPS", "RANKINGS", "PICKLE ROULETTE"). The useful content and the main button get pushed below the fold. — P1
+5. **The "Saved on this device" pill is in every header** and doesn't say anything useful. It should show sync state only when it matters: offline, N changes waiting, or last synced. — P1
+6. **Emoji used as controls and labels** (🏆, 🪙, 🔔, the W/L chips). — P1
+7. **Text too small to read:** the W/L form chips and the records under names are under 12px (30 such pieces on Rankings and the group page). — P1
+8. **No shared components.** Cards, rows, tabs, toggles and buttons are each styled per page, so sizes, corners and spacing drift from screen to screen. — P1
+9. **Tablet is a stretched phone.** Everything is one column across 820px, with the empty half of the screen unused (Home, Rankings, Groups). — P1 (rail), then each part for its screens
+10. **No screen transitions or feedback motion.** Pages swap instantly, and scores change without any tick. — P1, P2
+11. **Uppercase everywhere** (names, buttons, headings). It's hard to scan and reads as shouting. Keep it for the display font only. — P1
+
+## Play
+
+12. **The scoreboard breaks in landscape.** Team B is pushed off the screen and you have to scroll mid-rally. — P2
+13. **The screen can switch off while scoring.** It isn't kept awake. — P2
+14. **The score card gives no visible reaction to a tap.** The number changes a moment later with no press state, so people tap twice. — P2
+15. **"Team A / Team B" labels** instead of the players' names and colors. — P2
+16. **The finish button reads "FINISH (AFTER GAME ENDS)"** and sits greyed out. It should appear only when the game is over, as the main action. — P2
+17. **Roulette: Spin is below the fold** on a phone, with no hint why it's disabled (nobody picked). It needs a fixed bottom bar: "Spin · 4 picked". — P2
+18. **Roulette: "Play to 11 / 15 / 21" wraps onto a separate line** under the Courts stepper. — P2
+19. **Roulette: 4 stacked control blocks** (Who's here, doubles/singles, random/balanced, courts/points). A first-timer can't see what to do first. — P2
+20. **There's no PickleRank +/− after a game.** You only see it later, in history. — P2
+21. **No vibration setting.** It always vibrates where the phone supports it, and the setting must not show on iPhone. — P2
+
+## Home, Matches, Groups, Rankings, Me
+
+22. **Home: the "New match" button is far below the fold** (after the greeting, live card, rank card and stats). — P3
+23. **Home: the live match card has no "Resume scoring" / "Watch" button.** It's not clear the card can be tapped. — P3
+24. **History: unclear whose side you were on.** "MARK + SAM / KEAN + ANA · L · 11–8" shows the winner's score first, with your team sometimes on the second line. It should always be your team first: "You & Ana lost 8–11". — P3
+25. **History: no search, filter or date range.** Cards are tall, so only 4 fit on screen. — P3
+26. **Groups list: one card, then empty space.** No last activity and no next game. — P3
+27. **Group page: Invite and Best duo cards sit above the rankings** for every visit. Regulars scroll past them every time; they should be smaller and placed lower. — P3
+28. **Group page tabs are cramped.** "Members" touches the edge at 375px. — P3
+29. **Rankings: the record wraps** ("6–" on one line, "2" on the next) next to the form chips. — P3
+30. **The Profile tab shows nothing about your own game.** Only the avatar, alerts, Admin and Switch player. Your stats live on a different page (/players/you). — P3
+31. **Profile: Admin is the main (filled) button.** An admin tool shouldn't be the most prominent action. — P3
+32. **Player page: the charts have no axis labels or values**, and the legend reads like debug text. — P3
+33. **Player page: the month table lists empty months as rows of dashes.** — P3
+34. **Player page: the All/Singles/Doubles filter is 40px tall** (under the 44px minimum). — P3
+35. **"How alerts work" and Home's "All" link are 20px-tall tap targets.** — P3
+
+## Tournaments, sign-in, landing
+
+36. **Who's playing: the search field and a "New player" button sit over an empty screen** on first run, with no explanation of what PICKLE is or what a PIN is for. — P4
+37. **Create profile: the avatar grid's radio inputs have no visible focus state.** Keyboard users can't see where they are. — P4
+38. **Tournament pages: emoji medals and the coin, plain tables**, and the bracket doesn't fit a phone width. — P4
+39. **The landing page's demo banner and hero use their own styles**, which don't match the app. — P4
+
+## Checks that passed
+
+- No sideways scrolling on any screen at 375px.
+- Every text box is at least 16px, so the iPhone doesn't zoom in.
+- The viewport is set for the notch (`viewport-fit=cover`), and the tab bar respects the home bar.
