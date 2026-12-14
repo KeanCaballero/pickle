@@ -19,7 +19,8 @@ const PickTeamsPage = lazy(() => import('../pages/NewMatchPage').then((m) => ({ 
 const RoulettePage = lazy(() => import('../pages/RoulettePage').then((m) => ({ default: m.RoulettePage })))
 const AdminPage = lazy(() => import('../pages/AdminPage').then((m) => ({ default: m.AdminPage })))
 const PlayerProfilePage = lazy(() => import('../pages/PlayerProfilePage').then((m) => ({ default: m.PlayerProfilePage })))
-const PlayersPage = lazy(() => import('../pages/PlayersPage').then((m) => ({ default: m.PlayersPage })))
+const GroupsSplit = lazy(() => import('./GroupsSplit').then((m) => ({ default: m.GroupsSplit })))
+const GroupsIndex = lazy(() => import('./GroupsSplit').then((m) => ({ default: m.GroupsIndex })))
 const ProfilePage = lazy(() => import('../pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
 const ProfilesPage = lazy(() => import('../pages/ProfilesPage').then((m) => ({ default: m.ProfilesPage })))
 const RankingsPage = lazy(() => import('../pages/RankingsPage').then((m) => ({ default: m.RankingsPage })))
@@ -67,9 +68,11 @@ export default function AppShell() {
               <Route path="/matches/new" element={<MovedTo to="/play" />} />
               <Route path="/matches/new/pick" element={<MovedTo to="/play/pick" />} />
               <Route path="/matches/:id" element={<MatchDetailPage />} />
-              <Route path="/groups" element={<PlayersPage />} />
+              <Route element={<GroupsSplit />}>
+                <Route path="/groups" element={<GroupsIndex />} />
+                <Route path="/groups/:id" element={<GroupPage />} />
+                </Route>
               <Route path="/players" element={<MovedTo to="/groups" />} />
-              <Route path="/groups/:id" element={<GroupPage />} />
               <Route path="/groups/:id/tournaments/new" element={<NewTournamentPage />} />
               <Route path="/tournaments/:id" element={<TournamentPage />} />
               <Route path="/players/:id" element={<OwnProfileToMe />} />

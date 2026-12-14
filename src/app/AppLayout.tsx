@@ -32,7 +32,8 @@ export function AppLayout() {
 
   return (
     <div className="min-h-dvh bg-page md:pl-[5.5rem]">
-      <div className="mx-auto flex min-h-dvh max-w-[560px] flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] md:max-w-[720px]">
+      {/* List + detail screens (Groups, Rankings) use the extra width on big screens. */}
+      <div className={`mx-auto flex min-h-dvh max-w-[560px] flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] md:max-w-[720px] ${/^\/(groups|rankings)/.test(pathname) ? 'lg:max-w-[1080px]' : ''}`}>
         <div className="flex justify-end empty:hidden">
           <SyncIndicator />
         </div>

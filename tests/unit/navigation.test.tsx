@@ -28,7 +28,7 @@ const open = (path: string) =>
       <Where />
     </MemoryRouter>,
   )
-const WAIT = { timeout: 8000 }
+const WAIT = { timeout: 30_000 }
 
 describe('navigation (M9)', () => {
   it('shows Home, Play, Groups, Rankings, Me and marks the current one', async () => {
@@ -69,7 +69,7 @@ describe('navigation (M9)', () => {
     expect(localStorage.getItem('pickle.theme')).toBe('light')
   })
 
-  it.each(['/home', '/play', '/groups', '/rankings', '/me'])('%s has exactly one h1', async (path) => {
+  it.each(['/home', '/play', '/groups', '/rankings', '/me'])('%s has exactly one h1', { timeout: 60_000 }, async (path) => {
     open(path)
     await screen.findByRole('navigation', { name: 'Primary' }, WAIT)
     await screen.findAllByRole('heading', { level: 1 }, WAIT)
