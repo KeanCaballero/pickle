@@ -1,3 +1,4 @@
+import { AppSkeleton } from '../ui'
 import { lazy } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { SyncProvider } from '../sync/SyncProvider'
@@ -36,7 +37,7 @@ function RequireSession() {
   const { playerId, player } = useSession()
   const location = useLocation()
   if (!playerId || player === null) return <Navigate to="/profiles" replace state={{ from: location }} />
-  if (player === undefined) return null // loading from IndexedDB
+  if (player === undefined) return <AppSkeleton /> // loading from IndexedDB
   return <Outlet />
 }
 

@@ -19,7 +19,7 @@ export function Skeleton({ className = '' }: { className?: string }) {
 /** Placeholder shaped like a page: a title, then three blocks. Never a blank screen. */
 export function PageSkeleton() {
   return (
-    <div role="status" aria-label="Loading" aria-busy="true" className="flex flex-col gap-4 pt-[max(1rem,env(safe-area-inset-top))]">
+    <div role="status" aria-label="Loading" aria-busy="true" className="flex flex-col gap-4">
       <Skeleton className="h-8 w-2/5 rounded-xl" />
       <Skeleton className="h-36" />
       <Skeleton className="h-20" />
@@ -31,7 +31,7 @@ export function PageSkeleton() {
 /** Before the app chunk arrives: page color, a content placeholder and the tab bar's shape. */
 export function AppSkeleton() {
   return (
-    <div className="min-h-dvh bg-page px-5">
+    <div className="min-h-dvh bg-page px-5 pt-[max(1rem,env(safe-area-inset-top))]">
       <div className="mx-auto max-w-[560px]"><PageSkeleton /></div>
       <div aria-hidden className="fixed inset-x-0 bottom-0 h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-line bg-page" />
     </div>

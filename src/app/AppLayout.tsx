@@ -1,7 +1,9 @@
 import { CircleUser, House, ListOrdered, type LucideIcon, Users } from 'lucide-react'
+import { Suspense } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { PlayIcon } from '../ui/icons'
 import { SyncIndicator } from '../ui/SyncIndicator'
+import { PageSkeleton } from '../ui'
 
 interface Tab {
   to: string
@@ -34,7 +36,9 @@ export function AppLayout() {
           <SyncIndicator />
         </div>
         <main className="flex-1 pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-28">
-          <Outlet />
+          <Suspense fallback={<PageSkeleton />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
       <nav

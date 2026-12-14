@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { AppSkeleton } from '../ui'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AlertBanner } from '../components/AlertBanner'
 import { DemoBanner } from '../components/DemoBanner'
@@ -14,7 +15,7 @@ export function AppRoutes() {
       <DemoBanner />
       <PwaUpdate />
       <AlertBanner />
-      <Suspense fallback={<div className="min-h-dvh bg-court" />}>
+      <Suspense fallback={<AppSkeleton />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="*" element={<AppShell />} />
