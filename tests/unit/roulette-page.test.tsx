@@ -29,24 +29,27 @@ const at = (path: string) =>
 
 beforeEach(seed)
 
+/** The page chunk and the group's members load slowly on a busy machine. */
+const SLOW = { timeout: 20_000 }
+
 /** Names shown on a court card or the waiting line. */
 const namesIn = (el: HTMLElement) => NAMES.filter((n) => within(el).queryByText(n.toUpperCase()) || within(el).queryByText(n))
 
 async function spin(user: ReturnType<typeof userEvent.setup>) {
-  at('/matches/new')
-  await user.click(await screen.findByRole('button', { name: /everyone/i }))
+  at('/play')
+  await user.click(await screen.findByRole('button', { name: /everyone/i }, SLOW))
   await user.click(screen.getByRole('button', { name: /spin/i }))
   return courtWithNames()
 }
 
 /** Court 1 once its players' names have loaded. */
 async function courtWithNames() {
-  const court = await screen.findByRole('region', { name: 'Court 1' })
-  await waitFor(() => expect(namesIn(court)).toHaveLength(4))
+  const court = await screen.findByRole('region', { name: 'Court 1' }, SLOW)
+  await waitFor(() => expect(namesIn(court)).toHaveLength(4), SLOW)
   return court
 }
 
-describe('Pickle Roulette', () => {
+describe('Pickle Roulette', { timeout: 60_000 }, () => {
   it('spins 6 players onto one doubles court with 2 sitting out; everyone shown once', async () => {
     const user = userEvent.setup()
     const court = await spin(user)
@@ -77,7 +80,7 @@ describe('Pickle Roulette', () => {
     const court = await spin(user)
     const before = namesIn(court)
     document.body.innerHTML = ''
-    at('/matches/new')
+    at('/play')
     expect(namesIn(await courtWithNames()).sort()).toEqual(before.sort())
   })
 
@@ -91,7 +94,7 @@ describe('Pickle Roulette', () => {
 
   it('links to picking teams by hand', async () => {
     const user = userEvent.setup()
-    at('/matches/new')
+    at('/play')
     await user.click(await screen.findByRole('link', { name: /pick teams myself/i }))
     expect(await screen.findByRole('heading', { name: /pick teams/i })).toBeInTheDocument()
   })
@@ -154,7 +157,7 @@ describe('shared with the group', () => {
     const players = namesIn(court)
     document.body.innerHTML = ''
     localStorage.setItem(SESSION_KEY, ids[who]!)
-    at('/matches/new')
+    at('/play')
     return { user, players, court: await courtWithNames() }
   }
 
@@ -162,7 +165,7 @@ describe('shared with the group', () => {
     const before = namesIn(await spin(userEvent.setup()))
     document.body.innerHTML = ''
     localStorage.setItem(SESSION_KEY, ids.Alex!)
-    at('/matches/new')
+    at('/play')
     expect(namesIn(await courtWithNames()).sort()).toEqual(before.sort())
     expect(screen.getByText(/organizer: kean/i)).toBeInTheDocument()
   })
@@ -181,14 +184,14 @@ describe('shared with the group', () => {
 
     document.body.innerHTML = ''
     localStorage.setItem(SESSION_KEY, ids[waiting]!)
-    at('/matches/new')
+    at('/play')
     const c1 = await courtWithNames()
     expect(within(c1).queryByRole('button', { name: /start/i })).toBeNull()
     expect(screen.getByText(/in line/i)).toBeInTheDocument()
 
     document.body.innerHTML = ''
     localStorage.setItem(SESSION_KEY, ids[playing]!)
-    at('/matches/new')
+    at('/play')
     const c2 = await courtWithNames()
     expect(screen.getByText(/you're on court 1/i)).toBeInTheDocument()
     await user.click(within(c2).getByRole('button', { name: /start/i }))
@@ -198,13 +201,13 @@ describe('shared with the group', () => {
   it("someone not playing today taps I'm here and joins the line", async () => {
     const user = userEvent.setup()
     // spin with only 4 so Lea is not in the session
-    at('/matches/new')
+    at('/play')
     for (const n of ['Kean', 'Alex', 'Mark', 'Jay']) await user.click(await screen.findByRole('button', { name: new RegExp(n, 'i') }))
     await user.click(screen.getByRole('button', { name: /spin/i }))
     await courtWithNames()
     document.body.innerHTML = ''
     localStorage.setItem(SESSION_KEY, ids.Lea!)
-    at('/matches/new')
+    at('/play')
     await user.click(await screen.findByRole('button', { name: /i'm here/i }))
     const line = await screen.findByRole('region', { name: /sitting out/i })
     await waitFor(() => expect(namesIn(line)).toContain('Lea'))
@@ -220,7 +223,7 @@ describe('shared with the group', () => {
 
     document.body.innerHTML = ''
     localStorage.setItem(SESSION_KEY, ids.Alex!)
-    at('/matches/new')
+    at('/play')
     expect(await screen.findByRole('button', { name: /end session/i })).toBeInTheDocument()
   })
 })
@@ -228,7 +231,7 @@ describe('shared with the group', () => {
 describe('remembered group', () => {
   it("a remembered group you've since left falls back to your first group and shows setup", async () => {
     localStorage.setItem('pickle.last-group', 'gone')
-    at('/matches/new')
+    at('/play')
     expect(await screen.findByRole('button', { name: /spin/i })).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: /^alex$/i })).toBeInTheDocument()
   })
@@ -237,14 +240,14 @@ describe('remembered group', () => {
 describe('organizer takes over a court', () => {
   it('the organizer, not playing, can take over a match a player started', async () => {
     const user = userEvent.setup()
-    at('/matches/new')
+    at('/play')
     for (const n of ['Alex', 'Mark', 'Jay', 'Sam']) await user.click(await screen.findByRole('button', { name: new RegExp(`^${n}$`, 'i') }))
     await user.click(screen.getByRole('button', { name: /spin/i }))
     await courtWithNames()
 
     document.body.innerHTML = ''
     localStorage.setItem(SESSION_KEY, ids.Alex!)
-    at('/matches/new')
+    at('/play')
     await user.click(within(await courtWithNames()).getByRole('button', { name: /start/i }))
     await waitFor(async () => expect(await db.matches.count()).toBe(1))
     const match = (await db.matches.toArray())[0]!

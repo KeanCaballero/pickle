@@ -32,7 +32,7 @@ export function AlertBanner() {
 
   if (!alert) return null
   return (
-    <div role="status" className="fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-50 mx-auto flex max-w-md items-center gap-2 rounded-2xl bg-ball py-2 pr-2 pl-4 text-court shadow-lg">
+    <div role="status" className="fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-50 mx-auto flex max-w-md items-center gap-2 rounded-2xl bg-ball py-2 pr-2 pl-4 text-ink shadow-lg">
       <button className="min-h-11 min-w-0 flex-1 text-left" onClick={() => { setAlert(null); navigate(alert.url) }}>
         <span className="block text-sm font-extrabold">{alert.title}</span>
         {alert.body && <span className="block truncate text-sm">{alert.body}</span>}

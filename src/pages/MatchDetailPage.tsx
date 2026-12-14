@@ -8,7 +8,7 @@ import { useSession } from '../app/session'
 import { useOrganizesSession } from '../app/sharedRoulette'
 import { Avatar } from '../components/Avatar'
 import { Sheet } from '../components/Sheet'
-import { useOnline } from '../components/StatusPill'
+import { useOnline } from '../lib/useOnline'
 import { enterFinalScore, isFinalScore } from '../db/repo'
 import { db } from '../db/schema'
 import { isDemoMode } from '../lib/env'
@@ -49,11 +49,11 @@ export function MatchDetailPage() {
         <ArrowLeft className="size-5" aria-hidden /> Matches
       </Link>
       <div className="mt-2 flex items-center gap-3">
-        <h1 className="display numeric text-5xl">Match {matchNo(match.number)}</h1>
-        {live && <span className="rounded-full bg-paddle px-2.5 py-1 text-xs font-extrabold text-court">● {state.status === 'paused' ? 'PAUSED' : 'LIVE'}</span>}
+        <h1 className="display numeric text-[1.875rem]">Match {matchNo(match.number)}</h1>
+        {live && <span className="rounded-full bg-paddle px-2.5 py-1 text-xs font-extrabold text-ink">● {state.status === 'paused' ? 'PAUSED' : 'LIVE'}</span>}
       </div>
       {live && !isDemoMode && !online && (
-        <p role="status" className="mt-2 text-sm font-semibold text-paddle">Reconnecting… showing the last known score.</p>
+        <p role="status" className="mt-2 text-sm font-semibold text-live">Reconnecting… showing the last known score.</p>
       )}
       <p className="mt-1 text-sm text-muted">
         {new Date(match.started_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} ·{' '}
@@ -64,7 +64,7 @@ export function MatchDetailPage() {
         {(['A', 'B'] as const).map((t) => {
           const won = state.winner === t && !live
           return (
-            <div key={t} className={`flex items-center justify-between rounded-[var(--radius-panel)] px-5 py-4 ${won ? 'bg-ball text-court' : 'bg-surface'}`}>
+            <div key={t} className={`flex items-center justify-between rounded-[var(--radius-panel)] px-5 py-4 ${won ? 'bg-ball text-ink' : 'bg-surface'}`}>
               <div className="flex flex-col gap-1.5">
                 <span className="flex items-center gap-1.5 text-xs font-extrabold opacity-70">
                   TEAM {t} {won && <><Trophy className="size-3.5" aria-hidden /> WINNER</>}
@@ -72,7 +72,7 @@ export function MatchDetailPage() {
                 {state.teams[t].map((pid) => {
                   const p = players.get(pid)
                   return (
-                    <span key={pid} className="flex items-center gap-2 font-bold uppercase">
+                    <span key={pid} className="flex items-center gap-2 font-bold">
                       <Avatar avatar={p?.avatar ?? '?'} size="sm" /> {p?.display_name ?? 'Unknown'}
                       <RatingDelta delta={live ? undefined : league?.changeFor(id, pid)} />
                     </span>
@@ -109,7 +109,7 @@ export function MatchDetailPage() {
                 Score this match
               </button>
               <p className="mt-2 text-xs text-muted">Their phone stops scoring; points it hasn't synced yet won't count.</p>
-              {takeError && <p role="alert" className="mt-2 text-sm font-semibold text-paddle">{takeError}</p>}
+              {takeError && <p role="alert" className="mt-2 text-sm font-semibold text-live">{takeError}</p>}
             </>
           )}
         </div>
@@ -169,7 +169,7 @@ function FinalScoreSheet({ open, onClose, target, winBy, onSave }: {
         {field('A', a, setA)}
         {field('B', b, setB)}
       </div>
-      {error && <p role="alert" className="mt-3 text-sm font-semibold text-paddle">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm font-semibold text-live">{error}</p>}
       <button className="btn btn-primary mt-5 w-full" onClick={save}>Save final score</button>
     </Sheet>
   )
@@ -178,7 +178,7 @@ function FinalScoreSheet({ open, onClose, target, winBy, onSave }: {
 function RatingDelta({ delta }: { delta: number | undefined }) {
   if (delta === undefined) return null
   return (
-    <span className="numeric text-xs font-extrabold normal-case opacity-70" aria-label={`PickleRank ${delta >= 0 ? 'up' : 'down'} ${Math.abs(delta)}`}>
+    <span className="numeric text-xs font-extrabold opacity-70" aria-label={`PickleRank ${delta >= 0 ? 'up' : 'down'} ${Math.abs(delta)}`}>
       {delta >= 0 ? '+' : '−'}{Math.abs(delta)}
     </span>
   )

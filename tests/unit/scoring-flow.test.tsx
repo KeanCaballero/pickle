@@ -92,7 +92,9 @@ describe('full doubles scoring flow', () => {
     await user.click(within(sheet).getByRole('button', { name: /^finish$/i }))
     await screen.findByText(/winner/i)
 
-    await user.click(within(screen.getByRole('navigation', { name: /primary/i })).getByRole('link', { name: /^matches$/i }))
+    // M9: history lives under Me → Your games.
+    await user.click(within(screen.getByRole('navigation', { name: /primary/i })).getByRole('link', { name: /^me$/i }))
+    await user.click(await screen.findByRole('link', { name: /your games/i }))
     const history = await screen.findByRole('heading', { name: /history/i })
     const list = history.nextElementSibling as HTMLElement
     expect(within(list).getByText('11–0')).toBeInTheDocument()

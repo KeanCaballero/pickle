@@ -2,28 +2,65 @@
 @import 'tailwindcss';
 
 /* ---------------------------------------------------------------------------
-   PICKLE design tokens
-   court  #111311  app background (night court)
-   surface#1B1E1B  raised panels
-   line   #2C302C  hairlines, court lines on dark
-   ball   #CFF26B  primary accent (dark text on it)
-   pickle #5DAE3B  wins / positive
-   chalk  #F4F1E8  text on dark, light sections
-   muted  #A3A89F  secondary text
-   paddle #FF7A2F  live / offline / rival accents
+   PICKLE design tokens (M9, direction B). Theme-aware values live in --pk-*
+   and switch with <html data-theme="light|dark">; see docs/superpowers/specs/
+   2026-12-14-m9-ui-rework-design.md.
+   page/surface/raised/line  backgrounds and dividers
+   text/muted                body and secondary text
+   accent                    links, highlighted text, chart lines (never yellow on light)
+   win/live/fault            wins and + deltas / live, losses, rival / errors
+   Fixed in both themes: ball (main-action fill), ink (text on bright fills),
+   pickle and paddle (green and orange fills, ink text on them).
+   Legacy names: court = page, chalk = text (bg-chalk + text-court is an
+   inverse pair that flips with the theme).
    --------------------------------------------------------------------------- */
+:root {
+  color-scheme: dark;
+  --pk-page: #111311;
+  --pk-surface: #1b1e1b;
+  --pk-raised: #232723;
+  --pk-line: #2c302c;
+  --pk-text: #f4f1e8;
+  --pk-muted: #a3a89f;
+  --pk-accent: #cff26b;
+  --pk-win: #5dae3b;
+  --pk-live: #ff7a2f;
+  --pk-fault: #ff5a4f;
+  --pk-shadow: none;
+}
+[data-theme='light'] {
+  color-scheme: light;
+  --pk-page: #f3f5f0;
+  --pk-surface: #ffffff;
+  --pk-raised: #e9ede4;
+  --pk-line: #d7ddd0;
+  --pk-text: #111311;
+  --pk-muted: #545c4f;
+  --pk-accent: #2f6b1a;
+  --pk-win: #2b7519;
+  --pk-live: #b8400b;
+  --pk-fault: #c42b20;
+  --pk-shadow: 0 1px 2px rgb(17 19 17 / 0.06);
+}
+
 @theme {
-  --color-court: #111311;
-  --color-surface: #1b1e1b;
-  --color-raised: #232723;
-  --color-line: #2c302c;
+  --color-page: var(--pk-page);
+  --color-surface: var(--pk-surface);
+  --color-raised: var(--pk-raised);
+  --color-line: var(--pk-line);
+  --color-text: var(--pk-text);
+  --color-muted: var(--pk-muted);
+  --color-accent: var(--pk-accent);
+  --color-win: var(--pk-win);
+  --color-live: var(--pk-live);
+  --color-fault: var(--pk-fault);
+  --color-court: var(--pk-page);
+  --color-chalk: var(--pk-text);
+  --color-ink: #111311;
   --color-ball: #cff26b;
   --color-ball-deep: #b6dc4a;
   --color-pickle: #5dae3b;
-  --color-chalk: #f4f1e8;
-  --color-muted: #a3a89f;
   --color-paddle: #ff7a2f;
-  --color-fault: #ff5a4f;
 
   --font-sans: 'Archivo Variable', system-ui, sans-serif;
 
@@ -44,19 +81,26 @@
     font-variation-settings: 'wdth' 100;
   }
   :focus-visible {
-    outline: 3px solid var(--color-ball);
+    outline: 3px solid var(--color-accent);
     outline-offset: 3px;
     border-radius: 6px;
   }
   ::selection {
     background: var(--color-ball);
-    color: var(--color-court);
+    color: var(--color-ink);
   }
 }
 
 @layer components {
-  /* Condensed heavy display type — headlines, scores, ratings. */
+  /* Titles and big numbers (M9, direction B): normal width, sentence case. */
   .display {
+    font-variation-settings: 'wdth' 100;
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  /* Brand moments only (the PICKLE wordmark, the landing hero): condensed heavy. */
+  .brand-display {
     font-stretch: 62%;
     font-variation-settings: 'wdth' 62;
     font-weight: 900;
@@ -68,12 +112,14 @@
     font-variant-numeric: tabular-nums;
   }
   .label {
-    font-stretch: 112%;
-    font-variation-settings: 'wdth' 112;
-    font-weight: 650;
-    font-size: 0.75rem;
-    letter-spacing: 0.04em;
+    font-weight: 600;
+    font-size: 0.8125rem;
     color: var(--color-muted);
+  }
+  /* Join codes are typed and read in capitals. */
+  .code-field {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
   }
 
   .btn {
@@ -84,18 +130,19 @@
     min-height: 3rem;
     padding: 0 1.125rem;
     border-radius: 999px;
-    font-weight: 800;
-    font-variation-settings: 'wdth' 110;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    font-size: 0.9375rem;
+    font-weight: 700;
+    font-size: 1rem;
     transition:
-      transform 120ms ease,
+      transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
       background-color 160ms ease;
     user-select: none;
   }
-  .btn:active {
-    transform: scale(0.97);
+  .btn:active,
+  .pressable:active {
+    transform: scale(0.985);
+  }
+  .pressable {
+    transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .btn:disabled {
     opacity: 0.4;
@@ -103,7 +150,7 @@
   }
   .btn-primary {
     background: var(--color-ball);
-    color: var(--color-court);
+    color: var(--color-ink);
   }
   .btn-primary:hover {
     background: var(--color-ball-deep);
@@ -131,7 +178,7 @@
     font-size: 1.0625rem;
   }
   .field:focus {
-    border-color: var(--color-ball);
+    border-color: var(--color-accent);
     outline: none;
   }
 
@@ -142,7 +189,18 @@
   }
 }
 
+/* Page changes fade through (View Transitions; browsers without it just swap). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
   *,
   *::before,
   *::after {

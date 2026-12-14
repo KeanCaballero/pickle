@@ -44,7 +44,7 @@ export function PinPad({ value, onChange, length = 6, label, error }: Props) {
               i < value.length
                 ? error
                   ? 'border-fault bg-fault'
-                  : 'border-ball bg-ball'
+                  : 'border-accent bg-ball'
                 : 'border-line'
             }`}
           />

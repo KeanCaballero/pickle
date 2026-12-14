@@ -33,10 +33,10 @@ export function LiveSessionCard({ group, me, players }: { group: GroupRow; me: s
         : 'Not playing today'
 
   return (
-    <section aria-label={`Live session: ${group.name}`} className="mt-6 rounded-[var(--radius-panel)] border border-paddle/50 bg-surface p-4">
+    <section aria-label={`Live session: ${group.name}`} className="mt-6 rounded-[var(--radius-panel)] border border-live/50 bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="truncate text-sm font-bold">
-          <span className="mr-2 rounded-full bg-paddle px-2 py-0.5 text-xs font-extrabold text-court">● SESSION</span>
+          <span className="mr-2 rounded-full bg-paddle px-2 py-0.5 text-xs font-extrabold text-ink">● SESSION</span>
           {group.name}
         </h2>
       </div>
@@ -61,7 +61,7 @@ export function LiveSessionCard({ group, me, players }: { group: GroupRow; me: s
       {session.queue.length > 0 && <p className="mt-2 text-xs text-muted">{session.queue.length} in line</p>}
 
       <Link
-        to="/matches/new"
+        to="/play"
         onClick={() => localStorage.setItem(LAST_GROUP_KEY, group.id)}
         className="btn btn-light mt-3 w-full"
       >

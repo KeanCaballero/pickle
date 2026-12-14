@@ -46,7 +46,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pt-5 pb-8">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-8">
       <Link to="/profiles" className="inline-flex min-h-11 items-center gap-2 self-start font-semibold text-muted">
         <ArrowLeft className="size-5" aria-hidden /> Not you?
       </Link>
@@ -54,7 +54,7 @@ export function LoginPage() {
         <div className="mt-6 flex flex-col items-center text-center">
           <Avatar avatar={player.avatar} size="xl" />
           <p className="label mt-5">Welcome back</p>
-          <h1 className="display mt-1 text-6xl">{player.display_name}</h1>
+          <h1 className="display mt-1 text-[1.875rem]">{player.display_name}</h1>
         </div>
       )}
       <div className="mt-8 flex flex-1 flex-col items-center">

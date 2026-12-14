@@ -1,5 +1,5 @@
-/** Tournaments (M8) around the app: the group's list + champions, the Home card, the 🏆 badge. */
-import { ChevronRight, Plus } from 'lucide-react'
+/** Tournaments (M8) around the app: the group's list + champions, the Home card, the trophy badge. */
+import { ChevronRight, Plus, Trophy } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useMyTournaments, useTournaments } from '../app/tournaments'
 import type { Tournament } from '../app/tournamentStore'
@@ -14,7 +14,7 @@ function Row({ t }: { t: Tournament }) {
         <span className="block truncate font-extrabold">{t.state.name}</span>
         <span className="block truncate text-xs text-muted">{formatStart(t.state.startsAt)} · {settingsLine(t.state)}</span>
       </span>
-      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${t.status === 'live' ? 'bg-ball text-court' : 'bg-raised text-muted'}`}>{STATUS[t.status]}</span>
+      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${t.status === 'live' ? 'bg-ball text-ink' : 'bg-raised text-muted'}`}>{STATUS[t.status]}</span>
       <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
     </Link>
   )
@@ -41,8 +41,8 @@ export function GroupTournaments({ groupId, nameOf }: { groupId: string; nameOf:
           <ol className="flex flex-col gap-2">
             {champs.map((t) => (
               <li key={t.id} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3">
-                <span aria-hidden>🏆</span>
-                <span className="min-w-0 flex-1 truncate font-bold uppercase">{t.championPlayers.map(nameOf).join(' & ')}</span>
+                <Trophy className="size-5 shrink-0 text-accent" aria-hidden />
+                <span className="min-w-0 flex-1 truncate font-bold">{t.championPlayers.map(nameOf).join(' & ')}</span>
                 <span className="truncate text-xs text-muted">{t.state.name}</span>
               </li>
             ))}
@@ -62,7 +62,7 @@ export function TournamentCards() {
   if (!soon.length) return null
   return (
     <section className="mt-6" aria-label="Tournaments">
-      <h2 className="mb-2 font-extrabold">🏆 Tournaments</h2>
+      <h2 className="mb-2 font-extrabold">Tournaments</h2>
       <ul className="flex flex-col gap-2">{soon.slice(0, 3).map((t) => <li key={t.id}><Row t={t} /></li>)}</ul>
     </section>
   )
@@ -78,8 +78,8 @@ export function ChampionBadge({ playerId }: { playerId: string }) {
   const n = useTitles(playerId)
   if (!n) return null
   return (
-    <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-ball px-3 py-1 text-sm font-extrabold text-court" aria-label={`${n} tournament ${n === 1 ? 'win' : 'wins'}`}>
-      🏆 ×{n}
+    <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-ball px-3 py-1 text-sm font-extrabold text-ink" aria-label={`${n} tournament ${n === 1 ? 'win' : 'wins'}`}>
+      <Trophy className="size-4" aria-hidden /> ×{n}
     </span>
   )
 }

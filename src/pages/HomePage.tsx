@@ -92,9 +92,8 @@ export function HomePage() {
       <p className="text-sm font-semibold text-muted">
         {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
       </p>
-      <h1 className="display mt-2 text-[clamp(3.25rem,15vw,5.5rem)]">
-        {greeting()},<br />
-        {player?.display_name}.
+      <h1 className="display mt-2 text-[1.875rem]">
+        {greeting()}, {player?.display_name}
       </h1>
 
       <GroupChoiceSheet />
@@ -105,7 +104,7 @@ export function HomePage() {
 
       {data && data.live.length > 0 && (
         <section className="mt-6">
-          <h2 className="mb-2 text-sm font-bold text-paddle">Live now</h2>
+          <h2 className="mb-2 text-sm font-bold text-live">Live now</h2>
           <ul className="flex flex-col gap-2">
             {data.live.map((m) => <li key={m.id}><MatchCard match={m} roster={rosterOf(m.id)} players={players} meId={playerId} /></li>)}
           </ul>
@@ -140,7 +139,7 @@ export function HomePage() {
         </section>
       )}
 
-      <Link to="/matches/new" className="btn btn-light mt-4 min-h-14 w-full text-base">
+      <Link to="/play" className="btn btn-light mt-4 min-h-14 w-full text-base">
         <Plus className="size-5" aria-hidden /> New match
       </Link>
 
@@ -169,7 +168,7 @@ export function HomePage() {
 
       {data && (
         data.recent.length === 0 ? (
-          <div className="mt-8 rounded-[var(--radius-panel)] bg-ball p-6 text-court">
+          <div className="mt-8 rounded-[var(--radius-panel)] bg-ball p-6 text-ink">
             <p className="display text-4xl">Your first game is waiting.</p>
             <p className="mt-2 font-medium">Play a match and your record, streaks and rank start here.</p>
           </div>
@@ -194,7 +193,7 @@ export function HomePage() {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[0.6875rem] font-semibold text-muted">{label}</dt>
+      <dt className="text-xs font-semibold text-muted">{label}</dt>
       <dd className="display numeric text-4xl">{value}</dd>
     </div>
   )
@@ -209,8 +208,8 @@ function Person({ label, id, wl, empty, nameOf }: {
 }) {
   const body = (
     <>
-      <span className="block text-[0.6875rem] font-semibold text-muted">{label}</span>
-      <span className="block truncate font-bold uppercase">{id ? nameOf(id) : <span className="normal-case font-normal text-muted">{empty}</span>}</span>
+      <span className="block text-xs font-semibold text-muted">{label}</span>
+      <span className="block truncate font-bold">{id ? nameOf(id) : <span className="normal-case font-normal text-muted">{empty}</span>}</span>
       {id && wl && <span className="numeric text-xs text-muted">{wl.wins}–{wl.losses}</span>}
     </>
   )

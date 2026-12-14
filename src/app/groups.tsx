@@ -61,7 +61,7 @@ function InlineForm({
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
           id={id}
-          className={`field min-w-0 flex-1 ${upper ? 'uppercase' : ''}`}
+          className={`field min-w-0 flex-1 ${upper ? 'code-field' : ''}`}
           placeholder={placeholder}
           autoCapitalize={upper ? 'characters' : 'words'}
           autoComplete="off"
@@ -178,7 +178,7 @@ export function GroupChoice({ onDone }: { onDone?: () => void }) {
 function ChoiceButton({ icon, title, hint, onClick }: { icon: ReactNode; title: string; hint: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-label={title} className="flex items-start gap-3 rounded-2xl bg-raised p-4 text-left transition-colors hover:bg-line">
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ball text-court">{icon}</span>
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ball text-ink">{icon}</span>
       <span>
         <span className="block font-extrabold">{title}</span>
         <span className="mt-0.5 block text-sm text-muted">{hint}</span>
@@ -192,7 +192,7 @@ export function FindGroupCard({ reason }: { reason?: string }) {
   const groups = useMyGroups()
   if (!groups || groups.length) return null
   return (
-    <section className="mt-6 rounded-[var(--radius-panel)] border border-ball/40 bg-surface p-5" aria-labelledby="find-group-title">
+    <section className="mt-6 rounded-[var(--radius-panel)] border border-accent/40 bg-surface p-5" aria-labelledby="find-group-title">
       <h2 id="find-group-title" className="text-lg font-extrabold">Find your group</h2>
       <p className="mt-1 mb-4 text-sm text-muted">{reason ?? 'Join friends with their code, or start your own group. Scoring happens inside a group.'}</p>
       <GroupChoice />

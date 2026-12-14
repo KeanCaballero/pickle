@@ -1,7 +1,7 @@
-import { ArrowLeft } from 'lucide-react'
+import { PageHeader } from '../ui'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { tournamentStore, type TournamentStore } from '../app/tournamentStore'
 import { FORMAT_LABEL } from '../app/tournamentText'
 import { db } from '../db/schema'
@@ -60,10 +60,7 @@ export function NewTournamentPage({ store = tournamentStore }: { store?: Tournam
 
   return (
     <form onSubmit={submit}>
-      <Link to={`/groups/${groupId}`} className="inline-flex min-h-11 items-center gap-2 font-semibold text-muted">
-        <ArrowLeft className="size-5" aria-hidden /> {group?.name ?? 'Group'}
-      </Link>
-      <h1 className="display mt-2 text-6xl">New tournament</h1>
+      <PageHeader title="New tournament" back={{ to: `/groups/${groupId}`, label: group?.name ?? 'Group' }} />
 
       <label htmlFor="t-name" className="label mt-6 mb-2 block">Name</label>
       <input id="t-name" className="field w-full" maxLength={40} required placeholder="Winter Cup" value={name} onChange={(e) => setName(e.target.value)} />
@@ -83,7 +80,7 @@ export function NewTournamentPage({ store = tournamentStore }: { store?: Tournam
       <div role="radiogroup" aria-label="Format" className="flex flex-col gap-2">
         {(Object.keys(FORMAT_LABEL) as TournamentFormat[]).map((f) => (
           <button key={f} type="button" role="radio" aria-checked={format === f} onClick={() => setFormat(f)}
-            className={`rounded-2xl px-4 py-3 text-left ${format === f ? 'bg-ball text-court' : 'bg-surface'}`}>
+            className={`rounded-2xl px-4 py-3 text-left ${format === f ? 'bg-ball text-ink' : 'bg-surface'}`}>
             <span className="block font-extrabold">{FORMAT_LABEL[f]}</span>
             <span className={`block text-sm ${format === f ? 'opacity-80' : 'text-muted'}`}>{FORMAT_HELP[f]}</span>
           </button>

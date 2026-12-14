@@ -1,3 +1,4 @@
+import { PageHeader } from '../ui'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
@@ -72,14 +73,13 @@ export function GroupPage() {
 
   return (
     <div>
-      <BackLink />
-      <h1 className="display mt-2 text-6xl break-words">{group.name}</h1>
+      <PageHeader title={group.name} back={{ to: '/groups', label: 'Groups' }} />
       <p className="mt-1 text-sm font-semibold text-muted">
         {members.length} {members.length === 1 ? 'member' : 'members'} · {league.completed.length} {league.completed.length === 1 ? 'match' : 'matches'}
       </p>
 
       {duo && (
-        <section className="mt-5 rounded-[var(--radius-panel)] bg-ball p-5 text-court">
+        <section className="mt-5 rounded-[var(--radius-panel)] bg-ball p-5 text-ink">
           <h2 className="text-xs font-bold opacity-70">Best duo</h2>
           <p className="display mt-1 text-3xl">{duo.players.map(nameOf).join(' + ')}</p>
           <p className="numeric mt-1 text-sm font-bold">{duo.wins}–{duo.losses}</p>
@@ -117,7 +117,7 @@ export function GroupPage() {
               <li key={m.player_id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface px-4 py-3">
                 <Link to={`/players/${m.player_id}`} className="flex min-w-0 flex-1 items-center gap-3">
                   <Avatar avatar={m.player.avatar} size="sm" />
-                  <span className="truncate font-bold uppercase">{m.player.display_name}</span>
+                  <span className="truncate font-bold">{m.player.display_name}</span>
                   {m.role === 'host' && <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-bold">Host</span>}
                 </Link>
                 {isHost && m.player_id !== me && (
@@ -166,7 +166,7 @@ function BestDuos({ duos, nameOf }: { duos: ReturnType<typeof bestDuos>; nameOf:
           {duos.map((d, i) => (
             <li key={d.players.join('|')} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3">
               <span className="numeric w-6 text-sm font-bold text-muted">{i + 1}</span>
-              <span className="min-w-0 flex-1 truncate font-bold uppercase">{d.players.map(nameOf).sort((a, b) => a.localeCompare(b)).join(' + ')}</span>
+              <span className="min-w-0 flex-1 truncate font-bold">{d.players.map(nameOf).sort((a, b) => a.localeCompare(b)).join(' + ')}</span>
               <span className="numeric text-sm text-muted">{Math.round((d.wins / d.played) * 100)}%</span>
               <span className="numeric w-12 text-right font-extrabold">{d.wins}–{d.losses}</span>
             </li>
@@ -241,7 +241,7 @@ function GroupMatches({ groupId }: { groupId: string }) {
 
 function BackLink() {
   return (
-    <Link to="/players" className="inline-flex min-h-11 items-center gap-2 font-semibold text-muted">
+    <Link to="/groups" className="inline-flex min-h-11 items-center gap-2 font-semibold text-muted">
       <ArrowLeft className="size-5" aria-hidden /> Groups
     </Link>
   )

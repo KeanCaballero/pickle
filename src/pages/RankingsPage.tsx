@@ -17,7 +17,7 @@ export function RankingsPage() {
 
   return (
     <div>
-      <h1 className="display text-6xl">Rankings</h1>
+      <h1 className="display text-[1.875rem]">Rankings</h1>
       <div role="tablist" aria-label="Rankings" className="mt-5 flex gap-1 overflow-x-auto rounded-full bg-surface p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <Tab selected={!groupId} onClick={() => setParams({}, { replace: true })}>Overall</Tab>
         {groups?.map((g) => (
@@ -92,7 +92,7 @@ export function GroupBoard({ groupId }: { groupId: string }) {
           <ul className="flex flex-wrap gap-2">
             {unranked.map((p) => (
               <li key={p.id}>
-                <Link to={`/players/${p.id}`} className="flex items-center gap-2 rounded-full bg-surface py-1 pr-4 pl-1 text-sm font-bold uppercase hover:bg-raised">
+                <Link to={`/players/${p.id}`} className="flex items-center gap-2 rounded-full bg-surface py-1 pr-4 pl-1 text-sm font-bold hover:bg-raised">
                   <Avatar avatar={p.avatar} size="sm" /> {p.display_name}
                 </Link>
               </li>
@@ -109,7 +109,7 @@ function NoOneYet() {
     <div className="mt-2 rounded-[var(--radius-panel)] border border-dashed border-line p-6">
       <p className="font-semibold">No one is ranked yet.</p>
       <p className="mt-1 text-sm text-muted">Finish a match and PickleRank starts counting. Everyone begins at 1000.</p>
-      <Link to="/matches/new" className="btn btn-light mt-4">Start a match</Link>
+      <Link to="/play" className="btn btn-light mt-4">Start a match</Link>
     </div>
   )
 }
@@ -128,18 +128,19 @@ export function RankRow({ rank, player, rating, wins, losses, form, me }: {
     <li>
       <Link
         to={`/players/${player.id}`}
-        className={`grid grid-cols-[1.75rem_auto_1fr_auto] items-center gap-3 rounded-2xl px-4 py-3 ${top ? 'bg-ball text-court' : 'bg-surface hover:bg-raised'} ${me && !top ? 'ring-1 ring-ball/60' : ''}`}
+        className={`grid grid-cols-[1.75rem_auto_1fr_auto] items-center gap-3 rounded-2xl px-4 py-3 ${top ? 'bg-ball text-ink' : 'bg-surface hover:bg-raised'} ${me && !top ? 'ring-1 ring-accent/60' : ''}`}
       >
         <span className="display numeric text-3xl">{rank}</span>
         <Avatar avatar={player.avatar} />
         <span className="min-w-0">
-          <span className="block truncate font-extrabold uppercase">{player.display_name}{me && <span className="sr-only"> (you)</span>}</span>
-          <span className="mt-0.5 flex items-center gap-2">
-            <span className={`numeric text-sm ${top ? 'opacity-70' : 'text-muted'}`}>{wins}–{losses}</span>
-            <Form form={form} />
+          <span className="block truncate font-extrabold">{player.display_name}{me && <span className="sr-only"> (you)</span>}</span>
+          <span className="mt-0.5 flex min-w-0 items-center gap-2 overflow-hidden">
+            <span className={`numeric shrink-0 text-sm whitespace-nowrap ${top ? 'opacity-70' : 'text-muted'}`}>{wins}–{losses}</span>
+            {/* Phones show the last 3; Part 3 redesigns this row. */}
+            <Form form={form} className="max-sm:[&>*:nth-child(n+4)]:hidden" />
           </span>
         </span>
-        <span className="display numeric text-4xl" aria-label={`PickleRank ${rating}`}>{rating}</span>
+        <span className="display numeric text-3xl sm:text-4xl" aria-label={`PickleRank ${rating}`}>{rating}</span>
       </Link>
     </li>
   )

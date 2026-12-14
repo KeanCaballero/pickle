@@ -1,3 +1,4 @@
+import { AppSkeleton } from '../ui'
 import { lazy } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { SyncProvider } from '../sync/SyncProvider'
@@ -26,11 +27,17 @@ const NewTournamentPage = lazy(() => import('../pages/NewTournamentPage').then((
 const TournamentPage = lazy(() => import('../pages/TournamentPage').then((m) => ({ default: m.TournamentPage })))
 const ScorePage = lazy(() => import('../pages/ScorePage').then((m) => ({ default: m.ScorePage })))
 
+/** Old URLs (saved links, push alerts) keep working: same query and hash, new path. */
+function MovedTo({ to }: { to: string }) {
+  const { search, hash } = useLocation()
+  return <Navigate to={{ pathname: to, search, hash }} replace />
+}
+
 function RequireSession() {
   const { playerId, player } = useSession()
   const location = useLocation()
   if (!playerId || player === null) return <Navigate to="/profiles" replace state={{ from: location }} />
-  if (player === undefined) return null // loading from IndexedDB
+  if (player === undefined) return <AppSkeleton /> // loading from IndexedDB
   return <Outlet />
 }
 
@@ -47,17 +54,21 @@ export default function AppShell() {
             <Route path="/matches/:id/score" element={<ScorePage />} />
             <Route element={<AppLayout />}>
               <Route path="/home" element={<HomePage />} />
+              <Route path="/play" element={<RoulettePage />} />
+              <Route path="/play/pick" element={<PickTeamsPage />} />
               <Route path="/matches" element={<MatchesPage />} />
-              <Route path="/matches/new" element={<RoulettePage />} />
-              <Route path="/matches/new/pick" element={<PickTeamsPage />} />
+              <Route path="/matches/new" element={<MovedTo to="/play" />} />
+              <Route path="/matches/new/pick" element={<MovedTo to="/play/pick" />} />
               <Route path="/matches/:id" element={<MatchDetailPage />} />
-              <Route path="/players" element={<PlayersPage />} />
+              <Route path="/groups" element={<PlayersPage />} />
+              <Route path="/players" element={<MovedTo to="/groups" />} />
               <Route path="/groups/:id" element={<GroupPage />} />
               <Route path="/groups/:id/tournaments/new" element={<NewTournamentPage />} />
               <Route path="/tournaments/:id" element={<TournamentPage />} />
               <Route path="/players/:id" element={<PlayerProfilePage />} />
               <Route path="/rankings" element={<RankingsPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/me" element={<ProfilePage />} />
+              <Route path="/profile" element={<MovedTo to="/me" />} />
               <Route path="/admin" element={<AdminPage />} />
             </Route>
           </Route>

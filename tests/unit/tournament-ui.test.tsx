@@ -133,7 +133,7 @@ describe('Tournaments', () => {
     unmount()
 
     open(`/players/${id.Mariel}`)
-    expect(await screen.findByLabelText('1 tournament win')).toHaveTextContent('🏆 ×1')
+    expect(await screen.findByLabelText('1 tournament win')).toHaveTextContent('×1')
   })
 
   it('Home shows upcoming tournaments', async () => {

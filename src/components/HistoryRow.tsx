@@ -1,3 +1,4 @@
+import { Trophy } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { matchNo } from '../app/hooks'
 import type { TeamId } from '../domain/types'
@@ -16,17 +17,17 @@ export function HistoryRow({ item, pid, nameOf, linked, tournament = false }: { 
   const opponents = item.roster.filter((r) => r.team === opp).sort((a, b) => a.position - b.position).map((r) => nameOf(r.player_id)).join(' + ')
   const body = (
     <>
-      <span className={`grid size-8 place-items-center rounded-lg text-sm font-black ${won ? 'bg-pickle text-court' : 'bg-raised text-muted'}`}>{won ? 'W' : 'L'}</span>
+      <span className={`grid size-8 place-items-center rounded-lg text-sm font-black ${won ? 'bg-pickle text-ink' : 'bg-raised text-muted'}`}>{won ? 'W' : 'L'}</span>
       <span className="min-w-0">
-        <span className="block truncate text-sm font-bold uppercase">vs {opponents}</span>
+        <span className="block truncate text-sm font-bold">vs {opponents}</span>
         <span className="flex gap-2 text-xs text-muted">
-          {tournament && <span className="shrink-0 font-bold" title="Tournament game">🏆</span>}
+          {tournament && <Trophy className="size-4 shrink-0 text-muted" role="img" aria-label="Tournament game" />}
           <span className="truncate font-semibold">{item.groupName || 'Former group'}</span>
           <span className="numeric">Match {matchNo(match.number)} · {side === 'A' ? match.score_a : match.score_b}–{side === 'A' ? match.score_b : match.score_a}</span>
         </span>
       </span>
       {delta !== null ? (
-        <span className={`numeric font-extrabold ${delta >= 0 ? 'text-ball' : 'text-muted'}`}>{delta >= 0 ? '+' : '−'}{Math.abs(delta)}</span>
+        <span className={`numeric font-extrabold ${delta >= 0 ? 'text-accent' : 'text-muted'}`}>{delta >= 0 ? '+' : '−'}{Math.abs(delta)}</span>
       ) : <span />}
     </>
   )

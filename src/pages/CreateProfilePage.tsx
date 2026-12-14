@@ -47,11 +47,11 @@ export function CreateProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-5 pt-5 pb-12">
+    <div className="mx-auto max-w-md px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-12">
       <Link to="/profiles" className="inline-flex min-h-11 items-center gap-2 font-semibold text-muted">
         <ArrowLeft className="size-5" aria-hidden /> Profiles
       </Link>
-      <h1 className="display mt-6 text-[clamp(3rem,14vw,4.5rem)]">Create your profile</h1>
+      <h1 className="display mt-6 text-[1.875rem]">Create your profile</h1>
 
       <form noValidate onSubmit={submit} className="mt-8 flex flex-col gap-6">
         <Field id="name" label="Display name" error={errors.name}>
@@ -64,7 +64,7 @@ export function CreateProfilePage() {
             {AVATARS.map((a) => (
               <label key={a} className="cursor-pointer">
                 <input type="radio" name="avatar" value={a} checked={form.avatar === a} onChange={() => set('avatar')(a)} className="peer sr-only" />
-                <span className="grid aspect-square place-items-center rounded-xl bg-surface text-2xl peer-checked:bg-ball peer-focus-visible:outline-3 peer-focus-visible:outline-ball">
+                <span className="grid aspect-square place-items-center rounded-xl bg-surface text-2xl peer-checked:bg-ball peer-focus-visible:outline-3 peer-focus-visible:outline-accent">
                   {a}
                 </span>
               </label>

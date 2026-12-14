@@ -1,14 +1,13 @@
 import type { Result } from '../domain/stats'
+import { Chip } from '../ui/Chip'
 
-/** Recent results as W/L chips, newest first. Text + colour. */
-export function Form({ form, label = 'Recent form' }: { form: Result[]; label?: string }) {
+/** Recent results as W/L chips, newest first, read out in words. */
+export function Form({ form, label = 'Recent form', className = '' }: { form: Result[]; label?: string; className?: string }) {
   if (form.length === 0) return null
   return (
-    <span className="flex gap-1" aria-label={`${label}: ${form.join(' ')}`} role="img">
+    <span className={`flex gap-1 ${className}`} role="img" aria-label={`${label}: ${form.map((r) => (r === 'W' ? 'won' : 'lost')).join(', ')}`}>
       {form.map((r, i) => (
-        <span key={i} aria-hidden className={`grid size-5 place-items-center rounded text-[0.625rem] font-black ${r === 'W' ? 'bg-pickle text-court' : 'bg-raised text-muted'}`}>
-          {r}
-        </span>
+        <Chip key={i} tone={r === 'W' ? 'win' : 'loss'}>{r}</Chip>
       ))}
     </span>
   )

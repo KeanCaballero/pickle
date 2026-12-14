@@ -2,7 +2,7 @@
 export interface Series {
   name: string
   values: number[]
-  /** Tailwind stroke class, e.g. "stroke-ball". */
+  /** Tailwind stroke class, e.g. "stroke-accent". */
   className: string
 }
 

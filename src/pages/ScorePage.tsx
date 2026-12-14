@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { matchNo, teamName, useMatch, usePlayersById } from '../app/hooks'
 import { useSession } from '../app/session'
 import { Sheet } from '../components/Sheet'
-import { StatusPill } from '../components/StatusPill'
+import { SyncIndicator } from '../ui/SyncIndicator'
 import { appendEvent } from '../db/repo'
 import { isDemoMode } from '../lib/env'
 import { db, type PlayerRow } from '../db/schema'
@@ -66,7 +66,7 @@ export function ScorePage() {
   const canRally = !decided && !paused
 
   return (
-    <div className={`mx-auto flex ${isDemoMode ? 'h-[calc(100dvh-2rem)]' : 'h-dvh'} max-w-xl flex-col gap-2 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]`}>
+    <div className={`mx-auto flex ${isDemoMode ? 'h-[calc(100dvh-2rem)]' : 'h-dvh'} max-w-xl flex-col gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]`}>
       <header className="flex items-center justify-between gap-2 px-1">
         <Link to={`/matches/${id}`} className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-muted">
           <ArrowLeft className="size-5" aria-hidden /> <span className="max-[420px]:sr-only">Back</span>
@@ -79,11 +79,11 @@ export function ScorePage() {
             aria-pressed={announce}
             title={announce ? 'Announcer on' : 'Announcer off'}
             onClick={toggleAnnounce}
-            className={`inline-flex size-11 items-center justify-center rounded-full ${announce ? 'bg-ball text-court' : 'bg-surface text-muted'}`}
+            className={`inline-flex size-11 items-center justify-center rounded-full ${announce ? 'bg-ball text-ink' : 'bg-surface text-muted'}`}
           >
             {announce ? <Volume2 className="size-5" aria-hidden /> : <VolumeX className="size-5" aria-hidden />}
           </button>
-          <StatusPill />
+          <SyncIndicator />
         </div>
       </header>
 
@@ -161,17 +161,17 @@ export function ScorePage() {
 function StatusStrip({ state, name }: { state: ScoreState; name: (id: string) => string }) {
   const server = `${name(state.serverId)}${state.format === 'doubles' ? ` (${state.serverNumber})` : ''}`
   let flag: { text: string; tone: string } | null = null
-  if (state.winner) flag = { text: `Game — Team ${state.winner} wins`, tone: 'bg-ball text-court' }
+  if (state.winner) flag = { text: `Game — Team ${state.winner} wins`, tone: 'bg-ball text-ink' }
   else if (state.status === 'paused') flag = { text: 'Paused', tone: 'bg-chalk text-court' }
-  else if (state.gamePoint) flag = { text: 'Game point', tone: 'bg-paddle text-court' }
+  else if (state.gamePoint) flag = { text: 'Game point', tone: 'bg-paddle text-ink' }
 
   return (
     <div className="flex min-h-10 items-center justify-between gap-2 rounded-2xl bg-surface px-4" aria-live="polite">
-      <p className="truncate text-sm font-bold uppercase">
+      <p className="truncate text-sm font-bold">
         <span className="text-muted">Server </span>
         {server}
       </p>
-      {flag && <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-extrabold uppercase ${flag.tone}`}>{flag.text}</span>}
+      {flag && <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-extrabold ${flag.tone}`}>{flag.text}</span>}
     </div>
   )
 }
@@ -203,7 +203,7 @@ function TeamPanel({
       disabled={disabled}
       aria-label={`Rally won by Team ${team}, ${names.join(' and ')}. Score ${score}${serving ? ', serving' : ''}`}
       className={`relative flex flex-1 items-center justify-between overflow-hidden rounded-[1.75rem] px-5 text-left transition-[transform,background-color] duration-150 active:scale-[0.985] disabled:active:scale-100 ${
-        serving ? 'bg-ball text-court' : 'bg-surface text-chalk'
+        serving ? 'bg-ball text-ink' : 'bg-surface text-chalk'
       } ${disabled ? 'opacity-90' : ''}`}
     >
       {/* court line motif */}
@@ -218,7 +218,7 @@ function TeamPanel({
             )}
           </span>
         ))}
-        <span className="mt-2 text-[0.6875rem] font-semibold opacity-60">
+        <span className="mt-2 text-xs font-semibold opacity-60">
           {disabled ? '' : `Tap when ${team} wins the rally`}
         </span>
       </span>
@@ -250,7 +250,7 @@ function Control({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl text-xs font-bold uppercase disabled:opacity-35 ${
+      className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl text-xs font-bold disabled:opacity-35 ${
         active ? 'bg-chalk text-court' : 'bg-surface'
       }`}
     >
@@ -301,7 +301,7 @@ function CorrectSheet({
       <div className="grid grid-cols-2 gap-2">
         {(['A', 'B'] as const).map((t) => (
           <button key={t} aria-pressed={team === t} onClick={() => { setTeam(t); setServer(state.teams[t][0] ?? '') }}
-            className={`min-h-11 rounded-xl font-bold ${team === t ? 'bg-ball text-court' : 'bg-raised'}`}>
+            className={`min-h-11 rounded-xl font-bold ${team === t ? 'bg-ball text-ink' : 'bg-raised'}`}>
             Team {t}
           </button>
         ))}
@@ -312,7 +312,7 @@ function CorrectSheet({
           <div className="grid grid-cols-2 gap-2">
             {roster.map((p) => (
               <button key={p} aria-pressed={server === p} onClick={() => setServer(p)}
-                className={`min-h-11 truncate rounded-xl px-2 font-bold uppercase ${server === p ? 'bg-chalk text-court' : 'bg-raised'}`}>
+                className={`min-h-11 truncate rounded-xl px-2 font-bold ${server === p ? 'bg-chalk text-court' : 'bg-raised'}`}>
                 {name(p)}
               </button>
             ))}

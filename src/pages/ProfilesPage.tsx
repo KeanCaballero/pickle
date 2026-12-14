@@ -41,11 +41,11 @@ export function ProfilesPage() {
   }, [q])
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-5 pt-5 pb-10">
+    <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-10">
       <Link to="/" aria-label="PICKLE home">
         <Logo />
       </Link>
-      <h1 className="display mt-10 text-[clamp(3.5rem,17vw,6rem)]">Who's playing?</h1>
+      <h1 className="display mt-10 text-[1.875rem]">Who's playing?</h1>
       <p className="mt-3 text-muted">Find your name, then enter your PIN.</p>
 
       <label htmlFor="who" className="sr-only">Your name</label>
@@ -72,7 +72,7 @@ export function ProfilesPage() {
                 <Link to={`/login/${p.id}`} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 transition-colors hover:bg-raised">
                   <Avatar avatar={p.avatar} size="md" />
                   <span className="min-w-0">
-                    <span className="block truncate font-bold uppercase">{p.display_name}</span>
+                    <span className="block truncate font-bold">{p.display_name}</span>
                     <span className="block truncate text-sm text-muted">{p.groups.length ? p.groups.join(' · ') : 'No group yet'}</span>
                   </span>
                 </Link>
@@ -89,7 +89,7 @@ export function ProfilesPage() {
                 <li key={p.id}>
                   <Link to={`/login/${p.id}`} className="flex flex-col items-center gap-2 rounded-2xl bg-surface px-2 py-4 transition-colors hover:bg-raised">
                     <Avatar avatar={p.avatar} size="lg" />
-                    <span className="w-full truncate text-center text-sm font-bold uppercase">{p.display_name}</span>
+                    <span className="w-full truncate text-center text-sm font-bold">{p.display_name}</span>
                   </Link>
                 </li>
               ))}
@@ -98,7 +98,7 @@ export function ProfilesPage() {
         )
       )}
 
-      <Link to="/create-profile" className="btn mt-8 border-2 border-dashed border-line text-chalk hover:border-ball">
+      <Link to="/create-profile" className="btn mt-8 border-2 border-dashed border-line text-chalk hover:border-accent">
         <Plus className="size-5" aria-hidden /> New player
       </Link>
     </div>

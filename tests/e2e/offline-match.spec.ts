@@ -112,11 +112,11 @@ test('offline match syncs once and ranks', async ({ browser }) => {
   await a.reload()
   await expect(a.getByText('11').first()).toBeVisible()
   await expect(a.getByText(nameA, { exact: false }).first()).toBeVisible()
-  await expect(a.getByText(/Offline — saved on this device/i)).toBeVisible()
+  await expect(a.getByText(/Offline · \d+ changes? waiting/)).toBeVisible()
 
   // --- Online: syncs once ------------------------------------------------------
   await a.context().setOffline(false)
-  await expect(a.getByText(/All synced/i)).toBeVisible({ timeout: 60_000 })
+  await expect(a.getByText(/Synced just now/)).toBeVisible({ timeout: 60_000 })
 
   const db = adminClient()
   const local = await localEvents(a, matchId)
