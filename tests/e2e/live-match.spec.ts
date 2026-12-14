@@ -65,7 +65,8 @@ test('spectator sees the score live; a player on court takes over scoring', asyn
   await a.getByRole('link', { name: 'Score', exact: true }).click()
   await a.waitForURL('**/score')
   const matchId = a.url().split('/matches/')[1]!.split('/')[0]!
-  await expect(a.getByText(/All synced/i)).toBeVisible({ timeout: 30_000 })
+  // M9: the indicator is quiet once synced; wait for nothing to be waiting.
+  await expect(a.getByText(/Syncing \d+ change|Offline ·|Sync paused/)).toHaveCount(0, { timeout: 30_000 })
 
   // B watches. A scores one rally; B's screen updates by itself.
   await expect(async () => {
@@ -84,7 +85,7 @@ test('spectator sees the score live; a player on court takes over scoring', asyn
   const before = (await call.getAttribute('aria-label'))!
   await b.getByRole('button', { name: /^Rally won by Team A/ }).click()
   await expect(call).not.toHaveAttribute('aria-label', before) // the tap counted on B's phone
-  // "All synced" can show before the upload starts, so wait for the server itself.
+  // "Nothing waiting" can show before the upload starts, so wait for the server itself.
   await expect(async () => {
     const { data: m } = await adminClient().from('matches').select('scorer_id, score_a').eq('id', matchId).single()
     expect(m).toEqual({ scorer_id: ids[1], score_a: 2 })

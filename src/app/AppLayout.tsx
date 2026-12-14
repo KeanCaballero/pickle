@@ -1,7 +1,7 @@
 import { CircleUser, House, ListOrdered, type LucideIcon, Users } from 'lucide-react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { StatusPill } from '../components/StatusPill'
 import { PlayIcon } from '../ui/icons'
+import { SyncIndicator } from '../ui/SyncIndicator'
 
 interface Tab {
   to: string
@@ -29,9 +29,9 @@ export function AppLayout() {
 
   return (
     <div className="min-h-dvh bg-page md:pl-[5.5rem]">
-      <div className="mx-auto flex min-h-dvh max-w-[560px] flex-col px-5 md:max-w-[720px]">
-        <div className="flex justify-end empty:hidden pt-[max(0.5rem,env(safe-area-inset-top))]">
-          <StatusPill />
+      <div className="mx-auto flex min-h-dvh max-w-[560px] flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] md:max-w-[720px]">
+        <div className="flex justify-end empty:hidden">
+          <SyncIndicator />
         </div>
         <main className="flex-1 pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-28">
           <Outlet />

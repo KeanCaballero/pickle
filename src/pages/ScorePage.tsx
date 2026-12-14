@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { matchNo, teamName, useMatch, usePlayersById } from '../app/hooks'
 import { useSession } from '../app/session'
 import { Sheet } from '../components/Sheet'
-import { StatusPill } from '../components/StatusPill'
+import { SyncIndicator } from '../ui/SyncIndicator'
 import { appendEvent } from '../db/repo'
 import { isDemoMode } from '../lib/env'
 import { db, type PlayerRow } from '../db/schema'
@@ -83,7 +83,7 @@ export function ScorePage() {
           >
             {announce ? <Volume2 className="size-5" aria-hidden /> : <VolumeX className="size-5" aria-hidden />}
           </button>
-          <StatusPill />
+          <SyncIndicator />
         </div>
       </header>
 
