@@ -4,7 +4,7 @@ import { useGroupLeague } from '../app/league'
 import { timeAgo, useOverall } from '../app/overallHooks'
 import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
-import { Form } from '../components/Form'
+import { Chip, FormStrip, PageHeader, Tabs } from '../ui'
 import type { PlayerRow } from '../db/schema'
 import type { Result } from '../domain/stats'
 
@@ -17,25 +17,15 @@ export function RankingsPage() {
 
   return (
     <div>
-      <h1 className="display text-[1.875rem]">Rankings</h1>
-      <div role="tablist" aria-label="Rankings" className="mt-5 flex gap-1 overflow-x-auto rounded-full bg-surface p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <Tab selected={!groupId} onClick={() => setParams({}, { replace: true })}>Overall</Tab>
-        {groups?.map((g) => (
-          <Tab key={g.id} selected={groupId === g.id} onClick={() => setParams({ group: g.id }, { replace: true })}>{g.name}</Tab>
-        ))}
+      <PageHeader title="Rankings" />
+      <Tabs label="Rankings" idPrefix="rank" value={groupId ?? 'overall'}
+        onChange={(t) => setParams(t === 'overall' ? {} : { group: t }, { replace: true })}
+        tabs={[{ id: 'overall', label: 'Overall' }, ...(groups ?? []).map((g) => ({ id: g.id, label: g.name }))]} />
+      <div role="tabpanel" id={`rank-panel-${groupId ?? 'overall'}`} aria-labelledby={`rank-${groupId ?? 'overall'}`}>
+        {groupId ? <GroupBoard groupId={groupId} /> : <OverallBoard />}
       </div>
-      {groupId ? <GroupBoard groupId={groupId} /> : <OverallBoard />}
       <FindGroupCard reason="Join or start a group to play and get ranked." />
     </div>
-  )
-}
-
-function Tab({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: string }) {
-  return (
-    <button role="tab" aria-selected={selected} onClick={onClick}
-      className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-extrabold whitespace-nowrap ${selected ? 'bg-chalk text-court' : 'text-muted hover:text-chalk'}`}>
-      {children}
-    </button>
   )
 }
 
@@ -128,19 +118,22 @@ export function RankRow({ rank, player, rating, wins, losses, form, me }: {
     <li>
       <Link
         to={`/players/${player.id}`}
-        className={`grid grid-cols-[1.75rem_auto_1fr_auto] items-center gap-3 rounded-2xl px-4 py-3 ${top ? 'bg-ball text-ink' : 'bg-surface hover:bg-raised'} ${me && !top ? 'ring-1 ring-accent/60' : ''}`}
+        viewTransition
+        className={`grid min-h-15 grid-cols-[1.75rem_auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-4 py-2.5 ${top ? 'bg-ball text-ink' : me ? 'bg-raised' : 'bg-surface hover:bg-raised'}`}
       >
-        <span className="display numeric text-3xl">{rank}</span>
+        <span className="numeric text-[1.25rem] font-semibold">{rank}</span>
         <Avatar avatar={player.avatar} />
         <span className="min-w-0">
-          <span className="block truncate font-extrabold">{player.display_name}{me && <span className="sr-only"> (you)</span>}</span>
-          <span className="mt-0.5 flex min-w-0 items-center gap-2 overflow-hidden">
-            <span className={`numeric shrink-0 text-sm whitespace-nowrap ${top ? 'opacity-70' : 'text-muted'}`}>{wins}–{losses}</span>
-            {/* Phones show the last 3; Part 3 redesigns this row. */}
-            <Form form={form} className="max-sm:[&>*:nth-child(n+4)]:hidden" />
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="truncate font-semibold">{player.display_name}</span>
+            {me && <Chip tone="neutral">You</Chip>}
+          </span>
+          <span className="mt-0.5 flex items-center gap-2 whitespace-nowrap" data-rank-meta>
+            <span className={`numeric text-[0.8125rem] ${top ? 'opacity-70' : 'text-muted'}`}>{wins}–{losses}</span>
+            <FormStrip form={form} />
           </span>
         </span>
-        <span className="display numeric text-3xl sm:text-4xl" aria-label={`PickleRank ${rating}`}>{rating}</span>
+        <span className="numeric text-[1.75rem] leading-none font-semibold" aria-label={`PickleRank ${rating}`}>{rating}</span>
       </Link>
     </li>
   )
