@@ -34,16 +34,26 @@ Nothing on this list is still open when M9 ends.
 
 ## Play
 
-12. **The scoreboard breaks in landscape.** Team B is pushed off the screen and you have to scroll mid-rally. — P2
-13. **The screen can switch off while scoring.** It isn't kept awake. — P2
-14. **The score card gives no visible reaction to a tap.** The number changes a moment later with no press state, so people tap twice. — P2
-15. **"Team A / Team B" labels** instead of the players' names and colors. — P2
-16. **The finish button reads "FINISH (AFTER GAME ENDS)"** and sits greyed out. It should appear only when the game is over, as the main action. — P2
-17. **Roulette: Spin is below the fold** on a phone, with no hint why it's disabled (nobody picked). It needs a fixed bottom bar: "Spin · 4 picked". — P2
-18. **Roulette: "Play to 11 / 15 / 21" wraps onto a separate line** under the Courts stepper. — P2
-19. **Roulette: 4 stacked control blocks** (Who's here, doubles/singles, random/balanced, courts/points). A first-timer can't see what to do first. — P2
-20. **There's no PickleRank +/− after a game.** You only see it later, in history. — P2
-21. **No vibration setting.** It always vibrates where the phone supports it, and the setting must not show on iPhone. — P2
+12. ✅ **The scoreboard breaks in landscape.** Team B is pushed off the screen and you have to scroll mid-rally. — P2
+   *Fixed in Part 2:* The score screen switches to two sides next to each other in landscape, with tools in a slim top bar; nothing scrolls (checked at 844×390 in the screenshot run).
+13. ✅ **The screen can switch off while scoring.** It isn't kept awake. — P2
+   *Fixed in Part 2:* The score screen holds a screen Wake Lock and asks again when the app comes back to the front.
+14. ✅ **The score card gives no visible reaction to a tap.** The number changes a moment later with no press state, so people tap twice. — P2
+   *Fixed in Part 2:* Each side flashes a ring and presses in on tap, before the point is written; the number still ticks up.
+15. ✅ **"Team A / Team B" labels** instead of the players' names and colors. — P2
+   *Fixed in Part 2:* Sides show the players' names; the status, rally buttons, correct-score sheet and match page all use names.
+16. ✅ **The finish button reads "FINISH (AFTER GAME ENDS)"** and sits greyed out. It should appear only when the game is over, as the main action. — P2
+   *Fixed in Part 2:* There's no Finish button during the game. When it ends, a game-over card shows the result and Save result (focused), plus Undo last point.
+17. ✅ **Roulette: Spin is below the fold** on a phone, with no hint why it's disabled (nobody picked). It needs a fixed bottom bar: "Spin · 4 picked". — P2
+   *Fixed in Part 2:* Spin sits in the bottom action bar as "Spin · 4 picked", with the reason ("Pick at least 4 players") while it's disabled.
+18. ✅ **Roulette: "Play to 11 / 15 / 21" wraps onto a separate line** under the Courts stepper. — P2
+   *Fixed in Part 2:* Play to is its own full-width 11 / 15 / 21 control.
+19. ✅ **Roulette: 4 stacked control blocks** (Who's here, doubles/singles, random/balanced, courts/points). A first-timer can't see what to do first. — P2
+   *Fixed in Part 2:* Setup is two cards: Who's here, then Game (format, teams, courts, play to), with Spin at the bottom.
+20. ✅ **There's no PickleRank +/− after a game.** You only see it later, in history. — P2
+   *Fixed in Part 2:* The game-over card shows each player's PickleRank change in the group ("1000 → 1016") and "you pass Mark for #1" before saving.
+21. ✅ **No vibration setting.** It always vibrates where the phone supports it, and the setting must not show on iPhone. — P2
+   *Fixed in Part 2:* Me → Vibration has a switch, shown only on phones that can vibrate (not iPhone). It's on by default.
 
 ## Home, Matches, Groups, Rankings, Me
 

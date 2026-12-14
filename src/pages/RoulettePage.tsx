@@ -138,11 +138,11 @@ function Setup({ groupId, onSpin }: { groupId: string; onSpin: (s: SharedState) 
   const reason = present.length < size ? `Pick at least ${size} players` : null
 
   return (
-    <div>
+    <div className="pb-24">
       <PageHeader title="Roulette" />
       <p className="text-[0.9375rem] text-muted">Pick who's here, then spin. Everyone in the group sees the courts.</p>
 
-      <Card as="section" aria-label="Who's here" className="mt-5">
+      <Card as="section" aria-label="Who's here" className="mt-5 p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-[0.9375rem] font-semibold">Who's here? <span className="font-normal text-muted">{present.length} picked</span></h2>
           {players.length > 0 && (
@@ -165,7 +165,7 @@ function Setup({ groupId, onSpin }: { groupId: string; onSpin: (s: SharedState) 
         </ul>
       </Card>
 
-      <Card as="section" aria-label="Game" className="mt-4 flex flex-col gap-4">
+      <Card as="section" aria-label="Game" className="mt-4 flex flex-col gap-4 p-4">
         <h2 className="text-[0.9375rem] font-semibold">Game</h2>
         <Row label="Format">
           <Segmented<MatchFormat> label="Format" value={format} onChange={setFormat} options={[['doubles', 'Doubles'], ['singles', 'Singles']]} />

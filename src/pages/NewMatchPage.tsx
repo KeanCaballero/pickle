@@ -82,7 +82,7 @@ export function PickTeamsPage() {
   }
 
   return (
-    <div>
+    <div className="pb-24">
       <PageHeader title="Pick teams" back={{ to: '/play', label: 'Roulette' }} />
 
       {myGroups && myGroups.length > 1 && (

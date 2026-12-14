@@ -68,7 +68,7 @@ export function MatchDetailPage() {
             <div key={t} aria-label={sideNames(state.teams[t], players)} role="group" className={`flex items-center justify-between gap-3 rounded-[1.375rem] px-5 py-4 ${won ? 'bg-ball text-ink' : 'bg-surface'}`}>
               <div className="flex min-w-0 flex-col gap-1.5">
                 {won && (
-                  <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-ink px-2.5 py-0.5 text-[0.8125rem] font-bold text-ball">
+                  <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-ink/10 px-2.5 py-0.5 text-[0.8125rem] font-bold text-ink">
                     <Trophy className="size-3.5" aria-hidden /> Winner
                   </span>
                 )}
