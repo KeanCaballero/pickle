@@ -220,8 +220,9 @@ export function GroupChoiceSheet() {
 }
 
 /** Members can reveal, copy and share their group's code. */
-export function GroupCodeCard({ group }: { group: GroupRow }) {
-  const [code, setCode] = useState<string | null>(null)
+/** Invite players with the group code. `bare` drops the card and heading (inside the Invite sheet); a known `code` shows at once. */
+export function GroupCodeCard({ group, code: known = null, bare = false }: { group: GroupRow; code?: string | null; bare?: boolean }) {
+  const [code, setCode] = useState<string | null>(known)
   const [error, setError] = useState<string | null>(null)
   async function reveal() {
     setError(null)
@@ -230,8 +231,8 @@ export function GroupCodeCard({ group }: { group: GroupRow }) {
     else setError(r.error)
   }
   return (
-    <section className="mt-5 rounded-2xl bg-surface p-4" aria-labelledby="invite-title">
-      <h2 id="invite-title" className="font-extrabold">Invite players</h2>
+    <section className={bare ? '' : 'mt-5 rounded-2xl bg-surface p-4'} aria-labelledby={bare ? undefined : 'invite-title'}>
+      {!bare && <h2 id="invite-title" className="font-extrabold">Invite players</h2>}
       {!code ? (
         <>
           <p className="mt-1 text-sm text-muted">Share the code so friends can join {group.name}.</p>
