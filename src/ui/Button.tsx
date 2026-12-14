@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import { LoaderCircle } from 'lucide-react'
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 import { Link } from 'react-router-dom'
 
 export type ButtonVariant = 'primary' | 'quiet' | 'ghost' | 'danger'
@@ -23,6 +23,7 @@ type Props = {
   icon?: LucideIcon
   to?: string
   children?: ReactNode
+  ref?: Ref<HTMLButtonElement>
 } & ButtonHTMLAttributes<HTMLButtonElement>
 
 /** The one button. `to` makes it a link; `loading` makes it busy and disabled. */

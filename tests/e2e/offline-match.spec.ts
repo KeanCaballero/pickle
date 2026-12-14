@@ -90,7 +90,7 @@ test('offline match syncs once and ranks', async ({ browser }) => {
 
   // --- Offline: the whole game, one undo ------------------------------------
   await a.context().setOffline(true)
-  const rallyA = a.getByRole('button', { name: /^Rally won by Team A/ })
+  const rallyA = a.getByRole('button', { name: new RegExp(`^Rally won by ${nameA}`) })
   const call = a.getByLabel(/^Score call /)
   const start = (await call.getAttribute('aria-label'))!
   await rallyA.click()
@@ -104,8 +104,7 @@ test('offline match syncs once and ranks', async ({ browser }) => {
     await rallyA.click()
     await expect(call).not.toHaveAttribute('aria-label', before!)
   }
-  await a.getByRole('button', { name: 'Finish match' }).click()
-  await a.getByRole('button', { name: 'Finish', exact: true }).click()
+  await a.getByRole('button', { name: 'Save result' }).click()
   await a.waitForURL(`**/matches/${matchId}`)
 
   // --- Reload while offline: still there -------------------------------------

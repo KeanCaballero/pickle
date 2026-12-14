@@ -75,7 +75,7 @@ test('spectator sees the score live; a player on court takes over scoring', asyn
   }).toPass({ timeout: 45_000 })
   const bScore = () => b.locator('.display.numeric.text-8xl')
   await expect(bScore().first()).toHaveText('0')
-  await a.getByRole('button', { name: /^Rally won by Team A/ }).click()
+  await a.getByRole('button', { name: /^Rally won by / }).first().click()
   await expect(bScore().first()).toHaveText('1', { timeout: 15_000 })
 
   // B is on the court: B takes over scoring and scores a rally.
@@ -83,7 +83,7 @@ test('spectator sees the score live; a player on court takes over scoring', asyn
   await b.waitForURL('**/score')
   const call = b.getByLabel(/^Score call /)
   const before = (await call.getAttribute('aria-label'))!
-  await b.getByRole('button', { name: /^Rally won by Team A/ }).click()
+  await b.getByRole('button', { name: /^Rally won by / }).first().click()
   await expect(call).not.toHaveAttribute('aria-label', before) // the tap counted on B's phone
   // "Nothing waiting" can show before the upload starts, so wait for the server itself.
   await expect(async () => {

@@ -7,7 +7,7 @@ const dist = (p: string) => readFileSync(`dist/${p}`, 'utf8')
 describe('build output', () => {
   it('landing entry does not contain app pages', () => {
     const entry = dist('index.html').match(/<script type="module"[^>]*src="\/(assets\/[^"]+\.js)"/)![1]!
-    expect(dist(entry).includes('Rally won by Team'), 'score page code in the landing entry').toBe(false)
+    expect(dist(entry).includes('Rally won by '), 'score page code in the landing entry').toBe(false)
   })
 
   it('every JS chunk is precached', () => {

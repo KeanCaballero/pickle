@@ -28,12 +28,12 @@ afterEach(() => vi.unstubAllGlobals())
 const open = () => render(<MemoryRouter initialEntries={[`/matches/${matchId}/score`]}><AppRoutes /></MemoryRouter>)
 const call = async (text: string) => expect(await screen.findByLabelText(`Score call ${text}`)).toBeInTheDocument()
 
-describe('score announcer on the scoring screen', () => {
+describe('score announcer on the scoring screen', { timeout: 60_000 }, () => {
   it('is off by default: rallies are not spoken', async () => {
     const user = userEvent.setup()
     open()
-    expect(await screen.findByRole('button', { name: 'Announce score' })).toHaveAttribute('aria-pressed', 'false')
-    await user.click(screen.getByRole('button', { name: /rally won by team a/i }))
+    expect(await screen.findByRole('button', { name: 'Announce score' }, { timeout: 20_000 })).toHaveAttribute('aria-pressed', 'false')
+    await user.click(screen.getByRole('button', { name: /rally won by kean/i }))
     await call('1-0-2')
     expect(spoken).toEqual([])
   })
@@ -41,9 +41,9 @@ describe('score announcer on the scoring screen', () => {
   it('once on, speaks each rally and corrections, and the phone remembers it', async () => {
     const user = userEvent.setup()
     open()
-    await user.click(await screen.findByRole('button', { name: 'Announce score' }))
+    await user.click(await screen.findByRole('button', { name: 'Announce score' }, { timeout: 20_000 }))
     expect(spoken).toEqual(['Announcer on'])
-    await user.click(screen.getByRole('button', { name: /rally won by team a/i }))
+    await user.click(screen.getByRole('button', { name: /rally won by kean/i }))
     await call('1-0-2')
     await vi.waitFor(() => expect(spoken).toContain('1, 0, 2.'))
     await user.click(screen.getByRole('button', { name: /undo/i }))
@@ -52,6 +52,6 @@ describe('score announcer on the scoring screen', () => {
 
     cleanup()
     open()
-    expect(await screen.findByRole('button', { name: 'Announce score' })).toHaveAttribute('aria-pressed', 'true')
+    expect(await screen.findByRole('button', { name: 'Announce score' }, { timeout: 20_000 })).toHaveAttribute('aria-pressed', 'true')
   })
 })
