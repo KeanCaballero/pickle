@@ -4,6 +4,7 @@ import { defineConfig } from '@playwright/test'
 const PORT = 5175
 const phone = { viewport: { width: 390, height: 844 } }
 const tablet = { viewport: { width: 820, height: 1180 } }
+const landscape = { viewport: { width: 844, height: 390 } }
 
 export default defineConfig({
   testDir: 'tests/visual',
@@ -19,6 +20,9 @@ export default defineConfig({
     { name: 'phone-light', use: { ...phone, colorScheme: 'light' } },
     { name: 'tablet-dark', use: { ...tablet, colorScheme: 'dark' } },
     { name: 'tablet-light', use: { ...tablet, colorScheme: 'light' } },
+    // The score screen only: a phone on its side.
+    { name: 'landscape-dark', grep: /score:/, use: { ...landscape, colorScheme: 'dark' } },
+    { name: 'landscape-light', grep: /score:/, use: { ...landscape, colorScheme: 'light' } },
   ],
   webServer: {
     command: `npx vite --mode demo --port ${PORT} --strictPort`,

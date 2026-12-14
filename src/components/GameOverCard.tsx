@@ -17,7 +17,7 @@ export const sideNames = (ids: string[], players: Map<string, PlayerRow>) =>
  * each player's PickleRank in this group, and Save result. Nothing is saved until
  * Save result is tapped, so Undo last point can still take the game back.
  */
-export function GameOverCard({ state, match, players, me, onSave, onUndo, saveRef }: {
+export function GameOverCard({ state, match, players, me, onSave, onUndo, saveRef, className = '' }: {
   state: ScoreState
   match: MatchRow
   players: Map<string, PlayerRow>
@@ -25,6 +25,7 @@ export function GameOverCard({ state, match, players, me, onSave, onUndo, saveRe
   onSave: () => Promise<void>
   onUndo: () => void
   saveRef?: Ref<HTMLButtonElement>
+  className?: string
 }) {
   const winner = state.winner!
   const loser = winner === 'A' ? 'B' : 'A'
@@ -53,7 +54,7 @@ export function GameOverCard({ state, match, players, me, onSave, onUndo, saveRe
   }
 
   return (
-    <section role="region" aria-label="Game over" className="rounded-[1.375rem] bg-surface p-4 shadow-[var(--pk-shadow)]">
+    <section role="region" aria-label="Game over" className={`rounded-[1.375rem] bg-surface p-4 shadow-[var(--pk-shadow)] ${className}`}>
       <p className="numeric text-lg font-semibold">
         {`${sideNames(won, players)} ${won.length > 1 ? 'win' : 'wins'} ${state.score[winner]}–${state.score[loser]}`}
       </p>

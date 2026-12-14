@@ -71,12 +71,12 @@ export function ScorePage() {
   const canRally = !decided && !paused
 
   return (
-    <div className={`mx-auto flex ${isDemoMode ? 'h-[calc(100dvh-2rem)]' : 'h-dvh'} max-w-xl flex-col gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]`}>
-      <header className="flex items-center justify-between gap-2 px-1">
+    <div className={`mx-auto ${isDemoMode ? 'h-[calc(100dvh-2rem)]' : 'h-dvh'} max-w-xl score-layout gap-2 px-3 landscape:max-w-none pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]`}>
+      <header className="score-head flex items-center justify-between gap-2 px-1">
         <Link to={`/matches/${id}`} className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-muted">
           <ArrowLeft className="size-5" aria-hidden /> <span className="max-[420px]:sr-only">Back</span>
         </Link>
-        <p className="numeric whitespace-nowrap text-lg font-semibold">Match {matchNo(match.number)}</p>
+        <p className="numeric whitespace-nowrap text-lg font-semibold landscape:hidden">Match {matchNo(match.number)}</p>
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -92,13 +92,13 @@ export function ScorePage() {
         </div>
       </header>
 
-      <p className="numeric text-center text-3xl font-semibold" aria-label={`Score call ${state.scoreCall}`}>
+      <p className="score-call numeric px-2 text-center text-3xl font-semibold whitespace-nowrap" aria-label={`Score call ${state.scoreCall}`}>
         {state.scoreCall}
       </p>
 
       <StatusStrip state={state} name={name} side={(t) => sideNames(state.teams[t], players)} />
 
-      <div className="flex flex-1 flex-col gap-2">
+      <div className="score-panels flex flex-col gap-2">
         {(['A', 'B'] as const).map((team) => (
           <TeamPanel
             key={team}
@@ -118,6 +118,7 @@ export function ScorePage() {
           players={players}
           me={playerId}
           saveRef={saveRef}
+          className="score-over"
           onUndo={() => send({ type: 'UNDO', data: {} })}
           onSave={async () => {
             if (!playerId) return
@@ -126,7 +127,7 @@ export function ScorePage() {
           }}
         />
       ) : (
-      <div className="grid grid-cols-4 gap-2">
+      <div className="score-tools grid grid-cols-4 gap-2 landscape:flex landscape:gap-1">
         <Control label="Undo" icon={Undo2} disabled={state.undoDepth === 0} onClick={() => send({ type: 'UNDO', data: {} })} />
         <Control label="Correct" icon={PencilLine} disabled={paused} onClick={() => setSheet('correct')} />
         {paused ? (
@@ -152,7 +153,7 @@ function StatusStrip({ state, name, side }: { state: ScoreState; name: (id: stri
   else if (state.gamePoint) flag = { text: 'Game point', tone: 'bg-paddle text-ink' }
 
   return (
-    <div className="flex min-h-10 items-center justify-between gap-2 rounded-2xl bg-surface px-4" aria-live="polite">
+    <div className="score-status flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-2xl bg-surface px-4" aria-live="polite">
       <p className="truncate text-sm font-semibold">
         <span className="text-muted">Server </span>
         {server}
@@ -195,18 +196,18 @@ function TeamPanel({
       onClick={() => { setFlash(true); onRally() }}
       disabled={disabled}
       aria-label={`Rally won by ${names.join(' and ')}. Score ${score}${serving ? ', serving' : ''}`}
-      className={`relative flex flex-1 items-center justify-between overflow-hidden rounded-[1.75rem] px-5 text-left transition-[transform,background-color] duration-150 active:scale-[0.985] disabled:active:scale-100 ${
+      className={`relative flex min-w-0 flex-1 items-center justify-between overflow-hidden rounded-[1.75rem] px-5 text-left transition-[transform,background-color] duration-150 active:scale-[0.985] disabled:active:scale-100 ${
         serving ? 'bg-ball text-ink' : 'bg-surface text-chalk'
       } ${disabled ? 'opacity-90' : ''} ${flash ? 'ring-2 ring-text/60' : ''}`}
     >
       {/* court line motif */}
-      <span aria-hidden className={`absolute inset-y-0 left-[58%] w-px ${serving ? 'bg-court/15' : 'bg-line'}`} />
+      <span aria-hidden className={`absolute inset-y-0 left-[58%] w-px ${serving ? 'bg-ink/15' : 'bg-line'}`} />
       <span className="relative flex flex-col gap-1">
         {names.map((n, i) => (
           <span key={i} className="flex items-center gap-2 text-[clamp(1.375rem,6vw,2rem)] leading-tight font-semibold">
             {n}
             {serving && state.teams[team][i] === state.serverId && (
-              <span aria-label="serving" className="inline-block size-3 rounded-full bg-court" />
+              <span aria-label="serving" className="inline-block size-3 rounded-full bg-ink" />
             )}
           </span>
         ))}
@@ -216,7 +217,7 @@ function TeamPanel({
       </span>
       <span
         key={bump}
-        className="numeric relative animate-[pop_220ms_ease-out] text-[clamp(7rem,38vw,12rem)] leading-[0.8] font-semibold"
+        className="score-number numeric relative animate-[pop_220ms_ease-out] leading-[0.8] font-semibold"
       >
         {score}
       </span>
@@ -242,12 +243,12 @@ function Control({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`pressable flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl text-[0.8125rem] font-semibold disabled:opacity-35 ${
+      className={`pressable flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl text-[0.8125rem] font-semibold disabled:opacity-35 landscape:size-11 landscape:min-h-11 ${
         active ? 'bg-chalk text-court' : 'bg-surface'
       }`}
     >
       <Icon className="size-5" aria-hidden />
-      {label}
+      <span className="landscape:sr-only">{label}</span>
     </button>
   )
 }
