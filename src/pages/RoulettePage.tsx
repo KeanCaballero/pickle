@@ -49,7 +49,7 @@ function useGroupPlayers(groupId: string | undefined) {
 
 export function RoulettePage() {
   const myGroups = useMyGroups()
-  // An alert opens /matches/new?group=… on that group's board.
+  // An alert opens /matches/new?group=… (redirected to /play) on that group's board.
   const fromAlert = new URLSearchParams(useLocation().search).get('group')
   const [picked, setPicked] = useState<string | null>(() => fromAlert || localStorage.getItem(LAST_GROUP_KEY))
   useEffect(() => {
@@ -65,7 +65,7 @@ export function RoulettePage() {
   if (myGroups && myGroups.length === 0) {
     return (
       <div>
-        <h1 className="display text-6xl">Pickle Roulette</h1>
+        <h1 className="display text-[1.875rem]">Pickle Roulette</h1>
         <FindGroupCard reason="Join or start a group first: Roulette shuffles your group's players onto courts." />
       </div>
     )
@@ -95,12 +95,12 @@ export function RoulettePage() {
         <Board groupId={groupId} r={shared} />
       ) : shared.offline ? (
         <div>
-          <h1 className="display text-6xl">Pickle Roulette</h1>
+          <h1 className="display text-[1.875rem]">Pickle Roulette</h1>
           <p className="mt-4 text-sm text-muted">You're offline. Roulette needs a connection to load your group's courts.</p>
         </div>
       ) : (
         <div>
-          <h1 className="display text-6xl">Pickle Roulette</h1>
+          <h1 className="display text-[1.875rem]">Pickle Roulette</h1>
           <Setup key={groupId} groupId={groupId} onSpin={(s) => void open(s)} />
         </div>
       )}
@@ -154,7 +154,7 @@ function Setup({ groupId, onSpin }: { groupId: string; onSpin: (s: SharedState) 
         {players.map((p) => (
           <li key={p.id}>
             <button onClick={() => toggle(p.id)} aria-pressed={here.has(p.id)}
-              className={`flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-bold uppercase ${here.has(p.id) ? 'bg-ball text-ink' : 'bg-surface'}`}>
+              className={`flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-bold ${here.has(p.id) ? 'bg-ball text-ink' : 'bg-surface'}`}>
               <Avatar avatar={p.avatar} size="sm" />
               <span className="truncate">{p.display_name}</span>
             </button>
@@ -192,7 +192,7 @@ function Setup({ groupId, onSpin }: { groupId: string; onSpin: (s: SharedState) 
       <button className="btn btn-primary mt-8 w-full" disabled={present.length < size} onClick={spin}>
         <Shuffle className="size-5" aria-hidden /> Spin
       </button>
-      <Link to="/matches/new/pick" className="btn btn-ghost mt-3 w-full">Pick teams myself</Link>
+      <Link to="/play/pick" className="btn btn-ghost mt-3 w-full">Pick teams myself</Link>
     </div>
   )
 }
@@ -207,7 +207,7 @@ function Choice({ label, value, onChange, options }: {
     <div className="mt-5 grid grid-cols-2 gap-2 rounded-full bg-surface p-1" role="radiogroup" aria-label={label}>
       {options.map(([v, text]) => (
         <button key={v} role="radio" aria-checked={value === v} onClick={() => onChange(v)}
-          className={`min-h-11 rounded-full text-sm font-extrabold uppercase ${value === v ? 'bg-chalk text-court' : 'text-muted'}`}>
+          className={`min-h-11 rounded-full text-sm font-extrabold ${value === v ? 'bg-chalk text-court' : 'text-muted'}`}>
           {text}
         </button>
       ))}
@@ -268,7 +268,7 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
     <div>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="display text-5xl">Today's courts</h1>
+          <h1 className="display text-[1.875rem]">Today's courts</h1>
           <p className="mt-1 text-sm text-muted">
             {session.format === 'doubles' ? 'Doubles' : 'Singles'} to {target} · {session.mode === 'balanced' ? 'balanced' : 'random'} teams
           </p>
@@ -326,7 +326,7 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
                   {(['A', 'B'] as const).map((t, k) => (
                     <div key={t} className={`flex flex-col gap-1 ${k === 1 ? 'order-3 items-end text-right' : ''}`}>
                       {c.teams![t].map((id) => (
-                        <span key={id} className="flex items-center gap-2 font-bold uppercase">
+                        <span key={id} className="flex items-center gap-2 font-bold">
                           {k === 0 && <Avatar avatar={byId.get(id)?.avatar ?? '?'} size="sm" />}
                           <span className="truncate">{name(id)}</span>
                           {k === 1 && <Avatar avatar={byId.get(id)?.avatar ?? '?'} size="sm" />}
@@ -383,7 +383,7 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
               <li key={id} className="flex min-h-12 items-center gap-3 rounded-2xl bg-surface px-3">
                 <span className="w-5 text-sm font-bold text-muted">{k + 1}</span>
                 <Avatar avatar={byId.get(id)?.avatar ?? '?'} size="sm" />
-                <span className="flex-1 truncate font-bold uppercase">{name(id)}</span>
+                <span className="flex-1 truncate font-bold">{name(id)}</span>
                 {isOrganizer && id !== me && (
                   <button aria-label={`${name(id)} left`} className="grid size-11 place-items-center rounded-full hover:bg-white/10"
                     onClick={() => r.dispatch({ type: 'remove', playerId: id, seed: newSeed() })}>
@@ -409,7 +409,7 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
         <ul className="flex flex-col gap-2">
           {notHere.map((p) => (
             <li key={p.id}>
-              <button className="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface px-3 font-bold uppercase"
+              <button className="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface px-3 font-bold"
                 onClick={() => { r.dispatch({ type: 'add', playerId: p.id, seed: newSeed() }); setSheet(null) }}>
                 <Avatar avatar={p.avatar} size="sm" /> {p.display_name}
               </button>
@@ -423,7 +423,7 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
         <ul className="flex flex-col gap-2">
           {players.filter((p) => p.id !== me).map((p) => (
             <li key={p.id}>
-              <button aria-label={p.display_name} className="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface px-3 font-bold uppercase"
+              <button aria-label={p.display_name} className="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface px-3 font-bold"
                 onClick={() => void handover(p.id)}>
                 <Avatar avatar={p.avatar} size="sm" /> {p.display_name}
               </button>

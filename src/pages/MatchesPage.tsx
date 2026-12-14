@@ -23,8 +23,8 @@ export function MatchesPage() {
   return (
     <div>
       <div className="flex items-end justify-between">
-        <h1 className="display text-6xl">Matches</h1>
-        <Link to="/matches/new" className="btn btn-primary min-h-11 px-4">
+        <h1 className="display text-[1.875rem]">Matches</h1>
+        <Link to="/play" className="btn btn-primary min-h-11 px-4">
           <Plus className="size-5" aria-hidden /> New
         </Link>
       </div>
@@ -33,7 +33,7 @@ export function MatchesPage() {
         <div className="mt-8 rounded-[var(--radius-panel)] border border-dashed border-line p-6">
           <p className="font-semibold">No matches yet.</p>
           <p className="mt-1 text-sm text-muted">Start one and every rally gets saved here.</p>
-          <Link to="/matches/new" className="btn btn-light mt-4">Start a match</Link>
+          <Link to="/play" className="btn btn-light mt-4">Start a match</Link>
         </div>
       )}
 

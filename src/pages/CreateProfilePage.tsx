@@ -51,7 +51,7 @@ export function CreateProfilePage() {
       <Link to="/profiles" className="inline-flex min-h-11 items-center gap-2 font-semibold text-muted">
         <ArrowLeft className="size-5" aria-hidden /> Profiles
       </Link>
-      <h1 className="display mt-6 text-[clamp(3rem,14vw,4.5rem)]">Create your profile</h1>
+      <h1 className="display mt-6 text-[1.875rem]">Create your profile</h1>
 
       <form noValidate onSubmit={submit} className="mt-8 flex flex-col gap-6">
         <Field id="name" label="Display name" error={errors.name}>

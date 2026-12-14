@@ -41,7 +41,7 @@ export function AdminPage() {
 
   return (
     <div>
-      <h1 className="display text-6xl">Admin</h1>
+      <h1 className="display text-[1.875rem]">Admin</h1>
       {isDemoMode && <p className="mt-1 text-sm text-muted">Demo: the first profile on this phone is the admin.</p>}
 
       <label className="mt-6 flex items-center gap-3 rounded-2xl bg-surface px-4">
@@ -59,7 +59,7 @@ export function AdminPage() {
             <div className="flex items-center gap-3">
               <Avatar avatar={p.avatar} size="sm" />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-bold uppercase">{p.display_name}</p>
+                <p className="truncate font-bold">{p.display_name}</p>
                 <p className="truncate text-xs text-muted">{p.groups.length ? p.groups.join(', ') : 'No group yet'}</p>
               </div>
             </div>

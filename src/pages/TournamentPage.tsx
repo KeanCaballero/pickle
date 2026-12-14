@@ -67,7 +67,7 @@ function TournamentView({ t, store }: { t: Tournament; store: TournamentStore })
         <ArrowLeft className="size-5" aria-hidden /> Group
       </Link>
       <p className="mt-2 text-sm font-bold text-muted">🏆 Tournament · {formatStart(s.startsAt)}</p>
-      <h1 className="display mt-1 text-5xl break-words">{s.name}</h1>
+      <h1 className="display mt-1 text-[1.875rem] break-words">{s.name}</h1>
       <p className="mt-1 text-sm font-semibold text-muted">{settingsLine(s)}</p>
       <p className="mt-1 text-sm text-muted">Run by {nameOf(t.organizerId)}{isOrganizer ? ' (you)' : ''}</p>
 
@@ -135,7 +135,7 @@ function Signup({ t, me, members, nameOf, label, rating, isOrganizer, store, sav
           {s.teams.map((team, i) => (
             <li key={team.id} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-2">
               <span className="numeric w-6 text-sm font-bold text-muted">{i + 1}</span>
-              <span className="min-w-0 flex-1 truncate font-bold uppercase">{label(team.id)}</span>
+              <span className="min-w-0 flex-1 truncate font-bold">{label(team.id)}</span>
               {isOrganizer && (
                 <span className="flex gap-1">
                   <button className="grid size-9 place-items-center rounded-full hover:bg-raised disabled:opacity-30" aria-label={`Move ${label(team.id)} up`}
@@ -256,7 +256,7 @@ function Live({ t, me, done, matches, label, isOrganizer, save, onNotice }: {
                     <Link to={`/matches/${c.matchId}`} className="block rounded-2xl bg-ball px-4 py-3 text-ink">
                       <span className="text-xs font-bold opacity-70">Court {c.court}</span>
                       <span className="mt-1 flex items-center gap-3">
-                        <span className="min-w-0 flex-1 text-sm font-bold uppercase">{label(c.a)} <span className="opacity-60">vs</span> {label(c.b)}</span>
+                        <span className="min-w-0 flex-1 text-sm font-bold">{label(c.a)} <span className="opacity-60">vs</span> {label(c.b)}</span>
                         {m && <span className="numeric display text-2xl">{m.score_a}–{m.score_b}</span>}
                       </span>
                     </Link>
@@ -269,7 +269,7 @@ function Live({ t, me, done, matches, label, isOrganizer, save, onNotice }: {
             <>
               <h3 className="mt-4 text-sm font-bold text-muted">Up next</h3>
               <ul className="mt-1 flex flex-col gap-1">
-                {upNext.map((f) => <li key={f.id} className="text-sm font-semibold uppercase">{label(f.a)} <span className="text-muted">vs</span> {label(f.b)}</li>)}
+                {upNext.map((f) => <li key={f.id} className="text-sm font-semibold">{label(f.a)} <span className="text-muted">vs</span> {label(f.b)}</li>)}
               </ul>
             </>
           )}
@@ -287,10 +287,10 @@ function Live({ t, me, done, matches, label, isOrganizer, save, onNotice }: {
               {rows.map((r, n) => (
                 <tr key={r.team} className="border-t border-line">
                   <td className="numeric py-2 text-muted">{n + 1}</td>
-                  <td className="py-2 font-bold uppercase">
+                  <td className="py-2 font-bold">
                     {label(r.team)}
-                    {s.withdrawn.includes(r.team) && <span className="ml-2 text-xs font-semibold normal-case text-muted">withdrew</span>}
-                    {r.coin && <span className="ml-2 text-xs font-semibold normal-case text-muted" title="Tied on everything: placed by a coin flip">🪙 coin flip</span>}
+                    {s.withdrawn.includes(r.team) && <span className="ml-2 text-xs font-semibold text-muted">withdrew</span>}
+                    {r.coin && <span className="ml-2 text-xs font-semibold text-muted" title="Tied on everything: placed by a coin flip">🪙 coin flip</span>}
                   </td>
                   <td className="numeric text-right font-extrabold">{r.wins}–{r.losses}</td>
                   <td className="numeric text-right">{r.pointsFor - r.pointsAgainst > 0 ? '+' : ''}{r.pointsFor - r.pointsAgainst}</td>
@@ -341,7 +341,7 @@ function GameRow({ s, f, done, label }: { s: TournamentState; f: Fixture; done: 
   const bye = f.stage === 'bracket' && f.round === 0 && (f.a === null) !== (f.b === null)
   const side = (team: string | null, pts: number | undefined, won: boolean) => (
     <span className={`flex items-center gap-2 ${score && !won ? 'text-muted' : ''}`}>
-      <span className="min-w-0 flex-1 truncate font-bold uppercase">{team ? label(team) : bye ? 'Bye' : 'TBD'}</span>
+      <span className="min-w-0 flex-1 truncate font-bold">{team ? label(team) : bye ? 'Bye' : 'TBD'}</span>
       {pts !== undefined && <span className="numeric font-extrabold">{pts}</span>}
     </span>
   )
@@ -499,7 +499,7 @@ function OrganizerTools({ t, me, members, nameOf, label, done, store, save, onNo
                 return (
                   <li key={f.id}>
                     <button className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-sm hover:bg-surface" onClick={() => setSheet({ fix: f })}>
-                      <span className="min-w-0 flex-1 truncate uppercase">{label(f.a)} vs {label(f.b)}</span>
+                      <span className="min-w-0 flex-1 truncate">{label(f.a)} vs {label(f.b)}</span>
                       <span className="numeric font-bold">{sc ? `${sc.a}–${sc.b}` : 'Set'}</span>
                     </button>
                   </li>

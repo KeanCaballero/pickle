@@ -213,9 +213,9 @@ describe('Match detail', () => {
 describe('Groups list', () => {
   it('lists my groups with member counts and lets me join or start another', async () => {
     const user = userEvent.setup()
-    at('/players')
+    at('/groups')
     const nav = await screen.findByRole('navigation', { name: 'Primary' })
-    expect(within(nav).getByRole('link', { name: 'Groups' })).toHaveAttribute('href', '/players')
+    expect(within(nav).getByRole('link', { name: 'Groups' })).toHaveAttribute('href', '/groups')
     const crew = await screen.findByRole('link', { name: /crew/i })
     expect(crew).toHaveAttribute('href', `/groups/${gid}`)
     expect(await within(crew).findByText(/5 members · You host/)).toBeInTheDocument()

@@ -54,7 +54,7 @@ export function LoginPage() {
         <div className="mt-6 flex flex-col items-center text-center">
           <Avatar avatar={player.avatar} size="xl" />
           <p className="label mt-5">Welcome back</p>
-          <h1 className="display mt-1 text-6xl">{player.display_name}</h1>
+          <h1 className="display mt-1 text-[1.875rem]">{player.display_name}</h1>
         </div>
       )}
       <div className="mt-8 flex flex-1 flex-col items-center">

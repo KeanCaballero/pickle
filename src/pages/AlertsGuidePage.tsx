@@ -49,12 +49,12 @@ export function AlertsGuidePage() {
     <div className="mx-auto min-h-dvh max-w-2xl px-5 pt-4 pb-16">
       <header className="flex items-center justify-between">
         <Logo />
-        <Link to={playerId ? '/profile' : '/'} className="btn btn-ghost min-h-10 px-3 text-xs">
+        <Link to={playerId ? '/me' : '/'} className="btn btn-ghost min-h-10 px-3 text-xs">
           <ArrowLeft className="size-4" aria-hidden /> Back
         </Link>
       </header>
 
-      <h1 className="display mt-8 flex items-center gap-3 text-5xl"><Bell className="size-9 text-accent" aria-hidden /> Turn alerts</h1>
+      <h1 className="display mt-8 flex items-center gap-3 text-[1.875rem]"><Bell className="size-9 text-accent" aria-hidden /> Turn alerts</h1>
       <p className="mt-3 text-muted">
         PICKLE can ping your phone when it&rsquo;s your turn, so you can sit, chat or grab water without watching the board.
         Alerts are off until you turn them on, and you choose which ones you get.

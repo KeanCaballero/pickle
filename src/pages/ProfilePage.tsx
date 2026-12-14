@@ -1,4 +1,4 @@
-import { LogOut, ShieldCheck } from 'lucide-react'
+import { History, LogOut, ShieldCheck } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useIsAdmin } from '../app/admin'
 import { auth } from '../app/auth'
@@ -7,21 +7,31 @@ import { AlertsSettings } from '../components/AlertsSettings'
 import { Avatar } from '../components/Avatar'
 import { ChampionBadge } from '../components/TournamentBits'
 import { turnOffAlerts } from '../lib/push'
+import { useTheme, type ThemePref } from '../app/theme'
+import { Segmented } from '../ui'
 
 export function ProfilePage() {
   const { player, signOut } = useSession()
   const navigate = useNavigate()
   const admin = useIsAdmin()
+  const theme = useTheme()
   if (!player) return null
   return (
     <div className="flex flex-col items-center pt-6 text-center">
       <Avatar avatar={player.avatar} size="xl" />
-      <h1 className="display mt-5 text-6xl">{player.display_name}</h1>
+      <h1 className="display mt-5 text-[1.875rem]">{player.display_name}</h1>
       <p className="mt-2 text-sm text-muted">Playing since {new Date(player.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</p>
       <ChampionBadge playerId={player.id} />
+      <Link to="/matches" viewTransition className="btn btn-ghost mt-6">
+        <History className="size-5" aria-hidden /> Your games
+      </Link>
       <AlertsSettings />
+      <section aria-labelledby="appearance-title" className="mt-6 w-full max-w-md text-left">
+        <h2 id="appearance-title" className="label mb-2">Appearance</h2>
+        <Segmented<ThemePref> label="Appearance" value={theme.pref} onChange={theme.setPref} options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} />
+      </section>
       {admin && (
-        <Link to="/admin" className="btn btn-light mt-10">
+        <Link to="/admin" className="btn btn-ghost mt-10">
           <ShieldCheck className="size-5" aria-hidden /> Admin
         </Link>
       )}

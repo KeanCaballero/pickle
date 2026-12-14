@@ -23,7 +23,7 @@ export function PlayersPage() {
 
   return (
     <div>
-      <h1 className="display text-6xl">Groups</h1>
+      <h1 className="display text-[1.875rem]">Groups</h1>
       <FindGroupCard />
       {groups && groups.length > 0 && (
         <>

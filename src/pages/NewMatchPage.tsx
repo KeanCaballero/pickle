@@ -12,7 +12,7 @@ import type { MatchFormat, TeamId } from '../domain/types'
 const LAST_GROUP_KEY = 'pickle.last-group'
 
 /**
- * Pick teams by hand (Roulette at /matches/new does it for you).
+ * Pick teams by hand (Roulette at /play does it for you).
  * Tap players to put them on Team A, then Team B. The first player listed on
  * each team starts in the right court and serves first for that team.
  */
@@ -74,7 +74,7 @@ export function PickTeamsPage() {
   if (myGroups && myGroups.length === 0) {
     return (
       <div>
-        <h1 className="display text-6xl">Pick teams</h1>
+        <h1 className="display text-[1.875rem]">Pick teams</h1>
         <FindGroupCard reason="Join or start a group first: matches are played with your group's players." />
       </div>
     )
@@ -82,7 +82,7 @@ export function PickTeamsPage() {
 
   return (
     <div>
-      <h1 className="display text-6xl">Pick teams</h1>
+      <h1 className="display text-[1.875rem]">Pick teams</h1>
 
       {myGroups && myGroups.length > 1 && (
         <div className="mt-6">
@@ -96,7 +96,7 @@ export function PickTeamsPage() {
       <div className="mt-6 grid grid-cols-2 gap-2 rounded-full bg-surface p-1" role="radiogroup" aria-label="Format">
         {(['doubles', 'singles'] as const).map((f) => (
           <button key={f} role="radio" aria-checked={format === f} onClick={() => changeFormat(f)}
-            className={`min-h-11 rounded-full text-sm font-extrabold uppercase ${format === f ? 'bg-chalk text-court' : 'text-muted'}`}>
+            className={`min-h-11 rounded-full text-sm font-extrabold ${format === f ? 'bg-chalk text-court' : 'text-muted'}`}>
             {f}
           </button>
         ))}
@@ -128,9 +128,9 @@ export function PickTeamsPage() {
               {Array.from({ length: size }, (_, i) => {
                 const p = byId.get(teams[team][i] ?? '')
                 return (
-                  <li key={i} className="flex min-h-9 items-center gap-2 font-bold uppercase">
+                  <li key={i} className="flex min-h-9 items-center gap-2 font-bold">
                     {p ? <>{p.avatar} <span className="truncate">{p.display_name}</span></> : <span className="opacity-50">Empty</span>}
-                    {i === 0 && p && <span className="ml-auto text-[0.625rem] font-bold opacity-70">SERVES</span>}
+                    {i === 0 && p && <span className="ml-auto text-xs font-bold opacity-70">SERVES</span>}
                   </li>
                 )
               })}
@@ -149,7 +149,7 @@ export function PickTeamsPage() {
           return (
             <li key={p.id}>
               <button onClick={() => toggle(p.id)} aria-pressed={team !== null}
-                className={`flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-bold uppercase ${
+                className={`flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-bold ${
                   team === 'A' ? 'bg-ball text-ink' : team === 'B' ? 'bg-chalk text-court' : 'bg-surface'}`}>
                 <Avatar avatar={p.avatar} size="sm" />
                 <span className="truncate">{p.display_name}</span>

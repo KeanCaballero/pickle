@@ -49,7 +49,7 @@ export function MatchDetailPage() {
         <ArrowLeft className="size-5" aria-hidden /> Matches
       </Link>
       <div className="mt-2 flex items-center gap-3">
-        <h1 className="display numeric text-5xl">Match {matchNo(match.number)}</h1>
+        <h1 className="display numeric text-[1.875rem]">Match {matchNo(match.number)}</h1>
         {live && <span className="rounded-full bg-paddle px-2.5 py-1 text-xs font-extrabold text-ink">● {state.status === 'paused' ? 'PAUSED' : 'LIVE'}</span>}
       </div>
       {live && !isDemoMode && !online && (
@@ -72,7 +72,7 @@ export function MatchDetailPage() {
                 {state.teams[t].map((pid) => {
                   const p = players.get(pid)
                   return (
-                    <span key={pid} className="flex items-center gap-2 font-bold uppercase">
+                    <span key={pid} className="flex items-center gap-2 font-bold">
                       <Avatar avatar={p?.avatar ?? '?'} size="sm" /> {p?.display_name ?? 'Unknown'}
                       <RatingDelta delta={live ? undefined : league?.changeFor(id, pid)} />
                     </span>
@@ -178,7 +178,7 @@ function FinalScoreSheet({ open, onClose, target, winBy, onSave }: {
 function RatingDelta({ delta }: { delta: number | undefined }) {
   if (delta === undefined) return null
   return (
-    <span className="numeric text-xs font-extrabold normal-case opacity-70" aria-label={`PickleRank ${delta >= 0 ? 'up' : 'down'} ${Math.abs(delta)}`}>
+    <span className="numeric text-xs font-extrabold opacity-70" aria-label={`PickleRank ${delta >= 0 ? 'up' : 'down'} ${Math.abs(delta)}`}>
       {delta >= 0 ? '+' : '−'}{Math.abs(delta)}
     </span>
   )

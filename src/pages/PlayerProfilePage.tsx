@@ -90,7 +90,7 @@ export function PlayerProfilePage() {
       <div className="mt-4 flex items-center gap-4">
         <Avatar avatar={who.avatar} size="lg" />
         <div className="min-w-0">
-          <h1 className="display truncate text-5xl">{who.display_name}</h1>
+          <h1 className="display truncate text-[1.875rem]">{who.display_name}</h1>
           <p className="mt-1 text-sm font-semibold text-muted">
             {entry ? `#${entryIndex + 1} overall · ` : 'Not ranked yet · '}PickleRank{' '}
             <span className="numeric text-chalk" aria-label={`PickleRank ${entry?.rating ?? 1000}`}>{entry?.rating ?? 1000}</span>
@@ -201,7 +201,7 @@ function PeopleList({ title, empty, rows, names }: { title: string; empty: strin
             <li key={r.id}>
               <Link to={`/players/${r.id}`} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:bg-raised">
                 <Avatar avatar={names.get(r.id)?.avatar ?? '?'} size="sm" />
-                <span className="min-w-0 flex-1 truncate font-bold uppercase">{names.get(r.id)?.display_name ?? '?'}</span>
+                <span className="min-w-0 flex-1 truncate font-bold">{names.get(r.id)?.display_name ?? '?'}</span>
                 <span className="numeric text-sm font-bold text-muted">{r.wins}–{r.losses}</span>
               </Link>
             </li>

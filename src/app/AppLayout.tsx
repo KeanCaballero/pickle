@@ -1,47 +1,63 @@
-import { House, ListOrdered, Swords, User, Users } from 'lucide-react'
-import { NavLink, Outlet } from 'react-router-dom'
-import { Logo } from '../components/Logo'
+import { CircleUser, House, ListOrdered, type LucideIcon, Users } from 'lucide-react'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import { StatusPill } from '../components/StatusPill'
+import { PlayIcon } from '../ui/icons'
 
-const NAV = [
+interface Tab {
+  to: string
+  label: string
+  icon: LucideIcon | typeof PlayIcon
+  /** Other paths that belong to this tab. */
+  also?: RegExp
+}
+
+const TABS: Tab[] = [
   { to: '/home', label: 'Home', icon: House },
-  { to: '/matches', label: 'Matches', icon: Swords },
-  { to: '/players', label: 'Groups', icon: Users },
-  { to: '/rankings', label: 'Rankings', icon: ListOrdered },
-  { to: '/profile', label: 'Profile', icon: User },
+  { to: '/play', label: 'Play', icon: PlayIcon, also: /^\/play\// },
+  { to: '/groups', label: 'Groups', icon: Users, also: /^\/(groups|tournaments)\// },
+  { to: '/rankings', label: 'Rankings', icon: ListOrdered, also: /^\/players\// },
+  { to: '/me', label: 'Me', icon: CircleUser, also: /^\/(matches|admin)(\/|$)/ },
 ]
 
+/**
+ * App frame (M9): bottom tabs on phones, a left rail from 768px. Content is a
+ * single column (560px phones, 720px tablets) clear of the notch and home bar.
+ */
 export function AppLayout() {
+  const { pathname } = useLocation()
+  const current = TABS.find((t) => pathname === t.to || t.also?.test(pathname))?.to
+
   return (
-    <div className="mx-auto flex min-h-dvh max-w-2xl flex-col">
-      <header className="flex items-center justify-between px-5 pt-4 pb-2">
-        <Logo />
-        <StatusPill />
-      </header>
-      <main className="flex-1 px-5 pt-2 pb-32">
-        <Outlet />
-      </main>
+    <div className="min-h-dvh bg-page md:pl-[5.5rem]">
+      <div className="mx-auto flex min-h-dvh max-w-[560px] flex-col px-5 md:max-w-[720px]">
+        <div className="flex justify-end empty:hidden pt-[max(0.5rem,env(safe-area-inset-top))]">
+          <StatusPill />
+        </div>
+        <main className="flex-1 pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-28">
+          <Outlet />
+        </main>
+      </div>
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-court/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-page/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:inset-x-auto md:top-0 md:left-0 md:w-[5.5rem] md:border-t-0 md:border-r md:pt-[max(1rem,env(safe-area-inset-top))]"
       >
-        <ul className="mx-auto grid max-w-2xl grid-cols-5">
-          {NAV.map(({ to, label, icon: Icon }) => (
-            <li key={to}>
-              <NavLink
-                to={to}
-                end={to !== '/matches'}
-                className={({ isActive }) =>
-                  `flex min-h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold ${
-                    isActive ? 'text-accent' : 'text-muted hover:text-chalk'
-                  }`
-                }
-              >
-                <Icon className="size-5" aria-hidden />
-                {label}
-              </NavLink>
-            </li>
-          ))}
+        <ul className="mx-auto grid max-w-[560px] grid-cols-5 md:flex md:max-w-none md:flex-col md:gap-1">
+          {TABS.map(({ to, label, icon: Icon }) => {
+            const on = current === to
+            return (
+              <li key={to}>
+                <Link
+                  to={to}
+                  viewTransition
+                  aria-current={on ? 'page' : undefined}
+                  className={`pressable flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold ${on ? 'text-text' : 'text-muted hover:text-text'}`}
+                >
+                  <Icon className={`size-6 ${on ? 'text-accent' : ''}`} aria-hidden />
+                  {label}
+                </Link>
+              </li>
+            )
+          })}
         </ul>
       </nav>
     </div>

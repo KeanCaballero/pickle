@@ -61,7 +61,7 @@ export function LiveSessionCard({ group, me, players }: { group: GroupRow; me: s
       {session.queue.length > 0 && <p className="mt-2 text-xs text-muted">{session.queue.length} in line</p>}
 
       <Link
-        to="/matches/new"
+        to="/play"
         onClick={() => localStorage.setItem(LAST_GROUP_KEY, group.id)}
         className="btn btn-light mt-3 w-full"
       >
