@@ -18,7 +18,7 @@ export function HistoryRow({ item, pid, nameOf, linked, tournament = false }: { 
     <>
       <span className={`grid size-8 place-items-center rounded-lg text-sm font-black ${won ? 'bg-pickle text-ink' : 'bg-raised text-muted'}`}>{won ? 'W' : 'L'}</span>
       <span className="min-w-0">
-        <span className="block truncate text-sm font-bold uppercase">vs {opponents}</span>
+        <span className="block truncate text-sm font-bold">vs {opponents}</span>
         <span className="flex gap-2 text-xs text-muted">
           {tournament && <span className="shrink-0 font-bold" title="Tournament game">🏆</span>}
           <span className="truncate font-semibold">{item.groupName || 'Former group'}</span>

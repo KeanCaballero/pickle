@@ -36,8 +36,8 @@ export function MatchCard({ match, roster, players, meId }: Props) {
           {match.score_a}–{match.score_b}
         </span>
       </span>
-      <p className={`truncate font-bold uppercase ${match.winner === 'A' ? '' : 'text-muted'}`}>{teamName(ids('A'), players)}</p>
-      <p className={`truncate font-bold uppercase ${match.winner === 'B' ? '' : 'text-muted'}`}>{teamName(ids('B'), players)}</p>
+      <p className={`truncate font-bold ${match.winner === 'A' ? '' : 'text-muted'}`}>{teamName(ids('A'), players)}</p>
+      <p className={`truncate font-bold ${match.winner === 'B' ? '' : 'text-muted'}`}>{teamName(ids('B'), players)}</p>
     </Link>
   )
 }

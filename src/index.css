@@ -92,8 +92,15 @@
 }
 
 @layer components {
-  /* Condensed heavy display type — headlines, scores, ratings. */
+  /* Titles and big numbers (M9, direction B): normal width, sentence case. */
   .display {
+    font-variation-settings: 'wdth' 100;
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  /* Brand moments only (the PICKLE wordmark, the landing hero): condensed heavy. */
+  .brand-display {
     font-stretch: 62%;
     font-variation-settings: 'wdth' 62;
     font-weight: 900;
@@ -105,12 +112,14 @@
     font-variant-numeric: tabular-nums;
   }
   .label {
-    font-stretch: 112%;
-    font-variation-settings: 'wdth' 112;
-    font-weight: 650;
-    font-size: 0.75rem;
-    letter-spacing: 0.04em;
+    font-weight: 600;
+    font-size: 0.8125rem;
     color: var(--color-muted);
+  }
+  /* Join codes are typed and read in capitals. */
+  .code-field {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
   }
 
   .btn {
@@ -121,18 +130,19 @@
     min-height: 3rem;
     padding: 0 1.125rem;
     border-radius: 999px;
-    font-weight: 800;
-    font-variation-settings: 'wdth' 110;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    font-size: 0.9375rem;
+    font-weight: 700;
+    font-size: 1rem;
     transition:
-      transform 120ms ease,
+      transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
       background-color 160ms ease;
     user-select: none;
   }
-  .btn:active {
-    transform: scale(0.97);
+  .btn:active,
+  .pressable:active {
+    transform: scale(0.985);
+  }
+  .pressable {
+    transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .btn:disabled {
     opacity: 0.4;
@@ -179,7 +189,18 @@
   }
 }
 
+/* Page changes fade through (View Transitions; browsers without it just swap). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
   *,
   *::before,
   *::after {

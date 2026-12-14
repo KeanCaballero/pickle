@@ -42,7 +42,7 @@ export function GroupTournaments({ groupId, nameOf }: { groupId: string; nameOf:
             {champs.map((t) => (
               <li key={t.id} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3">
                 <span aria-hidden>🏆</span>
-                <span className="min-w-0 flex-1 truncate font-bold uppercase">{t.championPlayers.map(nameOf).join(' & ')}</span>
+                <span className="min-w-0 flex-1 truncate font-bold">{t.championPlayers.map(nameOf).join(' & ')}</span>
                 <span className="truncate text-xs text-muted">{t.state.name}</span>
               </li>
             ))}

@@ -167,11 +167,11 @@ function StatusStrip({ state, name }: { state: ScoreState; name: (id: string) =>
 
   return (
     <div className="flex min-h-10 items-center justify-between gap-2 rounded-2xl bg-surface px-4" aria-live="polite">
-      <p className="truncate text-sm font-bold uppercase">
+      <p className="truncate text-sm font-bold">
         <span className="text-muted">Server </span>
         {server}
       </p>
-      {flag && <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-extrabold uppercase ${flag.tone}`}>{flag.text}</span>}
+      {flag && <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-extrabold ${flag.tone}`}>{flag.text}</span>}
     </div>
   )
 }
@@ -218,7 +218,7 @@ function TeamPanel({
             )}
           </span>
         ))}
-        <span className="mt-2 text-[0.6875rem] font-semibold opacity-60">
+        <span className="mt-2 text-xs font-semibold opacity-60">
           {disabled ? '' : `Tap when ${team} wins the rally`}
         </span>
       </span>
@@ -250,7 +250,7 @@ function Control({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl text-xs font-bold uppercase disabled:opacity-35 ${
+      className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl text-xs font-bold disabled:opacity-35 ${
         active ? 'bg-chalk text-court' : 'bg-surface'
       }`}
     >
@@ -312,7 +312,7 @@ function CorrectSheet({
           <div className="grid grid-cols-2 gap-2">
             {roster.map((p) => (
               <button key={p} aria-pressed={server === p} onClick={() => setServer(p)}
-                className={`min-h-11 truncate rounded-xl px-2 font-bold uppercase ${server === p ? 'bg-chalk text-court' : 'bg-raised'}`}>
+                className={`min-h-11 truncate rounded-xl px-2 font-bold ${server === p ? 'bg-chalk text-court' : 'bg-raised'}`}>
                 {name(p)}
               </button>
             ))}

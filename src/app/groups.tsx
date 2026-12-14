@@ -61,7 +61,7 @@ function InlineForm({
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
           id={id}
-          className={`field min-w-0 flex-1 ${upper ? 'uppercase' : ''}`}
+          className={`field min-w-0 flex-1 ${upper ? 'code-field' : ''}`}
           placeholder={placeholder}
           autoCapitalize={upper ? 'characters' : 'words'}
           autoComplete="off"
