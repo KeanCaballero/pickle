@@ -1,0 +1,53 @@
+import type { LucideIcon } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
+import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+
+export type ButtonVariant = 'primary' | 'quiet' | 'ghost' | 'danger'
+
+const VARIANT: Record<ButtonVariant, string> = {
+  primary: 'bg-ball text-ink hover:bg-ball-deep',
+  quiet: 'bg-raised text-text hover:brightness-110',
+  ghost: 'border border-line text-text hover:bg-raised',
+  danger: 'border border-line text-fault hover:bg-raised',
+}
+const SIZE = { md: 'min-h-11 px-4 text-[0.9375rem]', lg: 'min-h-13 px-5 text-base' }
+
+export const buttonClass = (variant: ButtonVariant = 'primary', size: 'md' | 'lg' = 'lg', extra = '') =>
+  `pressable inline-flex items-center justify-center gap-2 rounded-full font-bold select-none disabled:opacity-40 disabled:pointer-events-none ${VARIANT[variant]} ${SIZE[size]} ${extra}`
+
+type Props = {
+  variant?: ButtonVariant
+  size?: 'md' | 'lg'
+  loading?: boolean
+  icon?: LucideIcon
+  to?: string
+  children?: ReactNode
+} & ButtonHTMLAttributes<HTMLButtonElement>
+
+/** The one button. `to` makes it a link; `loading` makes it busy and disabled. */
+export function Button({ variant = 'primary', size = 'lg', loading, icon: Icon, to, children, className = '', disabled, type = 'button', ...rest }: Props) {
+  const cls = buttonClass(variant, size, className)
+  const inner = (
+    <>
+      {loading ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : Icon && <Icon className="size-5" aria-hidden />}
+      {children}
+    </>
+  )
+  if (to && !disabled) return <Link to={to} viewTransition className={cls}>{inner}</Link>
+  return (
+    <button type={type} className={cls} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
+      {inner}
+    </button>
+  )
+}
+
+export function IconButton({ label, icon: Icon, to, onClick, className = '', pressed }: { label: string; icon: LucideIcon; to?: string; onClick?: () => void; className?: string; pressed?: boolean }) {
+  const cls = `pressable inline-grid size-11 shrink-0 place-items-center rounded-full text-text hover:bg-raised ${className}`
+  if (to) return <Link to={to} viewTransition aria-label={label} className={cls}><Icon className="size-5" aria-hidden /></Link>
+  return (
+    <button type="button" aria-label={label} aria-pressed={pressed} onClick={onClick} className={cls}>
+      <Icon className="size-5" aria-hidden />
+    </button>
+  )
+}
