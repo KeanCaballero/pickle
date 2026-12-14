@@ -1,9 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
+import { Button } from '../ui'
 import { PinPad } from '../components/PinPad'
 import { auth } from '../app/auth'
 import { db } from '../db/schema'
@@ -38,22 +39,22 @@ export function LoginPage() {
     return (
       <div className="p-8">
         <p>That profile doesn't exist.</p>
-        <Link className="btn btn-ghost mt-4" to="/profiles">
+        <Button variant="ghost" className="mt-4" to="/profiles">
           Back to profiles
-        </Link>
+        </Button>
       </div>
     )
   }
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-8">
-      <Link to="/profiles" className="inline-flex min-h-11 items-center gap-2 self-start font-semibold text-muted">
-        <ArrowLeft className="size-5" aria-hidden /> Not you?
+      <Link to="/profiles" className="pressable -ml-2 inline-flex min-h-11 items-center gap-1 self-start rounded-full pr-3 pl-1 font-semibold text-muted hover:text-text">
+        <ChevronLeft className="size-5" aria-hidden /> Not you?
       </Link>
       {player && (
         <div className="mt-6 flex flex-col items-center text-center">
           <Avatar avatar={player.avatar} size="xl" />
-          <p className="label mt-5">Welcome back</p>
+          <p className="mt-5 text-sm font-semibold text-muted">Welcome back</p>
           <h1 className="display mt-1 text-[1.875rem]">{player.display_name}</h1>
         </div>
       )}
