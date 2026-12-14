@@ -46,7 +46,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pt-5 pb-8">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-8">
       <Link to="/profiles" className="inline-flex min-h-11 items-center gap-2 self-start font-semibold text-muted">
         <ArrowLeft className="size-5" aria-hidden /> Not you?
       </Link>

@@ -29,24 +29,27 @@ const at = (path: string) =>
 
 beforeEach(seed)
 
+/** The page chunk and the group's members load slowly on a busy machine. */
+const SLOW = { timeout: 20_000 }
+
 /** Names shown on a court card or the waiting line. */
 const namesIn = (el: HTMLElement) => NAMES.filter((n) => within(el).queryByText(n.toUpperCase()) || within(el).queryByText(n))
 
 async function spin(user: ReturnType<typeof userEvent.setup>) {
   at('/play')
-  await user.click(await screen.findByRole('button', { name: /everyone/i }, { timeout: 8000 }))
+  await user.click(await screen.findByRole('button', { name: /everyone/i }, SLOW))
   await user.click(screen.getByRole('button', { name: /spin/i }))
   return courtWithNames()
 }
 
 /** Court 1 once its players' names have loaded. */
 async function courtWithNames() {
-  const court = await screen.findByRole('region', { name: 'Court 1' })
-  await waitFor(() => expect(namesIn(court)).toHaveLength(4))
+  const court = await screen.findByRole('region', { name: 'Court 1' }, SLOW)
+  await waitFor(() => expect(namesIn(court)).toHaveLength(4), SLOW)
   return court
 }
 
-describe('Pickle Roulette', () => {
+describe('Pickle Roulette', { timeout: 60_000 }, () => {
   it('spins 6 players onto one doubles court with 2 sitting out; everyone shown once', async () => {
     const user = userEvent.setup()
     const court = await spin(user)

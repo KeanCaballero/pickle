@@ -9,17 +9,28 @@ Nothing on this list is still open when M9 ends.
 
 ## Whole app
 
-1. **Blank screen while a page loads.** Opening a screen for the first time shows an empty dark page for up to a second (seen on Who's playing). Needs a placeholder in the shape of the page. — P1
-2. **No light theme.** Dark only, hard to read in outdoor sun. — P1
-3. **Header can sit under the iPhone notch.** Only the tab bar, sheets and toasts respect the safe areas; page headers don't. — P1
-4. **Big shouted headings take up the top third of every screen** ("GOOD MORNING, KEAN.", "MATCHES", "GROUPS", "RANKINGS", "PICKLE ROULETTE"). The useful content and the main button get pushed below the fold. — P1
-5. **The "Saved on this device" pill is in every header** and doesn't say anything useful. It should show sync state only when it matters: offline, N changes waiting, or last synced. — P1
-6. **Emoji used as controls and labels** (🏆, 🪙, 🔔, the W/L chips). — P1
-7. **Text too small to read:** the W/L form chips and the records under names are under 12px (30 such pieces on Rankings and the group page). — P1
-8. **No shared components.** Cards, rows, tabs, toggles and buttons are each styled per page, so sizes, corners and spacing drift from screen to screen. — P1
-9. **Tablet is a stretched phone.** Everything is one column across 820px, with the empty half of the screen unused (Home, Rankings, Groups). — P1 (rail), then each part for its screens
-10. **No screen transitions or feedback motion.** Pages swap instantly, and scores change without any tick. — P1, P2
-11. **Uppercase everywhere** (names, buttons, headings). It's hard to scan and reads as shouting. Keep it for the display font only. — P1
+1. ✅ **Blank screen while a page loads.** Opening a screen for the first time shows an empty dark page for up to a second (seen on Who's playing). Needs a placeholder in the shape of the page. — P1
+   *Fixed in Part 1:* Grey placeholder blocks while a page or the app loads; the tabs stay put.
+2. ✅ **No light theme.** Dark only, hard to read in outdoor sun. — P1
+   *Fixed in Part 1:* Light palette on the same tokens; Me → Appearance (System, Light, Dark), saved per device.
+3. ✅ **Header can sit under the iPhone notch.** Only the tab bar, sheets and toasts respect the safe areas; page headers don't. — P1
+   *Fixed in Part 1:* The page column, app placeholder and score screen pad for the notch (`safe-area-inset-top`).
+4. ✅ **Big shouted headings take up the top third of every screen** ("GOOD MORNING, KEAN.", "MATCHES", "GROUPS", "RANKINGS", "PICKLE ROULETTE"). The useful content and the main button get pushed below the fold. — P1
+   *Fixed in Part 1:* Page titles are 30px sentence case in one row; Home's greeting is one line.
+5. ✅ **The "Saved on this device" pill is in every header** and doesn't say anything useful. It should show sync state only when it matters: offline, N changes waiting, or last synced. — P1
+   *Fixed in Part 1:* Replaced by a sync indicator that stays quiet unless something is offline, waiting, paused or just synced.
+6. ✅ **Emoji used as controls and labels** (🏆, 🪙, 🔔, the W/L chips). — P1
+   *Fixed in Part 1:* Trophy and coin icons replace 🏆 and 🪙; W/L are real chips with spoken labels. A test blocks emoji in app labels.
+7. ✅ **Text too small to read:** the W/L form chips and the records under names are under 12px (30 such pieces on Rankings and the group page). — P1
+   *Fixed in Part 1:* 12px floor across the app (a test enforces it); chips are 22px tall.
+8. ✅ **No shared components.** Cards, rows, tabs, toggles and buttons are each styled per page, so sizes, corners and spacing drift from screen to screen. — P1
+   *Fixed in Part 1:* Shared kit in `src/ui` (Button, Card, List rows, Segmented, Tabs, Chip, PageHeader, Field, EmptyState, skeletons).
+9. ✅ **Tablet is a stretched phone.** Everything is one column across 820px, with the empty half of the screen unused (Home, Rankings, Groups). — P1 (rail), then each part for its screens
+   *Fixed in Part 1:* Left tab rail from 768px with a 720px column. Per-screen tablet layouts follow in Parts 2–4.
+10. ✅ **No screen transitions or feedback motion.** Pages swap instantly, and scores change without any tick. — P1, P2
+   *Fixed in Part 1:* Page changes cross-fade (180ms, off with reduced motion); buttons and rows press in. Score ticks come in Part 2.
+11. ✅ **Uppercase everywhere** (names, buttons, headings). It's hard to scan and reads as shouting. Keep it for the display font only. — P1
+   *Fixed in Part 1:* Sentence case everywhere; the condensed caps stay only on the PICKLE wordmark and the landing hero.
 
 ## Play
 

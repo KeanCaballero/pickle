@@ -41,7 +41,7 @@ export function ProfilesPage() {
   }, [q])
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-5 pt-5 pb-10">
+    <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-10">
       <Link to="/" aria-label="PICKLE home">
         <Logo />
       </Link>

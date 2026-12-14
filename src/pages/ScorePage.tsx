@@ -66,7 +66,7 @@ export function ScorePage() {
   const canRally = !decided && !paused
 
   return (
-    <div className={`mx-auto flex ${isDemoMode ? 'h-[calc(100dvh-2rem)]' : 'h-dvh'} max-w-xl flex-col gap-2 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]`}>
+    <div className={`mx-auto flex ${isDemoMode ? 'h-[calc(100dvh-2rem)]' : 'h-dvh'} max-w-xl flex-col gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]`}>
       <header className="flex items-center justify-between gap-2 px-1">
         <Link to={`/matches/${id}`} className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-muted">
           <ArrowLeft className="size-5" aria-hidden /> <span className="max-[420px]:sr-only">Back</span>

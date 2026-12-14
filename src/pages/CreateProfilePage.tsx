@@ -47,7 +47,7 @@ export function CreateProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-5 pt-5 pb-12">
+    <div className="mx-auto max-w-md px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-12">
       <Link to="/profiles" className="inline-flex min-h-11 items-center gap-2 font-semibold text-muted">
         <ArrowLeft className="size-5" aria-hidden /> Profiles
       </Link>
