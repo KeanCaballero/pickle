@@ -52,6 +52,17 @@ describe('Tournaments', () => {
     expect(await screen.findByText(/Run by Kean \(you\)/)).toBeInTheDocument()
   })
 
+  it('the group lists its tournaments with a status chip (M9 Part 4)', async () => {
+    const user = userEvent.setup()
+    await seed({ name: 'Spring Open' })
+    open(`/groups/${groupId}`)
+    await user.click(await screen.findByRole('tab', { name: 'Tournaments' }))
+    const list = await screen.findByRole('list', { name: 'Tournaments' })
+    const row = within(list).getByRole('link', { name: /Spring Open/ })
+    expect(within(row).getByRole('img', { name: 'Sign-up open' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /New tournament/ })).toHaveAttribute('href', `/groups/${groupId}/tournaments/new`)
+  })
+
   it('doubles: sign up as a pair with a partner, then leave', async () => {
     const user = userEvent.setup()
     const tid = await seed({ matchFormat: 'doubles' })
