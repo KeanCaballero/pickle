@@ -80,7 +80,7 @@ function ScoreCard() {
       <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-x-3">
         <span className="truncate text-sm font-extrabold">{s.teamA}</span>
         <span className="brand-display numeric text-5xl">{s.scoreA}</span>
-        <span className="truncate text-sm font-bold opacity-55">{s.teamB}</span>
+        <span className="truncate text-sm font-bold opacity-75">{s.teamB}</span>
         <span className="brand-display numeric text-5xl opacity-40">{s.scoreB}</span>
       </div>
     </div>

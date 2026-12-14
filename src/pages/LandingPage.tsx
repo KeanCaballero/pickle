@@ -106,7 +106,7 @@ function TaglineReveal() {
   }, [])
   return (
     <section className="mx-auto max-w-6xl px-5 py-24">
-      <p className="brand-display max-w-4xl text-[clamp(2.75rem,9vw,6rem)] leading-[0.95] [text-wrap:balance]">
+      <p className="display max-w-4xl text-[clamp(2rem,7vw,4rem)] [text-wrap:balance]">
         {words.map((w, i) => (
           <span key={i} ref={(el) => { refs.current[i] = el }} className="reveal-word">
             {w}{' '}
@@ -134,9 +134,9 @@ function ProductLoop() {
   return (
     <section id="features" className="scroll-mt-20 border-y border-line bg-surface/40 py-20">
       <div className="mx-auto max-w-6xl px-5">
-        <h2 className="brand-display text-[clamp(3rem,11vw,6rem)]">Every game counts.</h2>
+        <h2 className="display text-[clamp(2.25rem,8vw,4rem)]">Every game counts.</h2>
         <p className="mt-4 max-w-md text-muted">Spin up teams, score the rallies, and watch the result flow straight into ranks and rivalries.</p>
-        <ol className="mt-10 grid snap-x snap-mandatory auto-cols-[72%] grid-flow-col gap-3 overflow-x-auto pb-4 sm:auto-cols-[40%] lg:grid-flow-row lg:grid-cols-3 lg:overflow-visible">
+        <ol tabIndex={0} aria-label="What PICKLE does" className="mt-10 grid snap-x snap-mandatory auto-cols-[72%] grid-flow-col gap-3 overflow-x-auto pb-4 sm:auto-cols-[40%] lg:grid-flow-row lg:grid-cols-3 lg:overflow-visible">
           {LOOP.map((s, i) => (
             <li key={s.title} className="flex min-h-48 snap-start flex-col justify-between rounded-[var(--radius-panel)] border border-line bg-page p-4">
               <span className="text-xs font-extrabold text-muted"><span className="text-accent">{i + 1}</span> · {s.title}</span>
@@ -156,7 +156,7 @@ function LiveScoring() {
     <section className="bg-text py-24 text-page">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 lg:grid-cols-2">
         <div>
-          <h2 className="brand-display text-[clamp(3rem,11vw,6rem)]">Live scoring.</h2>
+          <h2 className="display text-[clamp(2.25rem,8vw,4rem)]">Live scoring.</h2>
           <p className="mt-4 max-w-md text-lg [text-wrap:pretty]">
             Two huge buttons, one per team. PICKLE tracks side-outs, the server rotation and the 0-0-2 start so you can just play.
           </p>
@@ -167,11 +167,11 @@ function LiveScoring() {
             <span className="rounded-full bg-ball px-2.5 py-1 text-ink">Game complete</span>
           </div>
           <div className="flex items-center justify-between rounded-[1.25rem] bg-ball px-5 py-4 text-ink">
-            <span className="brand-display text-3xl">{s.teamA}</span>
+            <span className="display text-3xl">{s.teamA}</span>
             <span className="brand-display numeric text-[7rem] leading-[0.8]">{s.scoreA}</span>
           </div>
           <div className="mt-2 flex items-center justify-between rounded-[1.25rem] bg-surface px-5 py-4">
-            <span className="brand-display text-3xl text-muted">{s.teamB}</span>
+            <span className="display text-3xl text-muted">{s.teamB}</span>
             <span className="brand-display numeric text-[7rem] leading-[0.8]">{s.scoreB}</span>
           </div>
           <p className="px-3 pt-3 pb-1 text-sm font-bold"><span className="text-muted">Server</span> {s.server} (2)</p>
@@ -185,7 +185,7 @@ function LiveScoring() {
 function Rankings() {
   return (
     <section className="mx-auto max-w-6xl px-5 py-24">
-      <h2 className="brand-display text-[clamp(3rem,11vw,6rem)]">Climb the ranks.</h2>
+      <h2 className="display text-[clamp(2.25rem,8vw,4rem)]">Climb the ranks.</h2>
       <p className="mt-4 max-w-md text-muted">PickleRank rates every player from real results. Beat stronger teams, climb faster.</p>
       <ol className="mt-10 flex flex-col gap-2">
         {DEMO.ranks.map((r, i) => (
@@ -215,14 +215,14 @@ function Rivalry() {
   const d = DEMO.duo
   return (
     <section className="mx-auto max-w-6xl px-5 pb-24">
-      <h2 className="brand-display text-[clamp(3rem,11vw,6rem)]">Every game creates a story.</h2>
+      <h2 className="display text-[clamp(2.25rem,8vw,4rem)]">Every game creates a story.</h2>
       <div className="mt-10 grid gap-3 md:grid-cols-[1.4fr_1fr]">
         <article className="rounded-[var(--radius-panel)] border border-line bg-surface p-6">
           <p className="text-xs font-extrabold text-live">Rivalry · {r.matches} matches</p>
           <div className="mt-4 flex items-end justify-between">
-            <div><p className="brand-display text-4xl">{r.a}</p><p className="brand-display numeric text-8xl text-accent">{r.winsA}</p></div>
-            <p className="brand-display pb-6 text-3xl text-muted">vs</p>
-            <div className="text-right"><p className="brand-display text-4xl">{r.b}</p><p className="brand-display numeric text-8xl">{r.winsB}</p></div>
+            <div><p className="display text-4xl">{r.a}</p><p className="brand-display numeric text-8xl text-accent">{r.winsA}</p></div>
+            <p className="display pb-6 text-3xl text-muted">vs</p>
+            <div className="text-right"><p className="display text-4xl">{r.b}</p><p className="brand-display numeric text-8xl">{r.winsB}</p></div>
           </div>
           <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-raised" role="img" aria-label={`${r.a} leads ${r.winsA} to ${r.winsB}`}>
             <span className="bg-ball" style={{ width: `${(r.winsA / r.matches) * 100}%` }} />
@@ -230,7 +230,7 @@ function Rivalry() {
         </article>
         <article className="rounded-[var(--radius-panel)] bg-pickle p-6 text-ink">
           <p className="text-xs font-extrabold">Best duo</p>
-          <p className="brand-display mt-4 text-5xl">{d.a} + {d.b}</p>
+          <p className="display mt-4 text-5xl">{d.a} + {d.b}</p>
           <p className="brand-display numeric mt-6 text-7xl">{d.w}–{d.l}</p>
           <p className="mt-1 font-bold">{Math.round((d.w / (d.w + d.l)) * 100)}% together</p>
         </article>
@@ -251,7 +251,7 @@ function Spectator() {
     <section className="border-y border-line bg-surface/40 py-24">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 md:grid-cols-2">
         <div>
-          <h2 className="brand-display text-[clamp(3rem,11vw,6rem)]">Watch from the sideline.</h2>
+          <h2 className="display text-[clamp(2.25rem,8vw,4rem)]">Watch from the sideline.</h2>
           <p className="mt-4 max-w-md text-muted">Sitting out this round? Open any live match and follow every point as it happens.</p>
         </div>
         <div className="mx-auto w-64 rounded-[2.5rem] border-[6px] border-raised bg-page p-3 shadow-[0_30px_60px_rgba(0,0,0,0.5)]">
@@ -285,7 +285,7 @@ function Offline() {
   ]
   return (
     <section className="mx-auto max-w-6xl px-5 py-24">
-      <h2 className="brand-display text-[clamp(3rem,11vw,6rem)]">Play without worry.</h2>
+      <h2 className="display text-[clamp(2.25rem,8vw,4rem)]">Play without worry.</h2>
       <p className="mt-4 max-w-md text-muted">No signal at the courts? Keep scoring. Every point is saved on your phone and syncs when you're back online.</p>
       <ul className="mt-10 grid gap-3 sm:grid-cols-3">
         {states.map(({ icon: Icon, label, note, tone }) => (
@@ -307,12 +307,12 @@ function HowItWorks() {
   return (
     <section id="how" className="scroll-mt-20 bg-text py-24 text-page">
       <div className="mx-auto max-w-6xl px-5">
-        <h2 className="brand-display text-[clamp(3rem,11vw,6rem)]">How it works.</h2>
+        <h2 className="display text-[clamp(2.25rem,8vw,4rem)]">How it works.</h2>
         <ol className="mt-12 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((s, i) => (
             <li key={s} className="border-t-[3px] border-page pt-4">
-              <span className="brand-display numeric text-6xl text-win">0{i + 1}</span>
-              <p className="brand-display mt-3 text-3xl">{s}</p>
+              <span className="brand-display numeric text-6xl">0{i + 1}</span>
+              <p className="display mt-3 text-3xl">{s}</p>
             </li>
           ))}
         </ol>
@@ -325,7 +325,7 @@ function HowItWorks() {
 function FinalCta() {
   return (
     <section className="mx-auto max-w-6xl px-5 py-28 text-center">
-      <h2 className="brand-display text-[clamp(4rem,16vw,9rem)]">Ready to pickle?</h2>
+      <h2 className="display text-[clamp(2.75rem,10vw,5.5rem)]">Ready to pickle?</h2>
       <p className="mt-4 text-lg text-muted">Your next match is waiting.</p>
       <Button className="mt-8 px-8" to="/profiles">Get started</Button>
     </section>

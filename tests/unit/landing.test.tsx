@@ -37,6 +37,14 @@ describe('Landing (M9 Part 4)', () => {
     }
   })
 
+  it('the capitalised brand type is kept for the hero and numbers; headings and names are sentence case', () => {
+    const { container } = page()
+    const caps = [...container.querySelectorAll('.brand-display')]
+      .filter((el) => !el.classList.contains('numeric') && !['hero-heading', 'logo'].includes(el.getAttribute('data-animate') ?? '') && !el.hasAttribute('aria-hidden'))
+      .map((el) => el.textContent)
+    expect(caps).toEqual([])
+  })
+
   it('the demo banner is a calm, theme-aware strip', () => {
     const { container } = render(<DemoBanner />)
     const note = container.querySelector('[role=note]')

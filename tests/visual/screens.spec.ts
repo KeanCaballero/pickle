@@ -1,16 +1,52 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { seedDemo, seedLiveMatch } from './seed'
+import { seedDemo, seedLiveMatch, seedTournament } from './seed'
 
-/** Another seeded player's id (for the player page). */
+/** Mariel's id (for the player page). By name: ids are random, so "the first other player" changed run to run. */
 const otherPlayer = (page: Page) => page.evaluate(async () => {
   const schemaUrl = '/src/db/schema.ts'
   const { db } = await import(/* @vite-ignore */ schemaUrl)
-  return ((await db.players.toArray()) as { id: string; display_name: string }[]).find((p) => p.display_name !== 'Kean')!.id
+  return ((await db.players.toArray()) as { id: string; display_name: string }[]).find((p) => p.display_name === 'Mariel')!.id
 })
+
+/** No screen scrolls sideways as a whole; wide content (the bracket) scrolls inside its own box. */
+const noSidewaysScroll = async (page: Page) => {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
+}
 
 /** Layout rules from the audit, checked before the screenshot so a regression fails here. */
 const CHECKS: Record<string, (page: Page) => Promise<void>> = {
+  // Audit 36: a fresh device explains PICKLE without scrolling.
+  'profiles-empty': async (page) => {
+    await expect(page.getByRole('heading', { name: 'New to PICKLE?' })).toBeInViewport()
+  },
+  // Audit 37: the avatar picker shows where keyboard focus is.
+  'create-profile': async (page) => {
+    await page.getByRole('radio').first().focus()
+    await page.keyboard.press('ArrowRight')
+    const ring = await page.evaluate(() => {
+      const span = document.activeElement?.nextElementSibling
+      const cs = span ? getComputedStyle(span) : null
+      return cs && { style: cs.outlineStyle, width: parseFloat(cs.outlineWidth) }
+    })
+    expect(ring?.style).not.toBe('none')
+    expect(ring?.width).toBeGreaterThanOrEqual(2)
+    await page.locator('body').click({ position: { x: 1, y: 1 } })
+  },
+  // Audit 38: on phones the bracket scrolls inside its box, never the page.
+  tournament: async (page) => {
+    if (page.viewportSize()!.width >= 768) return
+    const bracket = page.getByRole('region', { name: 'Bracket' })
+    expect(await bracket.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  },
+  // Tablet: the groups list sits beside the open group.
+  'groups-split': async (page) => {
+    await expect(page.getByRole('list', { name: 'Your groups' })).toBeInViewport()
+    await expect(page.getByRole('heading', { level: 1, name: 'Sunday Crew' })).toBeInViewport()
+    // Both panes have their data, not just their headings.
+    await expect(page.getByRole('list', { name: 'Your groups' })).toContainText('members')
+    await expect(page.locator('[data-rank-meta]').first()).toBeVisible()
+  },
   // Audit 22: New match is on screen without scrolling.
   home: async (page) => {
     await expect(page.getByRole('link', { name: 'New match' })).toBeInViewport({ ratio: 1 })
@@ -51,7 +87,8 @@ const CHECKS: Record<string, (page: Page) => Promise<void>> = {
   },
 }
 
-const SCREENS: [name: string, path: (groupId: string, page: Page) => string | Promise<string>][] = [
+type Opts = { seed?: boolean; nav?: boolean; tabletOnly?: boolean }
+const SCREENS: [name: string, path: (groupId: string, page: Page) => string | Promise<string>, opts?: Opts][] = [
   ['home', () => '/home'],
   ['play', () => '/play'],
   ['groups', () => '/groups'],
@@ -60,17 +97,52 @@ const SCREENS: [name: string, path: (groupId: string, page: Page) => string | Pr
   ['group', (g) => `/groups/${g}`],
   ['history', () => '/matches'],
   ['player', async (_, page) => `/players/${await otherPlayer(page)}`],
+  ['tournament', async (g, page) => `/tournaments/${await seedTournament(page, g)}`],
+  ['groups-split', (g) => `/groups/${g}`, { tabletOnly: true }],
+  ['profiles-empty', () => '/profiles', { seed: false, nav: false }],
+  ['create-profile', () => '/create-profile', { nav: false }],
+  ['login', async (_, page) => {
+    const kean = await page.evaluate(() => localStorage.getItem('pickle.session.player_id'))
+    await page.evaluate(() => localStorage.removeItem('pickle.session.player_id'))
+    return `/login/${kean}`
+  }, { nav: false }],
+  ['alerts', () => '/alerts', { nav: false }],
+  ['landing', () => '/', { seed: false, nav: false }],
 ]
 
-for (const [name, path] of SCREENS) {
-  test(`${name}: looks right and has no serious accessibility problems`, async ({ page }) => {
-    const groupId = await seedDemo(page)
+/**
+ * A full-page screenshot briefly resizes the window, which flips the 768px media query and
+ * swaps the tablet layout mid-capture. Hold that query at the value for this run's real width.
+ */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = window.matchMedia.bind(window)
+    const wide = innerWidth >= 768
+    window.matchMedia = (q: string) => {
+      if (q !== '(min-width: 768px)') return real(q)
+      return {
+        matches: wide, media: q, onchange: null,
+        addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false,
+      } as MediaQueryList
+    }
+  })
+})
+
+for (const [name, path, opts = {}] of SCREENS) {
+  test(`${name}: looks right and has no serious accessibility problems`, async ({ page }, info) => {
+    test.skip(!!opts.tabletOnly && !info.project.name.startsWith('tablet'), 'tablet layout only')
+    let groupId = ''
+    if (opts.seed === false) {
+      await page.clock.setFixedTime(new Date('2026-12-14T09:00:00+08:00'))
+    } else groupId = await seedDemo(page)
     await page.goto(await path(groupId, page))
-    await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible()
+    if (opts.nav === false) await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+    else await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible()
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
     // Fonts and late data both change the page height; let them settle.
     await page.waitForLoadState('networkidle')
     await page.evaluate(() => document.fonts.ready)
+    await noSidewaysScroll(page)
     await CHECKS[name]?.(page)
     await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true, animations: 'disabled' })
 

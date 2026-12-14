@@ -7,10 +7,10 @@ import { EmptyState } from '../ui'
 /** Groups on tablets: your groups on the left, the open group on the right. Phones get one page at a time. */
 export function GroupsSplit() {
   const wide = useWide()
-  if (!wide) return <Outlet />
+  // One tree for both widths, so turning a tablet never remounts the open group (and loses its tab).
   return (
-    <div className="grid grid-cols-[18rem_minmax(0,1fr)] items-start gap-6">
-      <div className="sticky top-4"><PlayersPage embedded /></div>
+    <div className={wide ? 'grid grid-cols-[18rem_minmax(0,1fr)] items-start gap-6' : undefined}>
+      {wide ? <div className="sticky top-4"><PlayersPage embedded /></div> : null}
       <div className="min-w-0"><Outlet /></div>
     </div>
   )

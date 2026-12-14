@@ -61,3 +61,32 @@ export async function seedLiveMatch(page: Page): Promise<string> {
     return m.id as string
   })
 }
+
+/** A finished 6-player singles tournament (2 pools, then a bracket), played out in full. Returns its id. */
+export async function seedTournament(page: Page, groupId: string): Promise<string> {
+  return page.evaluate(async (gid) => {
+    const storeUrl = '/src/app/tournamentStore.ts'
+    const domainUrl = '/src/domain/tournament.ts'
+    const schemaUrl = '/src/db/schema.ts'
+    const { demoTournaments } = await import(/* @vite-ignore */ storeUrl)
+    const t = await import(/* @vite-ignore */ domainUrl)
+    const { db } = await import(/* @vite-ignore */ schemaUrl)
+    const players = ((await db.players.toArray()) as { id: string; created_at: string }[]).sort((a, b) => a.created_at.localeCompare(b.created_at))
+    let s = t.startTournament({
+      ...t.newTournament({ name: 'Winter Cup', startsAt: '2026-12-13T01:00:00.000Z', format: 'pools', matchFormat: 'singles', target: 11, courts: 2, advance: 2, thirdPlace: true }),
+      teams: players.map((p) => ({ id: p.id, players: [p.id] })),
+    }, { poolCount: 2 })
+    const done = new Map()
+    // The listed side (A) always wins, by a margin that varies with the game, so tables are stable.
+    for (let k = 0; k < 40 && !t.allDecided(s, done); k++) {
+      const open = t.fixtures(s, done).filter((f: { a: string | null; b: string | null }) => f.a && f.b && !t.isDecided(s, f, done))
+      for (const [i, f] of open.entries()) s = t.setResult(s, f.id, { a: 11, b: (k + i) % 9 }, done).state
+    }
+    const r = await demoTournaments.create(gid, s)
+    const all = JSON.parse(localStorage.getItem('pickle.tournaments')!)
+    const winner = s.teams.find((x: { id: string }) => x.id === t.champion(s, done))
+    all[r.id] = { ...all[r.id], status: 'done', championPlayers: winner ? winner.players : [] }
+    localStorage.setItem('pickle.tournaments', JSON.stringify(all))
+    return r.id as string
+  }, groupId)
+}

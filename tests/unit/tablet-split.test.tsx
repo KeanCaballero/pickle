@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -32,6 +32,17 @@ beforeEach(async () => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
+/** A screen whose width can change mid-test, like a tablet turning. */
+function turnableScreen(wide: boolean) {
+  const listeners = new Set<() => void>()
+  vi.stubGlobal('matchMedia', (q: string) => ({
+    get matches() { return q.includes('min-width: 768px') ? wide : false }, media: q,
+    addEventListener: (_: string, f: () => void) => listeners.add(f), removeEventListener: (_: string, f: () => void) => listeners.delete(f),
+    addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false,
+  }))
+  return (next: boolean) => act(() => { wide = next; for (const f of listeners) f() })
+}
+
 describe('Tablet list + detail (M9 Part 4)', { timeout: 90_000 }, () => {
   it('wide /groups/:id: the groups list sits beside the group, its row marked', async () => {
     screenWidth(true)
@@ -39,6 +50,18 @@ describe('Tablet list + detail (M9 Part 4)', { timeout: 90_000 }, () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Sunday Crew' }, WAIT)).toBeInTheDocument()
     const list = await screen.findByRole('list', { name: 'Your groups' }, WAIT)
     expect(within(list).getByRole('link', { name: /Sunday Crew/ })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('turning the tablet keeps the open group where you left it', async () => {
+    const turn = turnableScreen(true)
+    const user = userEvent.setup()
+    at(`/groups/${groupId}`)
+    await user.click(await screen.findByRole('tab', { name: 'Members' }, WAIT))
+    turn(false)
+    expect(screen.getByRole('tab', { name: 'Members' })).toHaveAttribute('aria-selected', 'true')
+    turn(true)
+    expect(screen.getByRole('tab', { name: 'Members' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('list', { name: 'Your groups' }, WAIT)).toBeInTheDocument()
   })
 
   it('wide /groups with nothing picked asks you to pick a group', async () => {
