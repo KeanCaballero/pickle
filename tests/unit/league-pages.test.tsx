@@ -91,7 +91,7 @@ describe('Player profile', () => {
     expect(await screen.findByRole('heading', { name: 'Alex' })).toBeInTheDocument()
     expect(await screen.findByText(/#1 overall · PickleRank/)).toBeInTheDocument()
     expect(screen.getByLabelText('PickleRank 1016')).toBeInTheDocument()
-    const history = (await screen.findByRole('heading', { name: /match history/i })).parentElement!
+    const history = (await screen.findByRole('heading', { name: /match history/i })).closest('section')!
     expect(await within(history).findByText('+16')).toBeInTheDocument()
     expect(within(history).getByText(/beat mark & jay/i)).toBeInTheDocument()
     expect(within(history).getByText('Crew')).toBeInTheDocument()

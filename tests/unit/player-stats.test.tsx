@@ -46,7 +46,8 @@ describe('profile stats', () => {
     expect(within(stats).getByRole('img', { name: /^Win rate over the last 10 games/ })).toBeInTheDocument()
     expect(within(stats).getByText('Longest win streak').nextElementSibling).toHaveTextContent('3')
     const months = within(stats).getByRole('table', { name: 'Monthly' })
-    expect(within(months).getAllByRole('row')).toHaveLength(7) // header + 6 months
+    // Empty months are hidden: every game is this month, so header + 1 row.
+    expect(within(months).getAllByRole('row')).toHaveLength(2)
     expect(within(months).getByText('5–1')).toBeInTheDocument()
   })
 
@@ -55,7 +56,9 @@ describe('profile stats', () => {
     await play([[11, 5], [11, 9], [5, 11], [11, 7], [11, 3], [11, 8]])
     profile('Kean')
     const stats = await screen.findByRole('region', { name: 'Stats' }, { timeout: 8000 })
-    await user.click(await within(stats).findByRole('radio', { name: 'Singles' }))
+    const format = await within(stats).findByRole('radiogroup', { name: 'Format' })
+    for (const r of within(format).getAllByRole('radio')) expect(r).toHaveClass('min-h-11')
+    await user.click(within(format).getByRole('radio', { name: 'Singles' }))
     expect(await within(stats).findByText('No singles games yet.')).toBeInTheDocument()
     await user.click(within(stats).getByRole('radio', { name: 'Doubles' }))
     expect(await within(stats).findByRole('img', { name: /^Rating after each game/ })).toBeInTheDocument()
@@ -92,7 +95,7 @@ describe('profile stats', () => {
     const stats = await screen.findByRole('region', { name: 'Stats' }, { timeout: 8000 })
     await user.click(await within(stats).findByRole('radio', { name: 'Singles' }))
     const chart = (await within(stats).findByRole('img', { name: /^Rating after each game/ })).closest('figure')!
-    expect(chart).toHaveTextContent(new RegExp(`Kean: [0-9]+ → ${now}$`))
+    expect(chart).toHaveTextContent(new RegExp(`Now ${now} · [+−][0-9]+ since first game`))
   })
 
   it('a group I am not in shows the overall PickleRank at those games', async () => {
@@ -115,6 +118,6 @@ describe('profile stats', () => {
     await user.selectOptions(await within(stats).findByLabelText('Group'), 'Weekday')
     expect(within(stats).getByText(/not in this group/)).toBeInTheDocument()
     const chart = (await within(stats).findByRole('img', { name: /^Rating after each game/ })).closest('figure')!
-    expect(chart).toHaveTextContent(new RegExp(`Mark: [0-9]+ → ${now}$`))
+    expect(chart).toHaveTextContent(new RegExp(`Now ${now} · [+−][0-9]+ since first game`))
   })
 })
