@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUp, Coins, Trophy } from 'lucide-react'
+import { ArrowDown, ArrowUp, Coins, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useGroupLeague } from '../app/league'
@@ -8,6 +8,8 @@ import { tournamentStore, type Tournament, type TournamentStore } from '../app/t
 import { formatStart, roundName, settingsLine, teamLabel } from '../app/tournamentText'
 import { organizerSave, useTournament, useTournamentMatches } from '../app/tournaments'
 import { Sheet } from '../components/Sheet'
+import { formatDelta } from '../domain/gameLine'
+import { Button, Card, Chip, List, PageHeader } from '../ui'
 import { startMatch } from '../db/repo'
 import { db, type MatchRow } from '../db/schema'
 import {
@@ -25,8 +27,8 @@ export function TournamentPage({ store = tournamentStore }: { store?: Tournament
   if (t === null) {
     return (
       <div>
-        <Link to="/home" className="inline-flex min-h-11 items-center gap-2 font-semibold text-muted"><ArrowLeft className="size-5" aria-hidden /> Home</Link>
-        <p className="mt-4 font-semibold">This tournament isn't available. You may not be in its group.</p>
+        <PageHeader title="Tournament" back={{ to: '/home', label: 'Home' }} />
+        <p className="font-semibold">This tournament isn't available. You may not be in its group.</p>
       </div>
     )
   }
@@ -63,15 +65,12 @@ function TournamentView({ t, store }: { t: Tournament; store: TournamentStore })
 
   return (
     <div>
-      <Link to={`/groups/${t.groupId}`} className="inline-flex min-h-11 items-center gap-2 font-semibold text-muted">
-        <ArrowLeft className="size-5" aria-hidden /> Group
-      </Link>
-      <p className="mt-2 flex items-center gap-1.5 text-sm font-bold text-muted"><Trophy className="size-4" aria-hidden /> Tournament · {formatStart(s.startsAt)}</p>
-      <h1 className="display mt-1 text-[1.875rem] break-words">{s.name}</h1>
-      <p className="mt-1 text-sm font-semibold text-muted">{settingsLine(s)}</p>
+      <PageHeader title={s.name} back={{ to: `/groups/${t.groupId}`, label: 'Group' }}
+        status={<span className="flex items-center gap-1.5 text-sm font-semibold text-muted"><Trophy className="size-4" aria-hidden /> {formatStart(s.startsAt)}</span>} />
+      <p className="text-sm font-semibold text-muted">{settingsLine(s)}</p>
       <p className="mt-1 text-sm text-muted">Run by {nameOf(t.organizerId)}{isOrganizer ? ' (you)' : ''}</p>
 
-      {t.status === 'cancelled' && <p className="mt-5 rounded-2xl bg-surface p-4 font-semibold">This tournament was cancelled.</p>}
+      {t.status === 'cancelled' && <Card className="mt-5 p-4 font-semibold">This tournament was cancelled.</Card>}
       {t.status === 'done' && <ChampionBanner t={t} done={finished} label={label} />}
 
       {t.status === 'upcoming' && (
@@ -127,7 +126,7 @@ function Signup({ t, me, members, nameOf, label, rating, isOrganizer, store, sav
 
   return (
     <section className="mt-6" aria-label="Sign-up">
-      <h2 className="font-extrabold">Teams <span className="font-normal text-muted">{s.teams.length} signed up</span></h2>
+      <h2 className="font-semibold">Teams <span className="font-normal text-muted">{s.teams.length} signed up</span></h2>
       {s.teams.length === 0 ? (
         <p className="mt-2 rounded-2xl border border-dashed border-line p-4 text-sm text-muted">No teams yet. Be the first to sign up.</p>
       ) : (
@@ -146,10 +145,10 @@ function Signup({ t, me, members, nameOf, label, rating, isOrganizer, store, sav
                     disabled={busy || i === s.teams.length - 1} onClick={() => save((cur) => ({ state: moveTeam(cur, cur.teams.findIndex((x) => x.id === team.id), 1) }))}>
                     <ArrowDown className="size-4" aria-hidden />
                   </button>
-                  <button className="btn btn-ghost min-h-9 px-3 text-xs" aria-label={`Remove ${label(team.id)}`}
+                  <Button variant="ghost" size="md" className="px-3" aria-label={`Remove ${label(team.id)}`}
                     onClick={() => save((cur) => ({ state: { ...cur, teams: cur.teams.filter((x) => x.id !== team.id) } }))}>
                     Remove
-                  </button>
+                  </Button>
                 </span>
               )}
             </li>
@@ -159,25 +158,25 @@ function Signup({ t, me, members, nameOf, label, rating, isOrganizer, store, sav
       {isOrganizer && s.teams.length > 1 && (
         <p className="mt-2 text-sm text-muted">
           {s.manualSeeds ? 'You set the seeds by hand. ' : 'Seeds follow PickleRank when you start. '}
-          <button className="font-bold text-chalk underline" onClick={() => save((cur) => ({ state: seedByRating(cur, rating) }))}>Seed by PickleRank</button>
+          <button className="font-bold text-text underline" onClick={() => save((cur) => ({ state: seedByRating(cur, rating) }))}>Seed by PickleRank</button>
         </p>
       )}
 
       {s.matchFormat === 'doubles' && s.solo.length > 0 && (
         <div className="mt-5">
-          <h3 className="font-extrabold">Looking for a partner</h3>
+          <h3 className="font-semibold">Looking for a partner</h3>
           <p className="mt-1 text-sm">{s.solo.map(nameOf).join(', ')}</p>
           {isOrganizer && s.solo.length >= 2 && (
             <div className="mt-2 flex gap-2">
-              <button className="btn btn-ghost flex-1" onClick={() => save((cur) => ({ state: autoPair(cur, 'balanced', rating, Math.random) }))}>Auto-pair: balanced</button>
-              <button className="btn btn-ghost flex-1" onClick={() => save((cur) => ({ state: autoPair(cur, 'random', rating, Math.random) }))}>Auto-pair: random</button>
+              <Button variant="ghost" className="flex-1" onClick={() => save((cur) => ({ state: autoPair(cur, 'balanced', rating, Math.random) }))}>Auto-pair: balanced</Button>
+              <Button variant="ghost" className="flex-1" onClick={() => save((cur) => ({ state: autoPair(cur, 'random', rating, Math.random) }))}>Auto-pair: random</Button>
             </div>
           )}
         </div>
       )}
 
       {me && (signedUp ? (
-        <button className="btn btn-ghost mt-5 w-full" disabled={busy} onClick={() => act(() => store.leave(t.id))}>Leave the tournament</button>
+        <Button variant="ghost" className="mt-5 w-full" disabled={busy} onClick={() => act(() => store.leave(t.id))}>Leave the tournament</Button>
       ) : s.matchFormat === 'doubles' ? (
         <div className="mt-5 rounded-2xl bg-surface p-4">
           <label htmlFor="t-partner" className="label mb-2 block">Your partner</label>
@@ -185,11 +184,11 @@ function Signup({ t, me, members, nameOf, label, rating, isOrganizer, store, sav
             <option value="">Choose a partner</option>
             {free.map((p) => <option key={p} value={p}>{nameOf(p)}</option>)}
           </select>
-          <button className="btn btn-primary mt-3 w-full" disabled={busy || !partner} onClick={() => act(() => store.join(t.id, partner))}>Sign up as a pair</button>
-          <button className="btn btn-ghost mt-2 w-full" disabled={busy} onClick={() => act(() => store.join(t.id, null))}>Sign up alone, pair me up</button>
+          <Button className="mt-3 w-full" disabled={busy || !partner} onClick={() => act(() => store.join(t.id, partner))}>Sign up as a pair</Button>
+          <Button variant="ghost" className="mt-2 w-full" disabled={busy} onClick={() => act(() => store.join(t.id, null))}>Sign up alone, pair me up</Button>
         </div>
       ) : (
-        <button className="btn btn-primary mt-5 w-full" disabled={busy} onClick={() => act(() => store.join(t.id, null))}>Sign up</button>
+        <Button className="mt-5 w-full" disabled={busy} onClick={() => act(() => store.join(t.id, null))}>Sign up</Button>
       ))}
 
       {isOrganizer && (
@@ -205,9 +204,9 @@ function Signup({ t, me, members, nameOf, label, rating, isOrganizer, store, sav
             </>
           )}
           {s.solo.length > 0 && <p className="mb-2 text-sm text-muted">{s.solo.length} without a partner won't play. Auto-pair them first.</p>}
-          <button className="btn btn-primary w-full" disabled={busy || s.teams.length < MIN_TEAMS || s.teams.length > MAX_TEAMS} onClick={begin}>
+          <Button className="w-full" disabled={busy || s.teams.length < MIN_TEAMS || s.teams.length > MAX_TEAMS} onClick={begin}>
             Start the tournament
-          </button>
+          </Button>
           {s.teams.length < MIN_TEAMS && <p className="mt-2 text-sm text-muted">Needs at least {MIN_TEAMS} teams.</p>}
           {s.teams.length > MAX_TEAMS && <p className="mt-2 text-sm text-muted">At most {MAX_TEAMS} teams.</p>}
         </div>
@@ -244,7 +243,7 @@ function Live({ t, me, done, matches, label, isOrganizer, save, onNotice }: {
     <>
       {t.status === 'live' && (
         <section className="mt-6" aria-label="On court">
-          <h2 className="font-extrabold">On court</h2>
+          <h2 className="font-semibold">On court</h2>
           {onCourt.length === 0 ? (
             <p className="mt-2 text-sm text-muted">{isOrganizer ? 'Calling the next games…' : 'Waiting for the organizer to call the next games.'}</p>
           ) : (
@@ -276,35 +275,38 @@ function Live({ t, me, done, matches, label, isOrganizer, save, onNotice }: {
         </section>
       )}
 
-      {tables.map((rows, i) => (
-        <section key={i} className="mt-6" aria-label={tables.length > 1 ? `Pool ${String.fromCharCode(65 + i)}` : 'Standings'}>
-          <h2 className="font-extrabold">{tables.length > 1 ? `Pool ${String.fromCharCode(65 + i)}` : 'Standings'}</h2>
-          <table className="mt-2 w-full text-sm">
-            <thead className="text-left text-xs text-muted">
-              <tr><th className="w-6 py-1">#</th><th>Team</th><th className="text-right">W–L</th><th className="text-right">+/−</th></tr>
-            </thead>
-            <tbody>
-              {rows.map((r, n) => (
-                <tr key={r.team} className="border-t border-line">
-                  <td className="numeric py-2 text-muted">{n + 1}</td>
-                  <td className="py-2 font-bold">
-                    {label(r.team)}
-                    {s.withdrawn.includes(r.team) && <span className="ml-2 text-xs font-semibold text-muted">withdrew</span>}
-                    {r.coin && <span className="ml-2 text-xs font-semibold text-muted" title="Tied on everything: placed by a coin flip"><Coins className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />coin flip</span>}
-                  </td>
-                  <td className="numeric text-right font-extrabold">{r.wins}–{r.losses}</td>
-                  <td className="numeric text-right">{r.pointsFor - r.pointsAgainst > 0 ? '+' : ''}{r.pointsFor - r.pointsAgainst}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      ))}
-      {tables.some((rows) => rows.some((r) => r.coin)) && (
-        <p className="mt-2 text-xs text-muted">Ties go to wins, head-to-head, point difference, points scored, then a coin flip.</p>
-      )}
-
-      {bracket.length > 0 && <Bracket s={s} fixtures={bracket} done={done} label={label} />}
+      <div className="md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:items-start md:gap-6">
+        {tables.length > 0 && (
+          <div>
+            {tables.map((rows, i) => {
+              const name = tables.length > 1 ? `Pool ${String.fromCharCode(65 + i)}` : 'Standings'
+              return (
+                <section key={i} className="mt-6">
+                  <h2 className="mb-2 font-semibold">{name}</h2>
+                  <List label={name}>
+                    {rows.map((r, n) => (
+                      <li key={r.team} className="flex min-h-13 items-center gap-3 px-4 py-2">
+                        <span className="numeric w-5 text-sm font-semibold text-muted">{n + 1}</span>
+                        <span className="flex min-w-0 flex-1 items-center gap-2">
+                          <span className="truncate font-semibold">{label(r.team)}</span>
+                          {s.withdrawn.includes(r.team) && <Chip tone="neutral">withdrew</Chip>}
+                          {r.coin && <span role="img" aria-label="Placed by a coin flip" title="Tied on everything: placed by a coin flip"><Coins className="size-4 text-muted" aria-hidden /></span>}
+                        </span>
+                        <span className="numeric font-semibold">{r.wins}–{r.losses}</span>
+                        <span className="numeric w-10 text-right text-sm text-muted">{formatDelta(r.pointsFor - r.pointsAgainst)}</span>
+                      </li>
+                    ))}
+                  </List>
+                </section>
+              )
+            })}
+            {tables.some((rows) => rows.some((r) => r.coin)) && (
+              <p className="mt-2 text-[0.8125rem] text-muted">Ties go to wins, head-to-head, point difference, points scored, then a coin flip.</p>
+            )}
+          </div>
+        )}
+        {bracket.length > 0 && <Bracket s={s} fixtures={bracket} done={done} label={label} />}
+      </div>
     </>
   )
 }
@@ -315,23 +317,27 @@ function Bracket({ s, fixtures: fx, done, label }: { s: TournamentState; fixture
   const third = fx.find((f) => f.stage === 'third')
   const waiting = s.format === 'pools' && main.every((f) => !f.a && !f.b)
   return (
-    <section className="mt-6" aria-label="Bracket">
-      <h2 className="font-extrabold">Bracket</h2>
+    <section className="mt-6 min-w-0">
+      <h2 className="font-semibold">Bracket</h2>
       {waiting && <p className="mt-1 text-sm text-muted">Fills in when every pool game is done.</p>}
-      {Array.from({ length: rounds }, (_, r) => (
-        <div key={r} className="mt-3">
-          <h3 className="text-sm font-bold text-muted">{roundName(r, rounds)}</h3>
-          <ul className="mt-1 flex flex-col gap-2">
-            {main.filter((f) => f.round === r).map((f) => <GameRow key={f.id} s={s} f={f} done={done} label={label} />)}
-          </ul>
+      <div role="region" aria-label="Bracket" tabIndex={0} className="-mx-5 mt-2 overflow-x-auto px-5 pb-2 md:mx-0 md:px-0">
+        <div className="flex gap-3">
+          {Array.from({ length: rounds }, (_, r) => (
+            <div key={r} className="w-60 shrink-0">
+              <h3 className="text-sm font-semibold text-muted">{roundName(r, rounds)}</h3>
+              <ul className="mt-1 flex flex-col gap-2">
+                {main.filter((f) => f.round === r).map((f) => <GameRow key={f.id} s={s} f={f} done={done} label={label} />)}
+              </ul>
+            </div>
+          ))}
+          {third && (
+            <div className="w-60 shrink-0">
+              <h3 className="text-sm font-semibold text-muted">3rd place</h3>
+              <ul className="mt-1"><GameRow s={s} f={third} done={done} label={label} /></ul>
+            </div>
+          )}
         </div>
-      ))}
-      {third && (
-        <div className="mt-3">
-          <h3 className="text-sm font-bold text-muted">3rd place</h3>
-          <ul className="mt-1"><GameRow s={s} f={third} done={done} label={label} /></ul>
-        </div>
-      )}
+      </div>
     </section>
   )
 }
@@ -341,12 +347,12 @@ function GameRow({ s, f, done, label }: { s: TournamentState; f: Fixture; done: 
   const bye = f.stage === 'bracket' && f.round === 0 && (f.a === null) !== (f.b === null)
   const side = (team: string | null, pts: number | undefined, won: boolean) => (
     <span className={`flex items-center gap-2 ${score && !won ? 'text-muted' : ''}`}>
-      <span className="min-w-0 flex-1 truncate font-bold">{team ? label(team) : bye ? 'Bye' : 'TBD'}</span>
-      {pts !== undefined && <span className="numeric font-extrabold">{pts}</span>}
+      <span className="min-w-0 flex-1 truncate font-semibold">{team ? label(team) : bye ? 'Bye' : 'TBD'}</span>
+      {pts !== undefined && <span className="numeric font-semibold">{pts}</span>}
     </span>
   )
   return (
-    <li className="rounded-2xl bg-surface px-4 py-2 text-sm">
+    <li className="rounded-2xl bg-surface px-4 py-2 text-sm shadow-[var(--pk-shadow)]">
       {side(f.a, score?.a, !!score && score.a > score.b)}
       {side(f.b, score?.b, !!score && score.b > score.a)}
     </li>
@@ -357,8 +363,8 @@ function ChampionBanner({ t, done, label }: { t: Tournament; done: Finished; lab
   const winner = champion(t.state, done) ?? t.state.teams.find((x) => x.players.join() === [...t.championPlayers].sort().join())?.id ?? null
   return (
     <section className="mt-5 rounded-[var(--radius-panel)] bg-ball p-5 text-ink" aria-label="Champions">
-      <p className="flex items-center gap-1 text-xs font-bold opacity-70"><Trophy className="size-3.5" aria-hidden /> {t.state.matchFormat === 'singles' ? 'Champion' : 'Champions'}</p>
-      <p className="display mt-1 text-4xl">{winner ? label(winner) : 'Decided'}</p>
+      <p className="flex items-center gap-1.5 text-sm font-semibold opacity-80"><Trophy className="size-4" aria-hidden /> {t.state.matchFormat === 'singles' ? 'Champion' : 'Champions'}</p>
+      <p className="mt-1 text-3xl font-semibold">{winner ? label(winner) : 'Decided'}</p>
     </section>
   )
 }
@@ -487,7 +493,7 @@ function OrganizerTools({ t, me, members, nameOf, label, done, store, save, onNo
 
   return (
     <section className="mt-8 rounded-2xl border border-line p-4" aria-label="Organizer">
-      <h2 className="font-extrabold">Organizer</h2>
+      <h2 className="font-semibold">Organizer</h2>
       {t.status === 'live' && (
         <>
           <p className="mt-1 text-sm text-muted">Keep this page open: it calls games to courts as they free up.</p>
@@ -507,11 +513,11 @@ function OrganizerTools({ t, me, members, nameOf, label, done, store, save, onNo
               })}
             </ul>
           </details>
-          <button className="btn btn-ghost mt-2 w-full" onClick={() => setSheet('withdraw')}>Withdraw a team</button>
+          <Button variant="ghost" className="mt-2 w-full" onClick={() => setSheet('withdraw')}>Withdraw a team</Button>
         </>
       )}
-      <button className="btn btn-ghost mt-2 w-full" onClick={() => setSheet('handover')}>Hand over to someone else</button>
-      {t.status === 'upcoming' && <button className="btn btn-ghost mt-2 w-full text-fault" onClick={() => setSheet('cancel')}>Cancel the tournament</button>}
+      <Button variant="ghost" className="mt-2 w-full" onClick={() => setSheet('handover')}>Hand over to someone else</Button>
+      {t.status === 'upcoming' && <Button variant="danger" className="mt-2 w-full" onClick={() => setSheet('cancel')}>Cancel the tournament</Button>}
 
       <Sheet open={sheet === 'handover'} onClose={close} title="Hand over the tournament">
         <p className="text-muted">They'll run it from their phone. You can't undo this yourself.</p>
@@ -519,12 +525,12 @@ function OrganizerTools({ t, me, members, nameOf, label, done, store, save, onNo
           <option value="">Choose a member</option>
           {others.map((p) => <option key={p} value={p}>{nameOf(p)}</option>)}
         </select>
-        <button className="btn btn-primary mt-4 w-full" disabled={!pick} onClick={async () => {
+        <Button className="mt-4 w-full" disabled={!pick} onClick={async () => {
           const ok = await store.handover(t.id, pick)
           close()
           if (!ok) onNotice("Couldn't hand it over. Try again.")
-        }}>Hand over</button>
-        <button className="btn btn-ghost mt-2 w-full" onClick={close}>Cancel</button>
+        }}>Hand over</Button>
+        <Button variant="ghost" className="mt-2 w-full" onClick={close}>Cancel</Button>
       </Sheet>
 
       <Sheet open={sheet === 'withdraw'} onClose={close} title="Withdraw a team">
@@ -535,18 +541,18 @@ function OrganizerTools({ t, me, members, nameOf, label, done, store, save, onNo
           <option value="">Choose a team</option>
           {active.map((x) => <option key={x.id} value={x.id}>{label(x.id)}</option>)}
         </select>
-        <button className="btn btn-primary mt-4 w-full" disabled={!pick} onClick={async () => {
+        <Button className="mt-4 w-full" disabled={!pick} onClick={async () => {
           const team = pick
           close()
           await save((cur) => ({ state: withdraw(cur, team) }))
-        }}>Withdraw</button>
-        <button className="btn btn-ghost mt-2 w-full" onClick={close}>Cancel</button>
+        }}>Withdraw</Button>
+        <Button variant="ghost" className="mt-2 w-full" onClick={close}>Cancel</Button>
       </Sheet>
 
       <Sheet open={sheet === 'cancel'} onClose={close} title="Cancel the tournament?">
         <p className="text-muted">Everyone in the group sees it as cancelled.</p>
-        <button className="btn btn-primary mt-5 w-full" onClick={async () => { close(); await save((cur) => ({ state: cur, status: 'cancelled' })) }}>Cancel tournament</button>
-        <button className="btn btn-ghost mt-2 w-full" onClick={close}>Keep it</button>
+        <Button className="mt-5 w-full" onClick={async () => { close(); await save((cur) => ({ state: cur, status: 'cancelled' })) }}>Cancel tournament</Button>
+        <Button variant="ghost" className="mt-2 w-full" onClick={close}>Keep it</Button>
       </Sheet>
 
       <Sheet open={!!sheet && typeof sheet === 'object'} onClose={close} title="Fix a result">
@@ -565,8 +571,8 @@ function OrganizerTools({ t, me, members, nameOf, label, done, store, save, onNo
                 This changes who goes through. {warned.length} later {warned.length === 1 ? 'game' : 'games'} will be reset and played again. Tap Save again to go ahead.
               </p>
             )}
-            <button className="btn btn-primary mt-4 w-full" disabled={!score.a || !score.b}>Save</button>
-            <button type="button" className="btn btn-ghost mt-2 w-full" onClick={close}>Cancel</button>
+            <Button type="submit" className="mt-4 w-full" disabled={!score.a || !score.b}>Save</Button>
+            <Button variant="ghost" className="mt-2 w-full" onClick={close}>Cancel</Button>
           </form>
         )}
       </Sheet>

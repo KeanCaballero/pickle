@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 /** Screens rebuilt in M9 use the kit's Button, not the old .btn classes. */
 const REBUILT = [
   'src/pages/ProfilesPage.tsx', 'src/pages/CreateProfilePage.tsx', 'src/pages/LoginPage.tsx', 'src/pages/AlertsGuidePage.tsx',
-  'src/components/TournamentBits.tsx', 'src/pages/NewTournamentPage.tsx',
+  'src/components/TournamentBits.tsx', 'src/pages/NewTournamentPage.tsx', 'src/pages/TournamentPage.tsx',
 ]
 
 describe('M9 screens use the kit', () => {
