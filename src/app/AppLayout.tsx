@@ -4,6 +4,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom'
 import { PlayIcon } from '../ui/icons'
 import { SyncIndicator } from '../ui/SyncIndicator'
 import { PageSkeleton } from '../ui'
+import { LoadError } from '../components/LoadError'
 
 interface Tab {
   to: string
@@ -36,9 +37,11 @@ export function AppLayout() {
           <SyncIndicator />
         </div>
         <main className="flex-1 pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-28">
-          <Suspense fallback={<PageSkeleton />}>
-            <Outlet />
-          </Suspense>
+          <LoadError resetKey={pathname}>
+            <Suspense fallback={<PageSkeleton />}>
+              <Outlet />
+            </Suspense>
+          </LoadError>
         </main>
       </div>
       <nav
