@@ -93,6 +93,12 @@ describe('Alerts guide', () => {
     expect(screen.getByRole('heading', { name: 'Not getting alerts?' })).toBeInTheDocument()
   })
 
+  it('points to the Me tab, not Profile', async () => {
+    at('/alerts')
+    expect((await screen.findAllByText(/Me → Turn alerts/, {}, { timeout: 30_000 })).length).toBeGreaterThanOrEqual(2)
+    expect(screen.queryByText(/Profile →/)).not.toBeInTheDocument()
+  })
+
   it('is linked from the profile', async () => {
     at('/profile')
     expect(await screen.findByRole('link', { name: 'How alerts work' })).toHaveAttribute('href', '/alerts')
