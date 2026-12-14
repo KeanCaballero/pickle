@@ -8,6 +8,7 @@ import { Avatar } from '../components/Avatar'
 import { startMatch } from '../db/repo'
 import { db, type PlayerRow } from '../db/schema'
 import type { MatchFormat, TeamId } from '../domain/types'
+import { ActionBar, Button, PageHeader, Segmented } from '../ui'
 
 const LAST_GROUP_KEY = 'pickle.last-group'
 
@@ -74,7 +75,7 @@ export function PickTeamsPage() {
   if (myGroups && myGroups.length === 0) {
     return (
       <div>
-        <h1 className="display text-[1.875rem]">Pick teams</h1>
+        <PageHeader title="Pick teams" back={{ to: '/play', label: 'Roulette' }} />
         <FindGroupCard reason="Join or start a group first: matches are played with your group's players." />
       </div>
     )
@@ -82,10 +83,10 @@ export function PickTeamsPage() {
 
   return (
     <div>
-      <h1 className="display text-[1.875rem]">Pick teams</h1>
+      <PageHeader title="Pick teams" back={{ to: '/play', label: 'Roulette' }} />
 
       {myGroups && myGroups.length > 1 && (
-        <div className="mt-6">
+        <div className="mt-2">
           <label htmlFor="match-group" className="label mb-2 block">Which group?</label>
           <select id="match-group" className="field w-full" value={groupId ?? ''} onChange={(e) => changeGroup(e.target.value)}>
             {myGroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
@@ -93,31 +94,15 @@ export function PickTeamsPage() {
         </div>
       )}
 
-      <div className="mt-6 grid grid-cols-2 gap-2 rounded-full bg-surface p-1" role="radiogroup" aria-label="Format">
-        {(['doubles', 'singles'] as const).map((f) => (
-          <button key={f} role="radio" aria-checked={format === f} onClick={() => changeFormat(f)}
-            className={`min-h-11 rounded-full text-sm font-extrabold ${format === f ? 'bg-chalk text-court' : 'text-muted'}`}>
-            {f}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-4 flex items-center gap-3">
-        <span className="text-sm font-semibold text-muted">Play to</span>
-        {[11, 15, 21].map((n) => (
-          <button key={n} aria-pressed={target === n} onClick={() => setTarget(n)}
-            className={`display numeric min-h-11 min-w-14 rounded-xl text-2xl ${target === n ? 'bg-ball text-ink' : 'bg-surface'}`}>
-            {n}
-          </button>
-        ))}
-        <span className="text-sm text-muted">win by 2</span>
-      </div>
+      <Segmented<MatchFormat> label="Format" className="mt-4" value={format} onChange={changeFormat} options={[['doubles', 'Doubles'], ['singles', 'Singles']]} />
+      <p aria-hidden className="mt-4 mb-2 text-[0.8125rem] font-semibold text-muted">Play to · win by 2</p>
+      <Segmented<number> label="Play to" value={target} onChange={setTarget} options={[[11, '11'], [15, '15'], [21, '21']]} />
 
       <div className="mt-6 grid grid-cols-2 gap-3">
         {(['A', 'B'] as const).map((team) => (
           <section key={team} aria-label={`Team ${team}`} className={`rounded-[var(--radius-panel)] p-4 ${team === 'A' ? 'bg-ball text-ink' : 'panel'}`}>
             <div className="flex items-center justify-between">
-              <h2 className="display text-3xl">Team {team}</h2>
+              <h2 className="text-xl font-semibold">Team {team}</h2>
               {size === 2 && teams[team].length === 2 && (
                 <button onClick={() => swap(team)} aria-label={`Swap Team ${team} starting server`} className="grid size-11 place-items-center rounded-full hover:bg-black/10">
                   <ArrowLeftRight className="size-5" aria-hidden />
@@ -128,9 +113,9 @@ export function PickTeamsPage() {
               {Array.from({ length: size }, (_, i) => {
                 const p = byId.get(teams[team][i] ?? '')
                 return (
-                  <li key={i} className="flex min-h-9 items-center gap-2 font-bold">
+                  <li key={i} className="flex min-h-9 items-center gap-2 font-semibold">
                     {p ? <>{p.avatar} <span className="truncate">{p.display_name}</span></> : <span className="opacity-50">Empty</span>}
-                    {i === 0 && p && <span className="ml-auto text-xs font-bold opacity-70">SERVES</span>}
+                    {i === 0 && p && <span className="ml-auto text-[0.8125rem] opacity-70">Serves</span>}
                   </li>
                 )
               })}
@@ -139,7 +124,7 @@ export function PickTeamsPage() {
         ))}
       </div>
 
-      <h2 className="mt-8 font-bold">Who's on court? <span className="font-normal text-muted">Pick {needed}</span></h2>
+      <h2 className="mt-8 text-[0.9375rem] font-semibold">Who's on court? <span className="font-normal text-muted">Pick {needed}</span></h2>
       {players.length < needed && (
         <p className="mt-2 text-sm text-muted">You need {needed} players with profiles for {format}. Share your group's code so friends can join.</p>
       )}
@@ -149,20 +134,21 @@ export function PickTeamsPage() {
           return (
             <li key={p.id}>
               <button onClick={() => toggle(p.id)} aria-pressed={team !== null}
-                className={`flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-bold ${
+                className={`pressable flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-semibold ${
                   team === 'A' ? 'bg-ball text-ink' : team === 'B' ? 'bg-chalk text-court' : 'bg-surface'}`}>
                 <Avatar avatar={p.avatar} size="sm" />
                 <span className="truncate">{p.display_name}</span>
-                {team && <span className="ml-auto text-xs">{team}</span>}
+                {team && <span className="ml-auto text-[0.8125rem]">{team}</span>}
               </button>
             </li>
           )
         })}
       </ul>
 
-      <button className="btn btn-primary mt-8 w-full" disabled={!ready} onClick={start}>
-        Start match
-      </button>
+      <ActionBar>
+        {!ready && <p className="flex-1 self-center text-[0.9375rem] text-muted">Pick {size} {size === 1 ? 'player' : 'players'} for each side</p>}
+        <Button disabled={!ready} onClick={() => void start()} className={ready ? 'flex-1' : ''}>Start match</Button>
+      </ActionBar>
     </div>
   )
 }

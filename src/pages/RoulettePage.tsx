@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Shuffle, X } from 'lucide-react'
+import { Minus, Plus, Shuffle, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { FindGroupCard, useMyGroups } from '../app/groups'
@@ -14,6 +14,7 @@ import { db, type MatchRow, type PlayerRow } from '../db/schema'
 import { courtSize, pairKey, sessionPlayers, startSession, type RouletteMode } from '../domain/roulette'
 import { allowed, newSeed, type BaseOptions, type RouletteAction } from '../domain/rouletteActions'
 import type { MatchFormat, Teams } from '../domain/types'
+import { ActionBar, Button, Card, Chip, PageHeader, Segmented } from '../ui'
 
 
 const MAX_PLAYERS = 30
@@ -65,7 +66,7 @@ export function RoulettePage() {
   if (myGroups && myGroups.length === 0) {
     return (
       <div>
-        <h1 className="display text-[1.875rem]">Pickle Roulette</h1>
+        <PageHeader title="Roulette" />
         <FindGroupCard reason="Join or start a group first: Roulette shuffles your group's players onto courts." />
       </div>
     )
@@ -81,8 +82,8 @@ export function RoulettePage() {
 
   return (
     <div>
-      {myGroups && myGroups.length > 1 && (
-        <div className="mb-6">
+      {myGroups && myGroups.length > 1 && !(shared.shared && shared.view) && (
+        <div className="mb-4">
           <label htmlFor="roulette-group" className="label mb-2 block">Which group?</label>
           <select id="roulette-group" className="field w-full" value={groupId ?? ''}
             onChange={(e) => { setPicked(e.target.value); localStorage.setItem(LAST_GROUP_KEY, e.target.value); setError(null) }}>
@@ -95,14 +96,11 @@ export function RoulettePage() {
         <Board groupId={groupId} r={shared} />
       ) : shared.offline ? (
         <div>
-          <h1 className="display text-[1.875rem]">Pickle Roulette</h1>
-          <p className="mt-4 text-sm text-muted">You're offline. Roulette needs a connection to load your group's courts.</p>
+          <PageHeader title="Roulette" />
+          <p className="text-sm text-muted">You're offline. Roulette needs a connection to load your group's courts.</p>
         </div>
       ) : (
-        <div>
-          <h1 className="display text-[1.875rem]">Pickle Roulette</h1>
-          <Setup key={groupId} groupId={groupId} onSpin={(s) => void open(s)} />
-        </div>
+        <Setup key={groupId} groupId={groupId} onSpin={(s) => void open(s)} />
       )}
     </div>
   )
@@ -137,80 +135,77 @@ function Setup({ groupId, onSpin }: { groupId: string; onSpin: (s: SharedState) 
     onSpin({ target, session: startSession(present, courtCount, format, mode, { ...options, rng: Math.random }) })
   }
 
+  const reason = present.length < size ? `Pick at least ${size} players` : null
+
   return (
     <div>
-      <p className="mt-2 text-sm text-muted">Pick who's here, then spin. Everyone in the group sees the courts.</p>
+      <PageHeader title="Roulette" />
+      <p className="text-[0.9375rem] text-muted">Pick who's here, then spin. Everyone in the group sees the courts.</p>
 
-      <div className="mt-6 flex items-end justify-between gap-3">
-        <h2 className="font-bold">Who's here? <span className="font-normal text-muted">{present.length} picked</span></h2>
-        {players.length > 0 && (
-          <button className="btn btn-ghost min-h-11 px-3 text-xs"
-            onClick={() => setHere(allPicked ? new Set() : new Set(players.slice(0, MAX_PLAYERS).map((p) => p.id)))}>
-            {allPicked ? 'Clear' : 'Everyone'}
-          </button>
-        )}
-      </div>
-      <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {players.map((p) => (
-          <li key={p.id}>
-            <button onClick={() => toggle(p.id)} aria-pressed={here.has(p.id)}
-              className={`flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-bold ${here.has(p.id) ? 'bg-ball text-ink' : 'bg-surface'}`}>
-              <Avatar avatar={p.avatar} size="sm" />
-              <span className="truncate">{p.display_name}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-
-      <Choice label="Format" value={format} onChange={(f) => setFormat(f as MatchFormat)} options={[['doubles', 'Doubles'], ['singles', 'Singles']]} />
-      <Choice label="Teams" value={mode} onChange={(m) => setMode(m as RouletteMode)} options={[['random', 'Random'], ['balanced', 'Balanced']]} />
-      <p className="mt-2 text-xs text-muted">
-        {mode === 'random' ? 'Anyone with anyone.' : 'Even games by PickleRank, mixing up recent partners.'}
-      </p>
-
-      <div className="mt-5 flex flex-wrap items-center gap-3">
-        <span className="text-sm font-semibold text-muted">Courts</span>
-        <div className="flex items-center gap-1 rounded-full bg-surface p-1">
-          <button className="size-11 rounded-full text-xl font-bold disabled:opacity-40" aria-label="Fewer courts"
-            disabled={courtCount <= 1} onClick={() => setCourts(courtCount - 1)}>−</button>
-          <span className="display numeric w-8 text-center text-2xl" aria-live="polite" aria-label={`${courtCount} courts`}>{courtCount}</span>
-          <button className="size-11 rounded-full text-xl font-bold disabled:opacity-40" aria-label="More courts"
-            disabled={courtCount >= maxCourts} onClick={() => setCourts(courtCount + 1)}>+</button>
+      <Card as="section" aria-label="Who's here" className="mt-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-[0.9375rem] font-semibold">Who's here? <span className="font-normal text-muted">{present.length} picked</span></h2>
+          {players.length > 0 && (
+            <Button variant="quiet" size="md"
+              onClick={() => setHere(allPicked ? new Set() : new Set(players.slice(0, MAX_PLAYERS).map((p) => p.id)))}>
+              {allPicked ? 'Clear' : 'Everyone'}
+            </Button>
+          )}
         </div>
-        <span className="text-sm font-semibold text-muted">Play to</span>
-        {[11, 15, 21].map((n) => (
-          <button key={n} aria-pressed={target === n} onClick={() => setTarget(n)}
-            className={`display numeric min-h-11 min-w-12 rounded-xl text-2xl ${target === n ? 'bg-ball text-ink' : 'bg-surface'}`}>
-            {n}
-          </button>
-        ))}
-      </div>
+        <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {players.map((p) => (
+            <li key={p.id}>
+              <button onClick={() => toggle(p.id)} aria-pressed={here.has(p.id)}
+                className={`pressable flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-semibold ${here.has(p.id) ? 'bg-ball text-ink' : 'bg-raised'}`}>
+                <Avatar avatar={p.avatar} size="sm" />
+                <span className="truncate">{p.display_name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Card>
 
-      {present.length > 0 && present.length < size && (
-        <p className="mt-4 text-sm text-muted">Pick at least {size} players for {format}.</p>
-      )}
-      <button className="btn btn-primary mt-8 w-full" disabled={present.length < size} onClick={spin}>
-        <Shuffle className="size-5" aria-hidden /> Spin
-      </button>
-      <Link to="/play/pick" className="btn btn-ghost mt-3 w-full">Pick teams myself</Link>
+      <Card as="section" aria-label="Game" className="mt-4 flex flex-col gap-4">
+        <h2 className="text-[0.9375rem] font-semibold">Game</h2>
+        <Row label="Format">
+          <Segmented<MatchFormat> label="Format" value={format} onChange={setFormat} options={[['doubles', 'Doubles'], ['singles', 'Singles']]} />
+        </Row>
+        <Row label="Teams" hint={mode === 'random' ? 'Anyone with anyone.' : 'Even games by PickleRank, mixing up recent partners.'}>
+          <Segmented<RouletteMode> label="Teams" value={mode} onChange={setMode} options={[['random', 'Random'], ['balanced', 'Balanced']]} />
+        </Row>
+        <Row label="Courts">
+          <div className="flex items-center justify-between rounded-full bg-raised p-1">
+            <button className="pressable grid size-11 place-items-center rounded-full disabled:opacity-40" aria-label="Fewer courts"
+              disabled={courtCount <= 1} onClick={() => setCourts(courtCount - 1)}><Minus className="size-5" aria-hidden /></button>
+            <span className="numeric text-xl font-semibold" aria-live="polite" aria-label={`${courtCount} courts`}>{courtCount}</span>
+            <button className="pressable grid size-11 place-items-center rounded-full disabled:opacity-40" aria-label="More courts"
+              disabled={courtCount >= maxCourts} onClick={() => setCourts(courtCount + 1)}><Plus className="size-5" aria-hidden /></button>
+          </div>
+        </Row>
+        <Row label="Play to">
+          <Segmented<number> label="Play to" value={target} onChange={setTarget} options={[[11, '11'], [15, '15'], [21, '21']]} />
+        </Row>
+      </Card>
+
+      <Button variant="ghost" to="/play/pick" className="mt-4 w-full">Pick teams myself</Button>
+
+      <ActionBar>
+        {reason && <p className="flex-1 self-center text-[0.9375rem] text-muted">{reason}</p>}
+        <Button icon={Shuffle} disabled={!!reason} onClick={spin} className={reason ? '' : 'flex-1'}>
+          {`Spin · ${present.length} picked`}
+        </Button>
+      </ActionBar>
     </div>
   )
 }
 
-function Choice({ label, value, onChange, options }: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-  options: [string, string][]
-}) {
+/** One labelled setting in the Game card. */
+function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="mt-5 grid grid-cols-2 gap-2 rounded-full bg-surface p-1" role="radiogroup" aria-label={label}>
-      {options.map(([v, text]) => (
-        <button key={v} role="radio" aria-checked={value === v} onClick={() => onChange(v)}
-          className={`min-h-11 rounded-full text-sm font-extrabold ${value === v ? 'bg-chalk text-court' : 'text-muted'}`}>
-          {text}
-        </button>
-      ))}
+    <div>
+      <p aria-hidden className="mb-2 text-[0.8125rem] font-semibold text-muted">{label}</p>
+      {children}
+      {hint && <p className="mt-2 text-[0.8125rem] text-muted">{hint}</p>}
     </div>
   )
 }
@@ -275,7 +270,7 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
           <p className="mt-1 text-sm text-muted">Organizer: {name(shared.organizerId)}{isOrganizer ? ' (you)' : ''}</p>
         </div>
         {isOrganizer && (
-          <button className="btn btn-ghost min-h-11 px-3 text-xs" onClick={() => setSheet('end')}>End session</button>
+          <Button variant="ghost" size="md" onClick={() => setSheet('end')}>End session</Button>
         )}
       </div>
 
@@ -315,11 +310,9 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
           return (
             <section key={i} aria-label={`Court ${i + 1}`} className="panel rounded-[var(--radius-panel)] p-4">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="display text-3xl">Court {i + 1}</h2>
-                {c.matchId && !done && (
-                  <span className="rounded-full bg-paddle px-2.5 py-1 text-xs font-extrabold text-ink">● {match?.status === 'paused' ? 'PAUSED' : 'LIVE'}</span>
-                )}
-                {done && <span className="rounded-full bg-ball px-2.5 py-1 text-xs font-extrabold text-ink">FINAL</span>}
+                <h2 className="text-xl font-semibold">Court {i + 1}</h2>
+                {c.matchId && !done && <Chip tone="live">{match?.status === 'paused' ? 'Paused' : 'Live'}</Chip>}
+                {done && <Chip tone="neutral">Final</Chip>}
               </div>
               {c.teams ? (
                 <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
@@ -332,10 +325,10 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
                           {k === 1 && <Avatar avatar={byId.get(id)?.avatar ?? '?'} size="sm" />}
                         </span>
                       ))}
-                      {match && <span className="display numeric text-5xl leading-none">{t === 'A' ? match.score_a : match.score_b}</span>}
+                      {match && <span className="numeric text-5xl leading-none font-semibold">{t === 'A' ? match.score_a : match.score_b}</span>}
                     </div>
                   ))}
-                  <span className="order-2 text-xs font-extrabold text-muted">VS</span>
+                  <span className="order-2 text-[0.8125rem] font-semibold text-muted">vs</span>
                 </div>
               ) : (
                 <p className="mt-2 text-sm text-muted">Waiting for players. Add someone or finish another court.</p>
@@ -343,23 +336,23 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
 
               <div className="mt-4 flex gap-2">
                 {c.teams && !c.matchId && can({ type: 'attach', court: i, matchId: '' }) && (
-                  <button className="btn btn-primary flex-1" onClick={() => void start(i, c.teams!)}>Start court {i + 1}</button>
+                  <Button className="flex-1" onClick={() => void start(i, c.teams!)}>Start court {i + 1}</Button>
                 )}
                 {c.matchId && !match && <p className="text-sm text-muted">Loading the score…</p>}
                 {c.matchId && match && !done && (
                   <>
                     {match.scorer_id === playerId && (
-                      <Link to={`/matches/${c.matchId}/score`} className="btn btn-primary flex-1">Score</Link>
+                      <Button to={`/matches/${c.matchId}/score`} className="flex-1">Score</Button>
                     )}
-                    <Link to={`/matches/${c.matchId}`} className="btn btn-ghost flex-1">
+                    <Link to={`/matches/${c.matchId}`} viewTransition className="pressable inline-flex min-h-13 flex-1 items-center justify-center rounded-full bg-raised px-5 font-bold">
                       {match.scorer_id === playerId ? 'Final score' : `Scored by ${name(match.scorer_id)}`}
                     </Link>
                   </>
                 )}
                 {done && can({ type: 'next', court: i, matchId: c.matchId!, seed: 0 }) && (
-                  <button className="btn btn-primary flex-1" onClick={() => r.dispatch({ type: 'next', court: i, matchId: c.matchId!, seed: newSeed() })}>
+                  <Button className="flex-1" onClick={() => r.dispatch({ type: 'next', court: i, matchId: c.matchId!, seed: newSeed() })}>
                     Next match
-                  </button>
+                  </Button>
                 )}
               </div>
             </section>

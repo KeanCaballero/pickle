@@ -81,7 +81,7 @@ test('offline match syncs once and ranks', async ({ browser }) => {
     await expect(a.getByRole('button', { name: nameB })).toBeVisible({ timeout: 3_000 })
   }).toPass({ timeout: 45_000 })
   await a.getByRole('radio', { name: /singles/i }).click()
-  await a.getByRole('button', { name: '11', exact: true }).click()
+  await a.getByRole('radio', { name: '11', exact: true }).click()
   await a.getByRole('button', { name: nameA }).click()
   await a.getByRole('button', { name: nameB }).click()
   await a.getByRole('button', { name: 'Start match' }).click()

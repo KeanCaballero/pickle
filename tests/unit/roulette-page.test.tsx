@@ -260,3 +260,33 @@ describe('organizer takes over a court', () => {
     await waitFor(async () => expect((await db.matches.get(match.id))!.scorer_id).toBe(ids.Kean))
   })
 })
+
+describe('Roulette setup (M9 Part 2)', { timeout: 60_000 }, () => {
+  it('Spin waits in the action bar with the reason until enough players are picked', async () => {
+    const user = userEvent.setup()
+    at('/play')
+    const spinBtn = await screen.findByRole('button', { name: /^spin/i }, SLOW)
+    expect(spinBtn).toBeDisabled()
+    expect(screen.getByText('Pick at least 4 players')).toBeInTheDocument()
+    for (const n of ['Kean', 'Alex', 'Mark', 'Jay']) await user.click(await screen.findByRole('button', { name: n }, SLOW))
+    const ready = screen.getByRole('button', { name: 'Spin · 4 picked' })
+    expect(ready).toBeEnabled()
+    expect(screen.queryByText('Pick at least 4 players')).toBeNull()
+  })
+
+  it('play-to points are one radio group', async () => {
+    const user = userEvent.setup()
+    at('/play')
+    const group = await screen.findByRole('radiogroup', { name: 'Play to' }, SLOW)
+    expect(within(group).getAllByRole('radio')).toHaveLength(3)
+    await user.click(within(group).getByRole('radio', { name: '15' }))
+    expect(within(group).getByRole('radio', { name: '15' })).toBeChecked()
+  })
+
+  it('Pick teams says why Start match is disabled', async () => {
+    at('/play/pick')
+    const start = await screen.findByRole('button', { name: /start match/i }, SLOW)
+    expect(start).toBeDisabled()
+    expect(screen.getByText('Pick 2 players for each side')).toBeInTheDocument()
+  })
+})
