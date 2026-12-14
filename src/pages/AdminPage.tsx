@@ -50,7 +50,7 @@ export function AdminPage() {
           value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
       {notice && <p role="status" className="mt-4 rounded-xl bg-ball/20 px-4 py-3 text-sm font-semibold">{notice}</p>}
-      {error && <p role="alert" className="mt-4 text-sm font-semibold text-paddle">{error}</p>}
+      {error && <p role="alert" className="mt-4 text-sm font-semibold text-live">{error}</p>}
       {results && results.length === 0 && <p className="mt-4 text-sm text-muted">No players match “{q.trim()}”.</p>}
 
       <ul className="mt-4 flex flex-col gap-2">
@@ -109,7 +109,7 @@ function EditSheet({ player, onClose, onDone }: { player: FoundPlayer; onClose: 
           ))}
         </div>
       </fieldset>
-      {error && <p role="alert" className="mt-3 text-sm font-semibold text-paddle">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm font-semibold text-live">{error}</p>}
       <button className="btn btn-primary mt-5 w-full" disabled={busy} onClick={save}>Save</button>
     </Sheet>
   )
@@ -137,7 +137,7 @@ function PinSheet({ player, onClose, onDone }: { player: FoundPlayer; onClose: (
       <input id="admin-pin" className="field mt-2 w-full" type="password" inputMode="numeric" autoComplete="new-password" value={pin} onChange={digits(setPin)} />
       <label className="label mt-4 block" htmlFor="admin-pin2">Confirm new PIN</label>
       <input id="admin-pin2" className="field mt-2 w-full" type="password" inputMode="numeric" autoComplete="new-password" value={confirm} onChange={digits(setConfirm)} />
-      {error && <p role="alert" className="mt-3 text-sm font-semibold text-paddle">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm font-semibold text-live">{error}</p>}
       <button className="btn btn-primary mt-5 w-full" disabled={busy} onClick={save}>Set new PIN</button>
     </Sheet>
   )

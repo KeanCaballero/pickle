@@ -79,7 +79,7 @@ export function ScorePage() {
             aria-pressed={announce}
             title={announce ? 'Announcer on' : 'Announcer off'}
             onClick={toggleAnnounce}
-            className={`inline-flex size-11 items-center justify-center rounded-full ${announce ? 'bg-ball text-court' : 'bg-surface text-muted'}`}
+            className={`inline-flex size-11 items-center justify-center rounded-full ${announce ? 'bg-ball text-ink' : 'bg-surface text-muted'}`}
           >
             {announce ? <Volume2 className="size-5" aria-hidden /> : <VolumeX className="size-5" aria-hidden />}
           </button>
@@ -161,9 +161,9 @@ export function ScorePage() {
 function StatusStrip({ state, name }: { state: ScoreState; name: (id: string) => string }) {
   const server = `${name(state.serverId)}${state.format === 'doubles' ? ` (${state.serverNumber})` : ''}`
   let flag: { text: string; tone: string } | null = null
-  if (state.winner) flag = { text: `Game — Team ${state.winner} wins`, tone: 'bg-ball text-court' }
+  if (state.winner) flag = { text: `Game — Team ${state.winner} wins`, tone: 'bg-ball text-ink' }
   else if (state.status === 'paused') flag = { text: 'Paused', tone: 'bg-chalk text-court' }
-  else if (state.gamePoint) flag = { text: 'Game point', tone: 'bg-paddle text-court' }
+  else if (state.gamePoint) flag = { text: 'Game point', tone: 'bg-paddle text-ink' }
 
   return (
     <div className="flex min-h-10 items-center justify-between gap-2 rounded-2xl bg-surface px-4" aria-live="polite">
@@ -203,7 +203,7 @@ function TeamPanel({
       disabled={disabled}
       aria-label={`Rally won by Team ${team}, ${names.join(' and ')}. Score ${score}${serving ? ', serving' : ''}`}
       className={`relative flex flex-1 items-center justify-between overflow-hidden rounded-[1.75rem] px-5 text-left transition-[transform,background-color] duration-150 active:scale-[0.985] disabled:active:scale-100 ${
-        serving ? 'bg-ball text-court' : 'bg-surface text-chalk'
+        serving ? 'bg-ball text-ink' : 'bg-surface text-chalk'
       } ${disabled ? 'opacity-90' : ''}`}
     >
       {/* court line motif */}
@@ -301,7 +301,7 @@ function CorrectSheet({
       <div className="grid grid-cols-2 gap-2">
         {(['A', 'B'] as const).map((t) => (
           <button key={t} aria-pressed={team === t} onClick={() => { setTeam(t); setServer(state.teams[t][0] ?? '') }}
-            className={`min-h-11 rounded-xl font-bold ${team === t ? 'bg-ball text-court' : 'bg-raised'}`}>
+            className={`min-h-11 rounded-xl font-bold ${team === t ? 'bg-ball text-ink' : 'bg-raised'}`}>
             Team {t}
           </button>
         ))}

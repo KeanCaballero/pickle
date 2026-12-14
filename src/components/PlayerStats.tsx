@@ -146,14 +146,14 @@ export function PlayerStats({ playerId, name }: { playerId: string; name: string
                 title={ratingLabel}
                 label={`${ratingLabel === 'PickleRank' ? 'Rating' : ratingLabel} after each game${otherId && otherGames.length ? `: ${name} and ${otherName}` : ''}`}
                 series={[
-                  { name, values: line(data.games, games, playerId), className: 'stroke-ball' },
-                  ...(otherId && otherGames.length ? [{ name: otherName, values: line(other!.games, otherGames, otherId), className: 'stroke-paddle' }] : []),
+                  { name, values: line(data.games, games, playerId), className: 'stroke-accent' },
+                  ...(otherId && otherGames.length ? [{ name: otherName, values: line(other!.games, otherGames, otherId), className: 'stroke-live' }] : []),
                 ]}
               />
               <LineChart
                 title="Win rate, last 10 games"
                 label="Win rate over the last 10 games"
-                series={[{ name: 'Win rate (last 10)', values: rollingWinRate(games), className: 'stroke-pickle' }]}
+                series={[{ name: 'Win rate (last 10)', values: rollingWinRate(games), className: 'stroke-win' }]}
                 min={0}
                 max={1}
                 format={(n) => pct(n)}

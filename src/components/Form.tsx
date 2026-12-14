@@ -6,7 +6,7 @@ export function Form({ form, label = 'Recent form' }: { form: Result[]; label?: 
   return (
     <span className="flex gap-1" aria-label={`${label}: ${form.join(' ')}`} role="img">
       {form.map((r, i) => (
-        <span key={i} aria-hidden className={`grid size-5 place-items-center rounded text-[0.625rem] font-black ${r === 'W' ? 'bg-pickle text-court' : 'bg-raised text-muted'}`}>
+        <span key={i} aria-hidden className={`grid size-5 place-items-center rounded text-[0.625rem] font-black ${r === 'W' ? 'bg-pickle text-ink' : 'bg-raised text-muted'}`}>
           {r}
         </span>
       ))}

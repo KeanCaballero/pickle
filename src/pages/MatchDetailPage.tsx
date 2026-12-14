@@ -50,10 +50,10 @@ export function MatchDetailPage() {
       </Link>
       <div className="mt-2 flex items-center gap-3">
         <h1 className="display numeric text-5xl">Match {matchNo(match.number)}</h1>
-        {live && <span className="rounded-full bg-paddle px-2.5 py-1 text-xs font-extrabold text-court">● {state.status === 'paused' ? 'PAUSED' : 'LIVE'}</span>}
+        {live && <span className="rounded-full bg-paddle px-2.5 py-1 text-xs font-extrabold text-ink">● {state.status === 'paused' ? 'PAUSED' : 'LIVE'}</span>}
       </div>
       {live && !isDemoMode && !online && (
-        <p role="status" className="mt-2 text-sm font-semibold text-paddle">Reconnecting… showing the last known score.</p>
+        <p role="status" className="mt-2 text-sm font-semibold text-live">Reconnecting… showing the last known score.</p>
       )}
       <p className="mt-1 text-sm text-muted">
         {new Date(match.started_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} ·{' '}
@@ -64,7 +64,7 @@ export function MatchDetailPage() {
         {(['A', 'B'] as const).map((t) => {
           const won = state.winner === t && !live
           return (
-            <div key={t} className={`flex items-center justify-between rounded-[var(--radius-panel)] px-5 py-4 ${won ? 'bg-ball text-court' : 'bg-surface'}`}>
+            <div key={t} className={`flex items-center justify-between rounded-[var(--radius-panel)] px-5 py-4 ${won ? 'bg-ball text-ink' : 'bg-surface'}`}>
               <div className="flex flex-col gap-1.5">
                 <span className="flex items-center gap-1.5 text-xs font-extrabold opacity-70">
                   TEAM {t} {won && <><Trophy className="size-3.5" aria-hidden /> WINNER</>}
@@ -109,7 +109,7 @@ export function MatchDetailPage() {
                 Score this match
               </button>
               <p className="mt-2 text-xs text-muted">Their phone stops scoring; points it hasn't synced yet won't count.</p>
-              {takeError && <p role="alert" className="mt-2 text-sm font-semibold text-paddle">{takeError}</p>}
+              {takeError && <p role="alert" className="mt-2 text-sm font-semibold text-live">{takeError}</p>}
             </>
           )}
         </div>
@@ -169,7 +169,7 @@ function FinalScoreSheet({ open, onClose, target, winBy, onSave }: {
         {field('A', a, setA)}
         {field('B', b, setB)}
       </div>
-      {error && <p role="alert" className="mt-3 text-sm font-semibold text-paddle">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm font-semibold text-live">{error}</p>}
       <button className="btn btn-primary mt-5 w-full" onClick={save}>Save final score</button>
     </Sheet>
   )

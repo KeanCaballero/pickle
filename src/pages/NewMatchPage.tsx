@@ -106,7 +106,7 @@ export function PickTeamsPage() {
         <span className="text-sm font-semibold text-muted">Play to</span>
         {[11, 15, 21].map((n) => (
           <button key={n} aria-pressed={target === n} onClick={() => setTarget(n)}
-            className={`display numeric min-h-11 min-w-14 rounded-xl text-2xl ${target === n ? 'bg-ball text-court' : 'bg-surface'}`}>
+            className={`display numeric min-h-11 min-w-14 rounded-xl text-2xl ${target === n ? 'bg-ball text-ink' : 'bg-surface'}`}>
             {n}
           </button>
         ))}
@@ -115,7 +115,7 @@ export function PickTeamsPage() {
 
       <div className="mt-6 grid grid-cols-2 gap-3">
         {(['A', 'B'] as const).map((team) => (
-          <section key={team} aria-label={`Team ${team}`} className={`rounded-[var(--radius-panel)] p-4 ${team === 'A' ? 'bg-ball text-court' : 'panel'}`}>
+          <section key={team} aria-label={`Team ${team}`} className={`rounded-[var(--radius-panel)] p-4 ${team === 'A' ? 'bg-ball text-ink' : 'panel'}`}>
             <div className="flex items-center justify-between">
               <h2 className="display text-3xl">Team {team}</h2>
               {size === 2 && teams[team].length === 2 && (
@@ -150,7 +150,7 @@ export function PickTeamsPage() {
             <li key={p.id}>
               <button onClick={() => toggle(p.id)} aria-pressed={team !== null}
                 className={`flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-bold uppercase ${
-                  team === 'A' ? 'bg-ball text-court' : team === 'B' ? 'bg-chalk text-court' : 'bg-surface'}`}>
+                  team === 'A' ? 'bg-ball text-ink' : team === 'B' ? 'bg-chalk text-court' : 'bg-surface'}`}>
                 <Avatar avatar={p.avatar} size="sm" />
                 <span className="truncate">{p.display_name}</span>
                 {team && <span className="ml-auto text-xs">{team}</span>}

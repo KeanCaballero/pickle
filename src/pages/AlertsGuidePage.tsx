@@ -15,8 +15,8 @@ const ALERTS = [
 
 function Steps({ title, children, first }: { title: string; children: ReactNode; first?: boolean }) {
   return (
-    <section aria-label={title} className={`rounded-[var(--radius-panel)] bg-surface p-5 ${first ? 'ring-2 ring-ball' : ''}`}>
-      <h2 className="text-lg font-extrabold">{title}{first && <span className="ml-2 text-xs font-bold text-ball">This device</span>}</h2>
+    <section aria-label={title} className={`rounded-[var(--radius-panel)] bg-surface p-5 ${first ? 'ring-2 ring-accent' : ''}`}>
+      <h2 className="text-lg font-extrabold">{title}{first && <span className="ml-2 text-xs font-bold text-accent">This device</span>}</h2>
       <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed">{children}</ol>
     </section>
   )
@@ -54,7 +54,7 @@ export function AlertsGuidePage() {
         </Link>
       </header>
 
-      <h1 className="display mt-8 flex items-center gap-3 text-5xl"><Bell className="size-9 text-ball" aria-hidden /> Turn alerts</h1>
+      <h1 className="display mt-8 flex items-center gap-3 text-5xl"><Bell className="size-9 text-accent" aria-hidden /> Turn alerts</h1>
       <p className="mt-3 text-muted">
         PICKLE can ping your phone when it&rsquo;s your turn, so you can sit, chat or grab water without watching the board.
         Alerts are off until you turn them on, and you choose which ones you get.

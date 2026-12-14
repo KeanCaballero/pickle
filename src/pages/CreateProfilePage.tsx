@@ -64,7 +64,7 @@ export function CreateProfilePage() {
             {AVATARS.map((a) => (
               <label key={a} className="cursor-pointer">
                 <input type="radio" name="avatar" value={a} checked={form.avatar === a} onChange={() => set('avatar')(a)} className="peer sr-only" />
-                <span className="grid aspect-square place-items-center rounded-xl bg-surface text-2xl peer-checked:bg-ball peer-focus-visible:outline-3 peer-focus-visible:outline-ball">
+                <span className="grid aspect-square place-items-center rounded-xl bg-surface text-2xl peer-checked:bg-ball peer-focus-visible:outline-3 peer-focus-visible:outline-accent">
                   {a}
                 </span>
               </label>

@@ -16,7 +16,7 @@ export function HistoryRow({ item, pid, nameOf, linked, tournament = false }: { 
   const opponents = item.roster.filter((r) => r.team === opp).sort((a, b) => a.position - b.position).map((r) => nameOf(r.player_id)).join(' + ')
   const body = (
     <>
-      <span className={`grid size-8 place-items-center rounded-lg text-sm font-black ${won ? 'bg-pickle text-court' : 'bg-raised text-muted'}`}>{won ? 'W' : 'L'}</span>
+      <span className={`grid size-8 place-items-center rounded-lg text-sm font-black ${won ? 'bg-pickle text-ink' : 'bg-raised text-muted'}`}>{won ? 'W' : 'L'}</span>
       <span className="min-w-0">
         <span className="block truncate text-sm font-bold uppercase">vs {opponents}</span>
         <span className="flex gap-2 text-xs text-muted">
@@ -26,7 +26,7 @@ export function HistoryRow({ item, pid, nameOf, linked, tournament = false }: { 
         </span>
       </span>
       {delta !== null ? (
-        <span className={`numeric font-extrabold ${delta >= 0 ? 'text-ball' : 'text-muted'}`}>{delta >= 0 ? '+' : '−'}{Math.abs(delta)}</span>
+        <span className={`numeric font-extrabold ${delta >= 0 ? 'text-accent' : 'text-muted'}`}>{delta >= 0 ? '+' : '−'}{Math.abs(delta)}</span>
       ) : <span />}
     </>
   )

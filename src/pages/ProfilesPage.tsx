@@ -98,7 +98,7 @@ export function ProfilesPage() {
         )
       )}
 
-      <Link to="/create-profile" className="btn mt-8 border-2 border-dashed border-line text-chalk hover:border-ball">
+      <Link to="/create-profile" className="btn mt-8 border-2 border-dashed border-line text-chalk hover:border-accent">
         <Plus className="size-5" aria-hidden /> New player
       </Link>
     </div>

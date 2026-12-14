@@ -253,7 +253,7 @@ function Live({ t, me, done, matches, label, isOrganizer, save, onNotice }: {
                 const m = matches.get(c.matchId)
                 return (
                   <li key={c.fid}>
-                    <Link to={`/matches/${c.matchId}`} className="block rounded-2xl bg-ball px-4 py-3 text-court">
+                    <Link to={`/matches/${c.matchId}`} className="block rounded-2xl bg-ball px-4 py-3 text-ink">
                       <span className="text-xs font-bold opacity-70">Court {c.court}</span>
                       <span className="mt-1 flex items-center gap-3">
                         <span className="min-w-0 flex-1 text-sm font-bold uppercase">{label(c.a)} <span className="opacity-60">vs</span> {label(c.b)}</span>
@@ -356,7 +356,7 @@ function GameRow({ s, f, done, label }: { s: TournamentState; f: Fixture; done: 
 function ChampionBanner({ t, done, label }: { t: Tournament; done: Finished; label: (team: string | null) => string }) {
   const winner = champion(t.state, done) ?? t.state.teams.find((x) => x.players.join() === [...t.championPlayers].sort().join())?.id ?? null
   return (
-    <section className="mt-5 rounded-[var(--radius-panel)] bg-ball p-5 text-court" aria-label="Champions">
+    <section className="mt-5 rounded-[var(--radius-panel)] bg-ball p-5 text-ink" aria-label="Champions">
       <p className="text-xs font-bold opacity-70">🏆 {t.state.matchFormat === 'singles' ? 'Champion' : 'Champions'}</p>
       <p className="display mt-1 text-4xl">{winner ? label(winner) : 'Decided'}</p>
     </section>

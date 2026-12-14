@@ -38,22 +38,22 @@ export function StatusPill() {
     tone = 'bg-raised text-chalk'
   } else if (!online || sync === 'offline') {
     text = 'Offline — saved on this device'
-    tone = 'bg-paddle text-court'
+    tone = 'bg-paddle text-ink'
   } else if (sync === 'auth') {
     return (
-      <Link to={playerId ? `/login/${playerId}` : '/profiles'} role="status" className="rounded-full bg-paddle px-3 py-1 text-xs font-bold text-court">
+      <Link to={playerId ? `/login/${playerId}` : '/profiles'} role="status" className="rounded-full bg-paddle px-3 py-1 text-xs font-bold text-ink">
         Sign in again to sync
       </Link>
     )
   } else if (sync === 'error') {
     text = 'Sync paused — saved on this device'
-    tone = 'bg-raised text-paddle'
+    tone = 'bg-raised text-live'
   } else if (pending > 0) {
     text = sync === 'retrying' ? `Retrying — ${pending} waiting` : `Syncing — ${pending} pending`
-    tone = 'bg-raised text-ball'
+    tone = 'bg-raised text-accent'
   } else {
     text = 'All synced'
-    tone = 'bg-ball text-court'
+    tone = 'bg-ball text-ink'
   }
 
   return (

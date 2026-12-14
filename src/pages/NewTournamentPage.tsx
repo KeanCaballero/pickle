@@ -83,7 +83,7 @@ export function NewTournamentPage({ store = tournamentStore }: { store?: Tournam
       <div role="radiogroup" aria-label="Format" className="flex flex-col gap-2">
         {(Object.keys(FORMAT_LABEL) as TournamentFormat[]).map((f) => (
           <button key={f} type="button" role="radio" aria-checked={format === f} onClick={() => setFormat(f)}
-            className={`rounded-2xl px-4 py-3 text-left ${format === f ? 'bg-ball text-court' : 'bg-surface'}`}>
+            className={`rounded-2xl px-4 py-3 text-left ${format === f ? 'bg-ball text-ink' : 'bg-surface'}`}>
             <span className="block font-extrabold">{FORMAT_LABEL[f]}</span>
             <span className={`block text-sm ${format === f ? 'opacity-80' : 'text-muted'}`}>{FORMAT_HELP[f]}</span>
           </button>

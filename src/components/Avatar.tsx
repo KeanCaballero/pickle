@@ -19,7 +19,7 @@ export function Avatar({ avatar, name, size = 'md', ring }: Props) {
       aria-label={name}
       aria-hidden={name ? undefined : true}
       className={`inline-grid shrink-0 place-items-center rounded-full bg-raised ${sizes[size]} ${
-        ring ? 'ring-2 ring-ball ring-offset-2 ring-offset-court' : ''
+        ring ? 'ring-2 ring-accent ring-offset-2 ring-offset-court' : ''
       }`}
     >
       <span aria-hidden>{avatar}</span>

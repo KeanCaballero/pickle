@@ -79,7 +79,7 @@ export function GroupPage() {
       </p>
 
       {duo && (
-        <section className="mt-5 rounded-[var(--radius-panel)] bg-ball p-5 text-court">
+        <section className="mt-5 rounded-[var(--radius-panel)] bg-ball p-5 text-ink">
           <h2 className="text-xs font-bold opacity-70">Best duo</h2>
           <p className="display mt-1 text-3xl">{duo.players.map(nameOf).join(' + ')}</p>
           <p className="numeric mt-1 text-sm font-bold">{duo.wins}–{duo.losses}</p>

@@ -33,7 +33,7 @@ export function AppLayout() {
                 end={to !== '/matches'}
                 className={({ isActive }) =>
                   `flex min-h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold ${
-                    isActive ? 'text-ball' : 'text-muted hover:text-chalk'
+                    isActive ? 'text-accent' : 'text-muted hover:text-chalk'
                   }`
                 }
               >

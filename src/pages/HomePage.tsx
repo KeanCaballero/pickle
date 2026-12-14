@@ -105,7 +105,7 @@ export function HomePage() {
 
       {data && data.live.length > 0 && (
         <section className="mt-6">
-          <h2 className="mb-2 text-sm font-bold text-paddle">Live now</h2>
+          <h2 className="mb-2 text-sm font-bold text-live">Live now</h2>
           <ul className="flex flex-col gap-2">
             {data.live.map((m) => <li key={m.id}><MatchCard match={m} roster={rosterOf(m.id)} players={players} meId={playerId} /></li>)}
           </ul>
@@ -169,7 +169,7 @@ export function HomePage() {
 
       {data && (
         data.recent.length === 0 ? (
-          <div className="mt-8 rounded-[var(--radius-panel)] bg-ball p-6 text-court">
+          <div className="mt-8 rounded-[var(--radius-panel)] bg-ball p-6 text-ink">
             <p className="display text-4xl">Your first game is waiting.</p>
             <p className="mt-2 font-medium">Play a match and your record, streaks and rank start here.</p>
           </div>

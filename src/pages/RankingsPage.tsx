@@ -128,7 +128,7 @@ export function RankRow({ rank, player, rating, wins, losses, form, me }: {
     <li>
       <Link
         to={`/players/${player.id}`}
-        className={`grid grid-cols-[1.75rem_auto_1fr_auto] items-center gap-3 rounded-2xl px-4 py-3 ${top ? 'bg-ball text-court' : 'bg-surface hover:bg-raised'} ${me && !top ? 'ring-1 ring-ball/60' : ''}`}
+        className={`grid grid-cols-[1.75rem_auto_1fr_auto] items-center gap-3 rounded-2xl px-4 py-3 ${top ? 'bg-ball text-ink' : 'bg-surface hover:bg-raised'} ${me && !top ? 'ring-1 ring-accent/60' : ''}`}
       >
         <span className="display numeric text-3xl">{rank}</span>
         <Avatar avatar={player.avatar} />

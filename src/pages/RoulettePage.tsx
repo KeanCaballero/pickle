@@ -154,7 +154,7 @@ function Setup({ groupId, onSpin }: { groupId: string; onSpin: (s: SharedState) 
         {players.map((p) => (
           <li key={p.id}>
             <button onClick={() => toggle(p.id)} aria-pressed={here.has(p.id)}
-              className={`flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-bold uppercase ${here.has(p.id) ? 'bg-ball text-court' : 'bg-surface'}`}>
+              className={`flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-bold uppercase ${here.has(p.id) ? 'bg-ball text-ink' : 'bg-surface'}`}>
               <Avatar avatar={p.avatar} size="sm" />
               <span className="truncate">{p.display_name}</span>
             </button>
@@ -180,7 +180,7 @@ function Setup({ groupId, onSpin }: { groupId: string; onSpin: (s: SharedState) 
         <span className="text-sm font-semibold text-muted">Play to</span>
         {[11, 15, 21].map((n) => (
           <button key={n} aria-pressed={target === n} onClick={() => setTarget(n)}
-            className={`display numeric min-h-11 min-w-12 rounded-xl text-2xl ${target === n ? 'bg-ball text-court' : 'bg-surface'}`}>
+            className={`display numeric min-h-11 min-w-12 rounded-xl text-2xl ${target === n ? 'bg-ball text-ink' : 'bg-surface'}`}>
             {n}
           </button>
         ))}
@@ -317,9 +317,9 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
               <div className="flex items-center justify-between gap-2">
                 <h2 className="display text-3xl">Court {i + 1}</h2>
                 {c.matchId && !done && (
-                  <span className="rounded-full bg-paddle px-2.5 py-1 text-xs font-extrabold text-court">● {match?.status === 'paused' ? 'PAUSED' : 'LIVE'}</span>
+                  <span className="rounded-full bg-paddle px-2.5 py-1 text-xs font-extrabold text-ink">● {match?.status === 'paused' ? 'PAUSED' : 'LIVE'}</span>
                 )}
-                {done && <span className="rounded-full bg-ball px-2.5 py-1 text-xs font-extrabold text-court">FINAL</span>}
+                {done && <span className="rounded-full bg-ball px-2.5 py-1 text-xs font-extrabold text-ink">FINAL</span>}
               </div>
               {c.teams ? (
                 <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">

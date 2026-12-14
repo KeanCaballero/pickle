@@ -109,7 +109,7 @@ export function PlayerProfilePage() {
       )}
 
       {met && vs && (
-        <section aria-label={`You vs ${who.display_name}`} className="mt-6 rounded-[var(--radius-panel)] bg-ball p-5 text-court">
+        <section aria-label={`You vs ${who.display_name}`} className="mt-6 rounded-[var(--radius-panel)] bg-ball p-5 text-ink">
           <h2 className="display text-3xl">You vs {who.display_name}</h2>
           <dl className="mt-3 grid grid-cols-2 gap-3">
             <VsStat label="Together" rec={vs.with} />

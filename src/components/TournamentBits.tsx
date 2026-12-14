@@ -14,7 +14,7 @@ function Row({ t }: { t: Tournament }) {
         <span className="block truncate font-extrabold">{t.state.name}</span>
         <span className="block truncate text-xs text-muted">{formatStart(t.state.startsAt)} · {settingsLine(t.state)}</span>
       </span>
-      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${t.status === 'live' ? 'bg-ball text-court' : 'bg-raised text-muted'}`}>{STATUS[t.status]}</span>
+      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${t.status === 'live' ? 'bg-ball text-ink' : 'bg-raised text-muted'}`}>{STATUS[t.status]}</span>
       <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
     </Link>
   )
@@ -78,7 +78,7 @@ export function ChampionBadge({ playerId }: { playerId: string }) {
   const n = useTitles(playerId)
   if (!n) return null
   return (
-    <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-ball px-3 py-1 text-sm font-extrabold text-court" aria-label={`${n} tournament ${n === 1 ? 'win' : 'wins'}`}>
+    <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-ball px-3 py-1 text-sm font-extrabold text-ink" aria-label={`${n} tournament ${n === 1 ? 'win' : 'wins'}`}>
       🏆 ×{n}
     </span>
   )

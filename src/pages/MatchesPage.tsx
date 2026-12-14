@@ -39,7 +39,7 @@ export function MatchesPage() {
 
       {live.length > 0 && (
         <section className="mt-6">
-          <h2 className="mb-2 text-sm font-bold text-paddle">Live now</h2>
+          <h2 className="mb-2 text-sm font-bold text-live">Live now</h2>
           <ul className="flex flex-col gap-2">
             {live.map((m) => <li key={m.id}><MatchCard match={m} roster={rosterOf(m.id)} players={players} meId={playerId} /></li>)}
           </ul>

@@ -35,7 +35,7 @@ export function AlertsSettings() {
     <section ref={ref} id="alerts" aria-labelledby="alerts-title" className="mt-10 w-full rounded-[var(--radius-panel)] bg-surface p-4 text-left">
       <div className="flex items-center justify-between gap-3">
         <h2 id="alerts-title" className="flex items-center gap-2 text-lg font-extrabold">
-          {on ? <Bell className="size-5 text-ball" aria-hidden /> : <BellOff className="size-5 text-muted" aria-hidden />} Turn alerts
+          {on ? <Bell className="size-5 text-accent" aria-hidden /> : <BellOff className="size-5 text-muted" aria-hidden />} Turn alerts
         </h2>
         {support === 'ok' && (
           <button
@@ -95,11 +95,11 @@ export function AlertsSettings() {
       )}
 
       {message && (
-        <p role={message.ok ? 'status' : 'alert'} className={`mt-3 text-sm font-bold ${message.ok ? 'text-ball' : 'text-fault'}`}>
+        <p role={message.ok ? 'status' : 'alert'} className={`mt-3 text-sm font-bold ${message.ok ? 'text-accent' : 'text-fault'}`}>
           {message.text}
         </p>
       )}
-      <Link to="/alerts" className="mt-3 inline-block text-sm font-bold text-ball underline underline-offset-4">How alerts work</Link>
+      <Link to="/alerts" className="mt-3 inline-block text-sm font-bold text-accent underline underline-offset-4">How alerts work</Link>
     </section>
   )
 }

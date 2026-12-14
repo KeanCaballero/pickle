@@ -24,11 +24,11 @@ export function MatchCard({ match, roster, players, meId }: Props) {
       <p className="flex items-center gap-2 text-xs font-semibold text-muted">
         <span className="numeric">Match {matchNo(match.number)}</span>
         <span>{date}</span>
-        {live && <span className="rounded-full bg-paddle px-2 py-0.5 font-extrabold text-court">● LIVE</span>}
+        {live && <span className="rounded-full bg-paddle px-2 py-0.5 font-extrabold text-ink">● LIVE</span>}
       </p>
       <span className="row-span-3 flex items-center gap-3">
         {result && (
-          <span className={`grid size-8 place-items-center rounded-lg text-sm font-black ${result === 'W' ? 'bg-pickle text-court' : 'bg-raised text-muted'}`}>
+          <span className={`grid size-8 place-items-center rounded-lg text-sm font-black ${result === 'W' ? 'bg-pickle text-ink' : 'bg-raised text-muted'}`}>
             {result}
           </span>
         )}
