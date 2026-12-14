@@ -290,3 +290,12 @@ describe('Roulette setup (M9 Part 2)', { timeout: 60_000 }, () => {
     expect(screen.getByText('Pick 2 players for each side')).toBeInTheDocument()
   })
 })
+
+describe('Roulette with two groups (M9 Part 2)', { timeout: 60_000 }, () => {
+  it('the group picker stays while a courts board is open, so you can switch groups', async () => {
+    const user = userEvent.setup()
+    await createLocalGroup(db, { name: 'Tuesday', created_by: ids.Kean! })
+    await spin(user)
+    expect(screen.getByRole('combobox', { name: 'Which group?' })).toBeInTheDocument()
+  })
+})

@@ -82,7 +82,7 @@ export function RoulettePage() {
 
   return (
     <div>
-      {myGroups && myGroups.length > 1 && !(shared.shared && shared.view) && (
+      {myGroups && myGroups.length > 1 && (
         <div className="mb-4">
           <label htmlFor="roulette-group" className="label mb-2 block">Which group?</label>
           <select id="roulette-group" className="field w-full" value={groupId ?? ''}
