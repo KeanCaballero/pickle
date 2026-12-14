@@ -70,7 +70,7 @@ export function MatchesPage() {
                 </select>
               </label>
             </div>
-            <Segmented<Range> label="Dates" value={f.range} onChange={(range) => set({ range })} options={[['all', 'All'], ['week', 'This week'], ['month', 'This month'], ['custom', 'Custom']]} />
+            <Segmented<Range> label="Dates" value={f.range} onChange={(range) => set({ range })} options={[['all', 'All'], ['week', 'Week'], ['month', 'Month'], ['custom', 'Custom']]} />
             {f.range === 'custom' && (
               <div className="grid grid-cols-2 gap-2">
                 <Field id="history-from" label="From" type="date" value={f.from} max={f.to || undefined} onChange={(e) => set({ from: e.target.value })} />

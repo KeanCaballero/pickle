@@ -92,7 +92,9 @@ export function HomePage() {
       )}
 
       {games && games.length > 0 && record && (
-        <Link to="/rankings" viewTransition aria-label="Overall PickleRank" className="pressable mt-5 grid grid-cols-3 gap-2">
+        <Link to="/rankings" viewTransition className="pressable mt-5 grid grid-cols-3 gap-2">
+          {/* Named by its content, so screen readers hear the numbers too. */}
+          <span className="sr-only">Overall PickleRank:</span>
           <Stat label="PickleRank" value={entry?.rating ?? '—'} sub={lastChange !== null ? formatDelta(lastChange) : '—'} />
           <Stat label="Rank" value={entry ? `#${entryIndex + 1}` : '—'} sub={board?.data ? `of ${board.data.length}` : 'Connect to see'} />
           <Stat label="Win rate" value={`${Math.round((record.winRate ?? 0) * 100)}%`} sub={`${record.games} ${record.games === 1 ? 'game' : 'games'}`} />

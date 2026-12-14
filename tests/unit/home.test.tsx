@@ -46,6 +46,15 @@ describe('Home (M9 Part 3)', { timeout: 60_000 }, () => {
     expect(within(tiles).getByText('4 games')).toBeInTheDocument()
   })
 
+  it('reads the tiles out: the link name carries the numbers, not just a label', async () => {
+    at('/home')
+    const tiles = await screen.findByRole('link', { name: /overall pickleRank/i }, WAIT)
+    const rating = String(await expectedRating(id.Kean!))
+    await within(tiles).findByText(rating, {}, WAIT)
+    expect(tiles).not.toHaveAttribute('aria-label')
+    expect(tiles).toHaveAccessibleName(new RegExp(`${rating}.*75%`))
+  })
+
   it('puts New match in the header, before the tiles', async () => {
     at('/home')
     const tiles = await screen.findByRole('link', { name: /overall pickleRank/i }, WAIT)

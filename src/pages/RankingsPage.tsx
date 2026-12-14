@@ -119,7 +119,7 @@ export function RankRow({ rank, player, rating, wins, losses, form, me }: {
       <Link
         to={`/players/${player.id}`}
         viewTransition
-        className={`grid min-h-15 grid-cols-[1.75rem_auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-4 py-2.5 ${top ? 'bg-ball text-ink' : me ? 'bg-raised' : 'bg-surface hover:bg-raised'}`}
+        className={`grid min-h-15 grid-cols-[1.75rem_auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-4 py-2.5 ${top ? 'bg-ball text-ink' : me ? 'bg-surface ring-2 ring-accent' : 'bg-surface hover:bg-raised'}`}
       >
         <span className="numeric text-[1.25rem] font-semibold">{rank}</span>
         <Avatar avatar={player.avatar} />
