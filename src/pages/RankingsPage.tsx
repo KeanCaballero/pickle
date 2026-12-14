@@ -134,12 +134,13 @@ export function RankRow({ rank, player, rating, wins, losses, form, me }: {
         <Avatar avatar={player.avatar} />
         <span className="min-w-0">
           <span className="block truncate font-extrabold">{player.display_name}{me && <span className="sr-only"> (you)</span>}</span>
-          <span className="mt-0.5 flex items-center gap-2">
-            <span className={`numeric text-sm ${top ? 'opacity-70' : 'text-muted'}`}>{wins}–{losses}</span>
-            <Form form={form} />
+          <span className="mt-0.5 flex min-w-0 items-center gap-2 overflow-hidden">
+            <span className={`numeric shrink-0 text-sm whitespace-nowrap ${top ? 'opacity-70' : 'text-muted'}`}>{wins}–{losses}</span>
+            {/* Phones show the last 3; Part 3 redesigns this row. */}
+            <Form form={form} className="max-sm:[&>*:nth-child(n+4)]:hidden" />
           </span>
         </span>
-        <span className="display numeric text-4xl" aria-label={`PickleRank ${rating}`}>{rating}</span>
+        <span className="display numeric text-3xl sm:text-4xl" aria-label={`PickleRank ${rating}`}>{rating}</span>
       </Link>
     </li>
   )

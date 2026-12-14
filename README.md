@@ -82,6 +82,8 @@ Without `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` (see `.env.example
 | `npm run build` | Typecheck + production build |
 | `npm run test:build` | Checks on `dist/` (landing split, every chunk precached) — run after `build` |
 | `npm run e2e` | Playwright: security headers, reduced motion, and the offline match against the live backend |
+| `npm run visual` | Screenshots of the main screens (phone, tablet × dark, light) on demo data, plus axe accessibility checks |
+| `npm run visual:update` | Re-record those screenshots after an intended design change |
 
 ## Install the app
 
