@@ -17,7 +17,7 @@ import { db } from '../db/schema'
 import { bestPartners, topRival, type ProfileMatch } from '../domain/profile'
 import { playerRecord, type Result } from '../domain/stats'
 import type { TeamId } from '../domain/types'
-import type { HistoryItem } from '../sync/overall'
+import { useMyGames } from '../app/myGames'
 
 const RECENT = 5
 
@@ -32,28 +32,13 @@ export function HomePage() {
   const groups = useMyGroups()
   const tournamentIds = useTournamentMatchIds()
   const board = useOverall()
+  const games = useMyGames()
+  const recent = games?.slice(0, RECENT)
 
   const data = useLiveQuery(async () => {
     const me = playerId ?? ''
-    const [all, roster, allPlayers, groupRows] = await Promise.all([
-      listMatches(db), db.match_players.toArray(), db.players.toArray(), db.groups.toArray(),
-    ])
+    const [all, roster] = await Promise.all([listMatches(db), db.match_players.toArray()])
     const mineIds = new Set(roster.filter((r) => r.player_id === me).map((r) => r.match_id))
-    const names = new Map(allPlayers.map((p) => [p.id, p]))
-    const groupName = new Map(groupRows.map((g) => [g.id, g.name]))
-    // Every match I played, from every group (left ones too), newest first.
-    const recent: HistoryItem[] = all
-      .filter((m) => mineIds.has(m.id) && m.status === 'completed' && m.winner)
-      .sort((a, b) => (b.finished_at ?? '').localeCompare(a.finished_at ?? ''))
-      .slice(0, RECENT)
-      .map((m) => ({
-        match: m,
-        roster: roster.filter((r) => r.match_id === m.id).map((r) => ({
-          ...r, display_name: names.get(r.player_id)?.display_name ?? '?', avatar: names.get(r.player_id)?.avatar ?? '?',
-        })),
-        groupName: groupName.get(m.group_id) ?? '',
-        delta: null,
-      }))
     // My finished games from every group, for my record, partners and rival.
     const played: ProfileMatch[] = all
       .filter((m) => mineIds.has(m.id) && m.status === 'completed' && m.winner && m.finished_at)
@@ -64,7 +49,7 @@ export function HomePage() {
     const record = playerRecord(played.map((m) => ({ id: m.id, finished_at: m.finished_at, winner: m.winner, myTeam: m.teams.A.includes(me) ? 'A' : 'B' })))
     const partner = bestPartners(me, played)[0] ?? null
     const rival = topRival(me, played)
-    return { live: all.filter((m) => m.status === 'active' || m.status === 'paused'), roster, recent, record, partner, rival }
+    return { live: all.filter((m) => m.status === 'active' || m.status === 'paused'), roster, record, partner, rival }
   }, [playerId])
 
   const cards = useLiveQuery(async () => {
@@ -167,7 +152,7 @@ export function HomePage() {
       )}
 
       {data && (
-        data.recent.length === 0 ? (
+        !recent?.length ? (
           <div className="mt-8 rounded-[var(--radius-panel)] bg-ball p-6 text-ink">
             <p className="display text-4xl">Your first game is waiting.</p>
             <p className="mt-2 font-medium">Play a match and your record, streaks and rank start here.</p>
@@ -179,7 +164,7 @@ export function HomePage() {
               <Link to={`/players/${playerId}`} className="text-sm font-semibold text-muted hover:text-chalk">All</Link>
             </div>
             <ul className="flex flex-col gap-2">
-              {data.recent.map((it) => (
+              {recent.map((it) => (
                 <li key={it.match.id}><HistoryRow item={it} pid={playerId ?? ''} nameOf={nameOf} linked tournament={tournamentIds.has(it.match.id)} /></li>
               ))}
             </ul>

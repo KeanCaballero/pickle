@@ -93,7 +93,7 @@ describe('Player profile', () => {
     expect(screen.getByLabelText('PickleRank 1016')).toBeInTheDocument()
     const history = (await screen.findByRole('heading', { name: /match history/i })).parentElement!
     expect(await within(history).findByText('+16')).toBeInTheDocument()
-    expect(within(history).getByText(/vs mark \+ jay/i)).toBeInTheDocument()
+    expect(within(history).getByText(/beat mark & jay/i)).toBeInTheDocument()
     expect(within(history).getByText('Crew')).toBeInTheDocument()
   })
 
@@ -139,7 +139,7 @@ describe('Home', () => {
     expect(card).toHaveAttribute('href', `/groups/${gid}`)
     expect(within(card).getByText('#2')).toBeInTheDocument()
     const recent = (await screen.findByRole('heading', { name: /recent matches/i })).closest('section')!
-    expect(within(recent).getByText(/vs mark \+ jay/i)).toBeInTheDocument()
+    expect(within(recent).getByText(/beat mark & jay/i)).toBeInTheDocument()
     expect(within(recent).getByText('Crew')).toBeInTheDocument()
   })
 
@@ -150,7 +150,7 @@ describe('Home', () => {
     await db.group_members.where('group_id').equals(gid).delete()
     at('/home')
     const recent = (await screen.findByRole('heading', { name: /recent matches/i })).closest('section')!
-    expect(within(recent).getByText(/vs mark \+ jay/i)).toBeInTheDocument()
+    expect(within(recent).getByText(/beat mark & jay/i)).toBeInTheDocument()
     expect(within(recent).getByText('Former group')).toBeInTheDocument()
   })
 })
