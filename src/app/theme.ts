@@ -38,6 +38,17 @@ export function applyTheme(p: ThemePref): Theme {
   return t
 }
 
+/** App-wide: while the pref is System, follow the phone's light/dark switch on every screen. */
+export function watchSystemTheme(): () => void {
+  if (typeof matchMedia !== 'function') return () => {}
+  const mq = matchMedia(QUERY)
+  const onChange = () => {
+    if (getThemePref() === 'system') applyTheme('system')
+  }
+  mq.addEventListener('change', onChange)
+  return () => mq.removeEventListener('change', onChange)
+}
+
 export function useTheme() {
   const [pref, setPrefState] = useState<ThemePref>(getThemePref)
   const [resolved, setResolved] = useState<Theme>(() => resolveTheme(pref, systemDark()))

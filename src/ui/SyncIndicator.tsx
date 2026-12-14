@@ -45,11 +45,14 @@ export function useJustSynced(pending: number, online: boolean) {
   useEffect(() => {
     const was = prev.current
     prev.current = pending
-    if (!(was > 0 && pending === 0 && online)) return
-    setOn(true)
+    if (was > 0 && pending === 0 && online) setOn(true)
+  }, [pending, online])
+  // Its own effect, so a change in pending or online can't cancel the turn-off.
+  useEffect(() => {
+    if (!on) return
     const t = setTimeout(() => setOn(false), 3000)
     return () => clearTimeout(t)
-  }, [pending, online])
+  }, [on])
   return on
 }
 

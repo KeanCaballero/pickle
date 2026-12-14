@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { applyTheme, getThemePref, resolveTheme, useTheme } from '../../src/app/theme'
+import { applyTheme, getThemePref, resolveTheme, useTheme, watchSystemTheme } from '../../src/app/theme'
 
 let systemDark = true
 let listeners: ((e: { matches: boolean }) => void)[] = []
@@ -58,5 +58,18 @@ describe('theme preference', () => {
     flipSystem(false)
     expect(result.current.resolved).toBe('dark')
     expect(document.documentElement.dataset.theme).toBe('dark')
+  })
+
+  it('follows the phone on every screen, not only while Me is open (system pref only)', () => {
+    const stop = watchSystemTheme()
+    applyTheme('system')
+    flipSystem(false)
+    expect(document.documentElement.dataset.theme).toBe('light')
+    localStorage.setItem('pickle.theme', 'dark')
+    applyTheme('dark')
+    flipSystem(true)
+    flipSystem(false)
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    stop()
   })
 })

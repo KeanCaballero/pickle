@@ -71,4 +71,15 @@ describe('sync indicator (M9)', () => {
     rerender({ pending: 0, online: false })
     expect(result.current).toBe(false)
   })
+
+  it('justSynced still turns off when the connection flickers during the 3 seconds', () => {
+    vi.useFakeTimers()
+    const { result, rerender } = renderHook(({ pending, online }) => useJustSynced(pending, online), { initialProps: { pending: 2, online: true } })
+    rerender({ pending: 0, online: true })
+    expect(result.current).toBe(true)
+    rerender({ pending: 0, online: false })
+    rerender({ pending: 0, online: true })
+    act(() => { vi.advanceTimersByTime(3000) })
+    expect(result.current).toBe(false)
+  })
 })
