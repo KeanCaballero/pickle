@@ -138,7 +138,7 @@ describe('Home', () => {
     const card = await within(mine).findByRole('link', { name: /crew/i })
     expect(card).toHaveAttribute('href', `/groups/${gid}`)
     expect(within(card).getByText('#2')).toBeInTheDocument()
-    const recent = (await screen.findByRole('heading', { name: /recent matches/i })).closest('section')!
+    const recent = (await screen.findByRole('heading', { name: /recent games/i })).closest('section')!
     expect(within(recent).getByText(/beat mark & jay/i)).toBeInTheDocument()
     expect(within(recent).getByText('Crew')).toBeInTheDocument()
   })
@@ -149,7 +149,7 @@ describe('Home', () => {
     await db.groups.delete(gid)
     await db.group_members.where('group_id').equals(gid).delete()
     at('/home')
-    const recent = (await screen.findByRole('heading', { name: /recent matches/i })).closest('section')!
+    const recent = (await screen.findByRole('heading', { name: /recent games/i })).closest('section')!
     expect(within(recent).getByText(/beat mark & jay/i)).toBeInTheDocument()
     expect(within(recent).getByText('Former group')).toBeInTheDocument()
   })
