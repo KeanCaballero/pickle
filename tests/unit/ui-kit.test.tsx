@@ -48,6 +48,11 @@ describe('ui kit (M9)', () => {
     expect(b).toBeDisabled()
   })
 
+  it('Button with href is a plain link (same page or another site)', () => {
+    render(<Button variant="quiet" href="#how">See how it works</Button>)
+    expect(screen.getByRole('link', { name: 'See how it works' })).toHaveAttribute('href', '#how')
+  })
+
   it('ListRow with to makes the whole row one link', () => {
     inRouter(<List label="Groups"><ListRow to="/groups/1" title="Sunday Crew" subtitle="6 members" chevron /></List>)
     const links = screen.getAllByRole('link')

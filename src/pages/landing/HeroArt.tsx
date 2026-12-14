@@ -72,10 +72,10 @@ function Ball() {
 function ScoreCard() {
   const s = DEMO.liveMatch
   return (
-    <div data-animate="hero-score" className="absolute bottom-[14%] -left-[2%] w-[64%] rounded-2xl bg-chalk p-4 text-court shadow-[0_24px_48px_rgba(0,0,0,0.45)]">
+    <div data-animate="hero-score" className="absolute bottom-[14%] -left-[2%] w-[64%] rounded-2xl bg-text p-4 text-page shadow-[0_24px_48px_rgba(0,0,0,0.45)]">
       <div className="flex items-center justify-between text-[0.625rem] font-extrabold">
-        <span>MATCH {s.number}</span>
-        <span className="rounded-full bg-court px-2 py-0.5 text-accent">GAME COMPLETE</span>
+        <span>Match {s.number}</span>
+        <span className="rounded-full bg-page px-2 py-0.5 text-accent">Game complete</span>
       </div>
       <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-x-3">
         <span className="truncate text-sm font-extrabold">{s.teamA}</span>
@@ -92,7 +92,7 @@ function RankCard() {
     <div data-animate="hero-rank" className="absolute top-[9%] left-0 w-[44%] rounded-2xl border border-line bg-surface p-4 shadow-[0_24px_48px_rgba(0,0,0,0.4)]">
       <p className="text-[0.625rem] font-extrabold text-muted">PICKLERANK</p>
       <p className="mt-1 flex items-baseline gap-2">
-        <span data-animate="hero-rank-counter" className="brand-display numeric text-5xl text-chalk">1128</span>
+        <span data-animate="hero-rank-counter" className="brand-display numeric text-5xl text-text">1128</span>
         <span className="text-xs font-extrabold text-accent">▲ 16</span>
       </p>
       <div className="mt-2 flex gap-1">
@@ -110,7 +110,7 @@ function AvatarStack() {
   return (
     <div data-animate="hero-avatars" className="absolute right-[4%] bottom-[3%] flex -space-x-3">
       {['🦊', '🌊', '🐻', '⚡'].map((a) => (
-        <span key={a} className="grid size-11 place-items-center rounded-full border-2 border-court bg-raised text-xl">
+        <span key={a} className="grid size-11 place-items-center rounded-full border-2 border-page bg-raised text-xl">
           {a}
         </span>
       ))}
