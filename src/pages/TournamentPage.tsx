@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUp } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Coins, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useGroupLeague } from '../app/league'
@@ -66,7 +66,7 @@ function TournamentView({ t, store }: { t: Tournament; store: TournamentStore })
       <Link to={`/groups/${t.groupId}`} className="inline-flex min-h-11 items-center gap-2 font-semibold text-muted">
         <ArrowLeft className="size-5" aria-hidden /> Group
       </Link>
-      <p className="mt-2 text-sm font-bold text-muted">🏆 Tournament · {formatStart(s.startsAt)}</p>
+      <p className="mt-2 flex items-center gap-1.5 text-sm font-bold text-muted"><Trophy className="size-4" aria-hidden /> Tournament · {formatStart(s.startsAt)}</p>
       <h1 className="display mt-1 text-[1.875rem] break-words">{s.name}</h1>
       <p className="mt-1 text-sm font-semibold text-muted">{settingsLine(s)}</p>
       <p className="mt-1 text-sm text-muted">Run by {nameOf(t.organizerId)}{isOrganizer ? ' (you)' : ''}</p>
@@ -290,7 +290,7 @@ function Live({ t, me, done, matches, label, isOrganizer, save, onNotice }: {
                   <td className="py-2 font-bold">
                     {label(r.team)}
                     {s.withdrawn.includes(r.team) && <span className="ml-2 text-xs font-semibold text-muted">withdrew</span>}
-                    {r.coin && <span className="ml-2 text-xs font-semibold text-muted" title="Tied on everything: placed by a coin flip">🪙 coin flip</span>}
+                    {r.coin && <span className="ml-2 text-xs font-semibold text-muted" title="Tied on everything: placed by a coin flip"><Coins className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />coin flip</span>}
                   </td>
                   <td className="numeric text-right font-extrabold">{r.wins}–{r.losses}</td>
                   <td className="numeric text-right">{r.pointsFor - r.pointsAgainst > 0 ? '+' : ''}{r.pointsFor - r.pointsAgainst}</td>
@@ -357,7 +357,7 @@ function ChampionBanner({ t, done, label }: { t: Tournament; done: Finished; lab
   const winner = champion(t.state, done) ?? t.state.teams.find((x) => x.players.join() === [...t.championPlayers].sort().join())?.id ?? null
   return (
     <section className="mt-5 rounded-[var(--radius-panel)] bg-ball p-5 text-ink" aria-label="Champions">
-      <p className="text-xs font-bold opacity-70">🏆 {t.state.matchFormat === 'singles' ? 'Champion' : 'Champions'}</p>
+      <p className="flex items-center gap-1 text-xs font-bold opacity-70"><Trophy className="size-3.5" aria-hidden /> {t.state.matchFormat === 'singles' ? 'Champion' : 'Champions'}</p>
       <p className="display mt-1 text-4xl">{winner ? label(winner) : 'Decided'}</p>
     </section>
   )

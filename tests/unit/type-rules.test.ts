@@ -20,4 +20,8 @@ describe('type rules (M9)', () => {
   it('nothing smaller than 12px in the app (the landing page phone illustration is a picture)', () => {
     expect(grepSrc(/text-\[0\.[0-6]\d*rem\]|text-\[(8|9|10|11)px\]/, { exclude: [/pages\/landing\//, /LandingPage\.tsx/] })).toEqual([])
   })
+
+  it('no emoji in app controls or labels (avatars and landing excepted)', () => {
+    expect(grepSrc(/🏆|🪙|🔔|🥇|🥈|🥉/u, { exclude: [/pages[\\/]landing/, /LandingPage\.tsx/, /^\s*(\/\*\*|\*|\/\/)/] })).toEqual([])
+  })
 })

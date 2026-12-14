@@ -1,3 +1,4 @@
+import { Trophy } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { matchNo } from '../app/hooks'
 import type { TeamId } from '../domain/types'
@@ -20,7 +21,7 @@ export function HistoryRow({ item, pid, nameOf, linked, tournament = false }: { 
       <span className="min-w-0">
         <span className="block truncate text-sm font-bold">vs {opponents}</span>
         <span className="flex gap-2 text-xs text-muted">
-          {tournament && <span className="shrink-0 font-bold" title="Tournament game">🏆</span>}
+          {tournament && <Trophy className="size-4 shrink-0 text-muted" role="img" aria-label="Tournament game" />}
           <span className="truncate font-semibold">{item.groupName || 'Former group'}</span>
           <span className="numeric">Match {matchNo(match.number)} · {side === 'A' ? match.score_a : match.score_b}–{side === 'A' ? match.score_b : match.score_a}</span>
         </span>
