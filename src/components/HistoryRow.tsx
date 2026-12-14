@@ -1,37 +1,33 @@
 import { Trophy } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { matchNo } from '../app/hooks'
-import type { TeamId } from '../domain/types'
+import { formatDelta, gameLine } from '../domain/gameLine'
 import type { HistoryItem } from '../sync/overall'
+import { Chip } from '../ui/Chip'
 
-const sideOf = (pid: string, item: HistoryItem): TeamId | null =>
-  item.roster.find((r) => r.player_id === pid)?.team ?? null
-
-/** One finished match from `pid`'s side: result, opponents, group, score, rating change. */
+/** One finished game from `pid`'s side: "Beat Sam & Jay · with Mariel · Crew", score and +/−. */
 export function HistoryRow({ item, pid, nameOf, linked, tournament = false }: { item: HistoryItem; pid: string; nameOf: (id: string) => string; linked: boolean; tournament?: boolean }) {
-  const { match } = item
-  const side = sideOf(pid, item) ?? 'A'
-  const opp: TeamId = side === 'A' ? 'B' : 'A'
-  const won = match.winner === side
-  const delta = item.delta
-  const opponents = item.roster.filter((r) => r.team === opp).sort((a, b) => a.position - b.position).map((r) => nameOf(r.player_id)).join(' + ')
+  const g = gameLine(item, pid, nameOf)
   const body = (
     <>
-      <span className={`grid size-8 place-items-center rounded-lg text-sm font-black ${won ? 'bg-pickle text-ink' : 'bg-raised text-muted'}`}>{won ? 'W' : 'L'}</span>
+      <Chip tone={g.won ? 'win' : 'loss'} label={g.won ? 'Won' : 'Lost'}>{g.won ? 'W' : 'L'}</Chip>
       <span className="min-w-0">
-        <span className="block truncate text-sm font-bold">vs {opponents}</span>
-        <span className="flex gap-2 text-xs text-muted">
-          {tournament && <Trophy className="size-4 shrink-0 text-muted" role="img" aria-label="Tournament game" />}
-          <span className="truncate font-semibold">{item.groupName || 'Former group'}</span>
-          <span className="numeric">Match {matchNo(match.number)} · {side === 'A' ? match.score_a : match.score_b}–{side === 'A' ? match.score_b : match.score_a}</span>
+        <span className="block truncate font-semibold">{g.title}</span>
+        <span className="flex min-w-0 items-center gap-1 text-[0.8125rem] text-muted">
+          {tournament && <Trophy className="size-4 shrink-0" role="img" aria-label="Tournament game" />}
+          {g.partner && <span className="shrink-0">{g.partner} ·</span>}
+          <span className="truncate">{item.groupName || 'Former group'}</span>
         </span>
       </span>
-      {delta !== null ? (
-        <span className={`numeric font-extrabold ${delta >= 0 ? 'text-accent' : 'text-muted'}`}>{delta >= 0 ? '+' : '−'}{Math.abs(delta)}</span>
-      ) : <span />}
+      <span className="text-right">
+        <span className="numeric block font-semibold whitespace-nowrap">{g.score}</span>
+        {g.delta !== null && (
+          <span className={`numeric block text-[0.8125rem] font-semibold ${g.delta >= 0 ? 'text-win' : 'text-live'}`} aria-label={`PickleRank ${g.delta >= 0 ? 'up' : 'down'} ${Math.abs(g.delta)}`}>
+            {formatDelta(g.delta)}
+          </span>
+        )}
+      </span>
     </>
   )
-  const cls = 'grid grid-cols-[auto_1fr_auto] items-center gap-3 rounded-2xl bg-surface px-4 py-3'
-  return linked ? <Link to={`/matches/${match.id}`} className={`${cls} hover:bg-raised`}>{body}</Link> : <div className={cls}>{body}</div>
+  const cls = 'grid min-h-15 grid-cols-[auto_1fr_auto] items-center gap-3 rounded-2xl bg-surface px-4 py-2.5'
+  return linked ? <Link to={`/matches/${item.match.id}`} viewTransition className={`${cls} hover:bg-raised`}>{body}</Link> : <div className={cls}>{body}</div>
 }
-

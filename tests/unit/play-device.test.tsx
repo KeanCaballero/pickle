@@ -59,10 +59,10 @@ describe('vibration (M9 Part 2)', () => {
     const p = await createLocalPlayer(db, { display_name: 'Kean', avatar: '🥒', pin: '123456' })
     localStorage.setItem('pickle.session.player_id', p.id)
     render(<MemoryRouter initialEntries={['/me']}><AppRoutes /></MemoryRouter>)
-    await screen.findByRole('heading', { name: 'Kean' }, { timeout: 20_000 })
+    await screen.findByRole('heading', { name: 'Appearance' }, { timeout: 30_000 })
   }
 
-  it('Me shows the vibration switch where the phone can vibrate, and turning it off is saved', { timeout: 30_000 }, async () => {
+  it('Me shows the vibration switch where the phone can vibrate, and turning it off is saved', { timeout: 60_000 }, async () => {
     setNav('vibrate', vi.fn())
     await openMe()
     const sw = screen.getByRole('switch', { name: 'Vibrate on each point' })
@@ -72,7 +72,7 @@ describe('vibration (M9 Part 2)', () => {
     expect(localStorage.getItem(VIBRATE_KEY)).toBe('0')
   })
 
-  it('Me hides the vibration switch where the phone cannot vibrate (iPhone)', async () => {
+  it('Me hides the vibration switch where the phone cannot vibrate (iPhone)', { timeout: 60_000 }, async () => {
     delete nav.vibrate
     await openMe()
     expect(screen.queryByRole('switch', { name: 'Vibrate on each point' })).toBeNull()

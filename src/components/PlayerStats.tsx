@@ -9,6 +9,7 @@ import {
 } from '../domain/analytics'
 import { headToHead, type ProfileMatch } from '../domain/profile'
 import type { MatchFormat, TeamId } from '../domain/types'
+import { Segmented } from '../ui'
 import { LineChart } from './LineChart'
 
 type FormatFilter = 'all' | MatchFormat
@@ -99,14 +100,8 @@ export function PlayerStats({ playerId, name }: { playerId: string; name: string
                 {groupNames.map(([id, n]) => <option key={id} value={id}>{n}</option>)}
               </select>
             </label>
-            <div role="radiogroup" aria-label="Format" className="flex rounded-xl bg-surface p-1">
-              {(['all', 'singles', 'doubles'] as const).map((f) => (
-                <button key={f} type="button" role="radio" aria-checked={format === f} onClick={() => setFormat(f)}
-                  className={`min-h-10 rounded-lg px-3 text-sm font-bold ${format === f ? 'bg-chalk text-court' : 'text-muted'}`}>
-                  {f === 'all' ? 'All' : f === 'singles' ? 'Singles' : 'Doubles'}
-                </button>
-              ))}
-            </div>
+            <Segmented<FormatFilter> label="Format" className="w-full sm:w-auto" value={format} onChange={setFormat}
+              options={[['all', 'All'], ['singles', 'Singles'], ['doubles', 'Doubles']]} />
           </div>
           {groupId && !inGroup && (
             <p className="text-xs text-muted">You're not in this group, so the chart shows the overall PickleRank.</p>
@@ -185,7 +180,9 @@ function Records({ games }: { games: Game[] }) {
   )
 }
 
-function Months({ rows }: { rows: MonthRow[] }) {
+function Months({ rows: all }: { rows: MonthRow[] }) {
+  const rows = all.filter((r) => r.games > 0)
+  if (rows.length === 0) return <p className="rounded-2xl bg-surface px-4 py-3 text-[0.9375rem] text-muted">No games in the last 6 months.</p>
   return (
     <table aria-label="Monthly" className="w-full overflow-hidden rounded-2xl bg-surface text-sm">
       <thead className="text-left text-xs text-muted">
@@ -199,7 +196,7 @@ function Months({ rows }: { rows: MonthRow[] }) {
       </thead>
       <tbody>
         {rows.map((r) => (
-          <tr key={r.month} className={`border-t border-line ${r.best ? 'bg-ball/15 font-bold' : ''} ${r.games ? '' : 'text-muted'}`}>
+          <tr key={r.month} className={`border-t border-line ${r.best ? 'bg-ball/15 font-bold' : ''}`}>
             <td className="px-3 py-2">{monthName(r.month)}{r.best && <span className="sr-only"> (best month)</span>}</td>
             <td className="numeric px-2 py-2 text-right">{r.games}</td>
             <td className="numeric px-2 py-2 text-right">{r.games ? `${r.wins}–${r.losses}` : '—'}</td>

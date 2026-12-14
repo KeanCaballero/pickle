@@ -1,45 +1,60 @@
-import { History, LogOut, ShieldCheck } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Bug, Download, History, LogOut, ShieldCheck } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { useIsAdmin } from '../app/admin'
 import { auth } from '../app/auth'
 import { useSession } from '../app/session'
-import { AlertsSettings } from '../components/AlertsSettings'
-import { Avatar } from '../components/Avatar'
-import { ChampionBadge } from '../components/TournamentBits'
-import { turnOffAlerts } from '../lib/push'
 import { useTheme, type ThemePref } from '../app/theme'
+import { AlertsSettings } from '../components/AlertsSettings'
+import { PlayerOverview } from '../components/PlayerOverview'
+import { useInstall } from '../lib/install'
+import { turnOffAlerts } from '../lib/push'
 import { canVibrate, useVibrationSetting } from '../lib/vibration'
-import { Segmented, Switch } from '../ui'
+import { List, ListRow, PageHeader, Segmented, Switch } from '../ui'
 
+const REPORT_URL = 'https://github.com/KeanCaballero/pickle/issues/new'
+const icon = (Icon: typeof Bug) => <Icon className="size-5 text-muted" aria-hidden />
+
+/** Me: your PickleRank, stats and partners, then your settings. */
 export function ProfilePage() {
   const { player, signOut } = useSession()
   const navigate = useNavigate()
   const admin = useIsAdmin()
   const theme = useTheme()
+  const install = useInstall()
   if (!player) return null
+
+  async function switchPlayer() {
+    await turnOffAlerts()
+    await auth.signOut()
+    signOut()
+    navigate('/profiles', { replace: true })
+  }
+
   return (
-    <div className="flex flex-col items-center pt-6 text-center">
-      <Avatar avatar={player.avatar} size="xl" />
-      <h1 className="display mt-5 text-[1.875rem]">{player.display_name}</h1>
-      <p className="mt-2 text-sm text-muted">Playing since {new Date(player.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</p>
-      <ChampionBadge playerId={player.id} />
-      <Link to="/matches" viewTransition className="btn btn-ghost mt-6">
-        <History className="size-5" aria-hidden /> Your games
-      </Link>
-      <AlertsSettings />
-      <section aria-labelledby="appearance-title" className="mt-6 w-full max-w-md text-left">
-        <h2 id="appearance-title" className="label mb-2">Appearance</h2>
-        <Segmented<ThemePref> label="Appearance" value={theme.pref} onChange={theme.setPref} options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} />
-      </section>
-      {canVibrate() && <VibrationSetting />}
-      {admin && (
-        <Link to="/admin" className="btn btn-ghost mt-10">
-          <ShieldCheck className="size-5" aria-hidden /> Admin
-        </Link>
-      )}
-      <button className={`btn btn-ghost ${admin ? 'mt-3' : 'mt-10'}`} onClick={async () => { await turnOffAlerts(); await auth.signOut(); signOut(); navigate('/profiles', { replace: true }) }}>
-        <LogOut className="size-5" aria-hidden /> Switch player
-      </button>
+    <div className="pb-6">
+      <PageHeader title="Me" />
+      <PlayerOverview playerId={player.id} self />
+      <p className="mt-4 text-[0.8125rem] text-muted">Playing since {new Date(player.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</p>
+
+      <h2 className="mt-8 mb-2 text-[0.9375rem] font-semibold">Settings</h2>
+      <div className="flex flex-col gap-5">
+        <AlertsSettings />
+        <section aria-labelledby="appearance-title">
+          <h3 id="appearance-title" className="label mb-2">Appearance</h3>
+          <Segmented<ThemePref> label="Appearance" value={theme.pref} onChange={theme.setPref} options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} />
+        </section>
+        {canVibrate() && <VibrationSetting />}
+      </div>
+
+      <List label="More" className="mt-6">
+        <ListRow to="/matches" leading={icon(History)} title="Your games" chevron />
+        {!install.installed && (install.canPrompt
+          ? <ListRow onClick={() => void install.prompt()} leading={icon(Download)} title="Install app" subtitle="Add PICKLE to your home screen" />
+          : <ListRow to="/alerts" leading={icon(Download)} title="Install app" subtitle="Add PICKLE to your home screen" chevron />)}
+        <ListRow href={REPORT_URL} leading={icon(Bug)} title="Report a problem" subtitle="Opens GitHub in a new tab" />
+        {admin && <ListRow to="/admin" leading={icon(ShieldCheck)} title="Admin" chevron />}
+        <ListRow onClick={() => void switchPlayer()} leading={icon(LogOut)} title="Switch player" />
+      </List>
     </div>
   )
 }
@@ -47,8 +62,8 @@ export function ProfilePage() {
 function VibrationSetting() {
   const [on, set] = useVibrationSetting()
   return (
-    <section aria-labelledby="vibration-title" className="mt-6 w-full max-w-md text-left">
-      <h2 id="vibration-title" className="label mb-2">Vibration</h2>
+    <section aria-labelledby="vibration-title">
+      <h3 id="vibration-title" className="label mb-2">Vibration</h3>
       <Switch label="Vibrate on each point" hint="A short buzz when you tap a score" checked={on} onChange={set} />
     </section>
   )

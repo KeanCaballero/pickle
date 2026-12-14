@@ -57,20 +57,34 @@ Nothing on this list is still open when M9 ends.
 
 ## Home, Matches, Groups, Rankings, Me
 
-22. **Home: the "New match" button is far below the fold** (after the greeting, live card, rank card and stats). — P3
-23. **Home: the live match card has no "Resume scoring" / "Watch" button.** It's not clear the card can be tapped. — P3
-24. **History: unclear whose side you were on.** "MARK + SAM / KEAN + ANA · L · 11–8" shows the winner's score first, with your team sometimes on the second line. It should always be your team first: "You & Ana lost 8–11". — P3
-25. **History: no search, filter or date range.** Cards are tall, so only 4 fit on screen. — P3
-26. **Groups list: one card, then empty space.** No last activity and no next game. — P3
-27. **Group page: Invite and Best duo cards sit above the rankings** for every visit. Regulars scroll past them every time; they should be smaller and placed lower. — P3
-28. **Group page tabs are cramped.** "Members" touches the edge at 375px. — P3
-29. **Rankings: the record wraps** ("6–" on one line, "2" on the next) next to the form chips. — P3
-30. **The Profile tab shows nothing about your own game.** Only the avatar, alerts, Admin and Switch player. Your stats live on a different page (/players/you). — P3
-31. **Profile: Admin is the main (filled) button.** An admin tool shouldn't be the most prominent action. — P3
-32. **Player page: the charts have no axis labels or values**, and the legend reads like debug text. — P3
-33. **Player page: the month table lists empty months as rows of dashes.** — P3
-34. **Player page: the All/Singles/Doubles filter is 40px tall** (under the 44px minimum). — P3
-35. **"How alerts work" and Home's "All" link are 20px-tall tap targets.** — P3
+22. ✅ **Home: the "New match" button is far below the fold** (after the greeting, live card, rank card and stats). — P3
+   *Fixed in Part 3:* New match is the header action on Home, checked in view at 390×844 in the screenshot run.
+23. ✅ **Home: the live match card has no "Resume scoring" / "Watch" button.** It's not clear the card can be tapped. — P3
+   *Fixed in Part 3:* A live game you're in shows a card with **Resume scoring** (if you score it) or **Watch**.
+24. ✅ **History: unclear whose side you were on.** "MARK + SAM / KEAN + ANA · L · 11–8" shows the winner's score first, with your team sometimes on the second line. It should always be your team first: "You & Ana lost 8–11". — P3
+   *Fixed in Part 3:* Every game is written from your side, your score first: "Beat Sam & Jay · with Mariel · 11–9 · +15".
+25. ✅ **History: no search, filter or date range.** Cards are tall, so only 4 fit on screen. — P3
+   *Fixed in Part 3:* Your games has search by player, Won/Lost, group, format and dates (All, Week, Month, Custom), with compact rows.
+26. ✅ **Groups list: one card, then empty space.** No last activity and no next game. — P3
+   *Fixed in Part 3:* Each group row shows when its last game was, its members and whether you host. (Next game comes with scheduling in M10.)
+27. ✅ **Group page: Invite and Best duo cards sit above the rankings** for every visit. Regulars scroll past them every time; they should be smaller and placed lower. — P3
+   *Fixed in Part 3:* Invite is a header button opening a sheet with the code; Best duos sit under the rankings inside the Rankings tab.
+28. ✅ **Group page tabs are cramped.** "Members" touches the edge at 375px. — P3
+   *Fixed in Part 3:* The group tabs scroll sideways and none is cut off (checked in the screenshot run).
+29. ✅ **Rankings: the record wraps** ("6–" on one line, "2" on the next) next to the form chips. — P3
+   *Fixed in Part 3:* A ranking row keeps the record and a 5-game form strip on one line (checked in the screenshot run).
+30. ✅ **The Profile tab shows nothing about your own game.** Only the avatar, alerts, Admin and Switch player. Your stats live on a different page (/players/you). — P3
+   *Fixed in Part 3:* Me shows your PickleRank card, record, stats and charts, recent games, best partner and rival.
+31. ✅ **Profile: Admin is the main (filled) button.** An admin tool shouldn't be the most prominent action. — P3
+   *Fixed in Part 3:* Admin is a plain row in Me's More list, shown only to the admin.
+32. ✅ **Player page: the charts have no axis labels or values**, and the legend reads like debug text. — P3
+   *Fixed in Part 3:* Charts label the value axis and the game axis; the legend reads "Now 1063 · +79 since first game".
+33. ✅ **Player page: the month table lists empty months as rows of dashes.** — P3
+   *Fixed in Part 3:* Months with no games are hidden.
+34. ✅ **Player page: the All/Singles/Doubles filter is 40px tall** (under the 44px minimum). — P3
+   *Fixed in Part 3:* The All/Singles/Doubles filter is the 44px Segmented control.
+35. ✅ **"How alerts work" and Home's "All" link are 20px-tall tap targets.** — P3
+   *Fixed in Part 3:* How alerts work and Home's All games are 44px tall; every control on Me is checked at 44px or more in the screenshot run.
 
 ## Tournaments, sign-in, landing
 

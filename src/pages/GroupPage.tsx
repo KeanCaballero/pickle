@@ -1,10 +1,10 @@
-import { PageHeader } from '../ui'
+import { Button, PageHeader, Tabs } from '../ui'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, UserPlus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { auth } from '../app/auth'
-import { CodeDisplay, GroupCodeCard } from '../app/groups'
+import { GroupCodeCard } from '../app/groups'
 import { usePlayersById } from '../app/hooks'
 import { useGroupLeague } from '../app/league'
 import { useSession } from '../app/session'
@@ -32,6 +32,7 @@ export function GroupPage() {
   const [confirm, setConfirm] = useState<Confirm | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [newCode, setNewCode] = useState<string | null>(null)
+  const [inviting, setInviting] = useState(false)
   const navigate = useNavigate()
 
   if (group === null || !data) return null
@@ -48,7 +49,6 @@ export function GroupPage() {
   const mine = members.find((m) => m.player_id === me)
   const isHost = mine?.role === 'host'
   const hosts = members.filter((m) => m.role === 'host').length
-  const duo = bestDuos(league.completed.map((c) => c.rated))[0]
   const nameOf = (pid: string) => league.players.find((p) => p.id === pid)?.display_name ?? '?'
 
   function askLeave() {
@@ -68,44 +68,35 @@ export function GroupPage() {
     if (!r.ok) return setNotice(r.error)
     setNotice(null)
     if (c.kind === 'leave') return navigate('/home')
-    if (c.kind === 'reset_code' && r.value.code) setNewCode(r.value.code)
+    if (c.kind === 'reset_code' && r.value.code) {
+      setNewCode(r.value.code)
+      setInviting(true)
+    }
   }
 
   return (
     <div>
-      <PageHeader title={group.name} back={{ to: '/groups', label: 'Groups' }} />
-      <p className="mt-1 text-sm font-semibold text-muted">
+      <PageHeader title={group.name} back={{ to: '/groups', label: 'Groups' }}
+        action={mine && <Button variant="quiet" size="md" icon={UserPlus} className="shrink-0 px-4" onClick={() => setInviting(true)}>Invite</Button>} />
+      <p className="text-[0.8125rem] font-semibold text-muted">
         {members.length} {members.length === 1 ? 'member' : 'members'} · {league.completed.length} {league.completed.length === 1 ? 'match' : 'matches'}
       </p>
 
-      {duo && (
-        <section className="mt-5 rounded-[var(--radius-panel)] bg-ball p-5 text-ink">
-          <h2 className="text-xs font-bold opacity-70">Best duo</h2>
-          <p className="display mt-1 text-3xl">{duo.players.map(nameOf).join(' + ')}</p>
-          <p className="numeric mt-1 text-sm font-bold">{duo.wins}–{duo.losses}</p>
-        </section>
-      )}
+      <Sheet open={inviting} onClose={() => setInviting(false)} title="Invite players">
+        {inviting && (
+          <>
+            {newCode && <p className="mb-3 text-[0.9375rem] text-muted">New code. The old code no longer works.</p>}
+            <GroupCodeCard key={newCode ?? 'code'} group={group} code={newCode} bare />
+          </>
+        )}
+      </Sheet>
 
-      {mine && (newCode ? (
-        <section className="mt-5 rounded-2xl bg-surface p-4">
-          <h2 className="font-extrabold">New group code</h2>
-          <p className="mt-1 mb-3 text-sm text-muted">The old code no longer works.</p>
-          <CodeDisplay code={newCode} groupName={group.name} />
-        </section>
-      ) : <GroupCodeCard group={group} />)}
-
-      <div role="tablist" aria-label="Group" className="mt-6 grid grid-cols-4 gap-1 rounded-full bg-surface p-1">
-        {(['Rankings', 'Matches', 'Tournaments', 'Members'] as const).map((label) => {
-          const t = label.toLowerCase() as TabId
-          return (
-            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-              className={`min-h-11 rounded-full text-xs font-extrabold sm:text-sm ${tab === t ? 'bg-chalk text-court' : 'text-muted'}`}>
-              {label}
-            </button>
-          )
-        })}
+      <div className="mt-5">
+        <Tabs label="Group" idPrefix="group" value={tab} onChange={(t) => setTab(t as TabId)}
+          tabs={[{ id: 'rankings', label: 'Rankings' }, { id: 'matches', label: 'Matches' }, { id: 'tournaments', label: 'Tournaments' }, { id: 'members', label: 'Members' }]} />
       </div>
 
+      <div role="tabpanel" id={`group-panel-${tab}`} aria-labelledby={`group-${tab}`}>
       {tab === 'rankings' && <GroupBoard groupId={id} />}
       {tab === 'rankings' && <BestDuos duos={bestDuos(league.completed.map((c) => c.rated))} nameOf={nameOf} />}
       {tab === 'matches' && <GroupMatches groupId={id} />}
@@ -145,6 +136,7 @@ export function GroupPage() {
           )}
         </section>
       )}
+      </div>
 
       {notice && <p className="mt-4 text-sm font-medium text-fault" role="alert">{notice}</p>}
       {mine && <button className="btn btn-ghost mt-8 w-full text-fault" onClick={askLeave}>Leave group</button>}

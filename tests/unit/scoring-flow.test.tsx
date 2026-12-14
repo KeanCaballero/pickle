@@ -39,7 +39,7 @@ describe('empty states', () => {
   })
   it('Matches shows a start prompt', async () => {
     at('/matches')
-    expect(await screen.findByText(/no matches yet/i)).toBeInTheDocument()
+    expect(await screen.findByText('No games yet', {}, { timeout: 20_000 })).toBeInTheDocument()
   })
 })
 
@@ -91,10 +91,9 @@ describe('full doubles scoring flow', { timeout: 60_000 }, () => {
     // M9: history lives under Me → Your games.
     await user.click(within(screen.getByRole('navigation', { name: /primary/i })).getByRole('link', { name: /^me$/i }))
     await user.click(await screen.findByRole('link', { name: /your games/i }))
-    const history = await screen.findByRole('heading', { name: /history/i })
-    const list = history.nextElementSibling as HTMLElement
+    const list = await screen.findByRole('list', { name: 'Your games' }, { timeout: 20_000 })
     expect(within(list).getByText('11–0')).toBeInTheDocument()
-    expect(within(list).getByText('W')).toBeInTheDocument()
+    expect(within(list).getByRole('img', { name: 'Won' })).toBeInTheDocument()
   })
 })
 

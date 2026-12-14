@@ -91,9 +91,9 @@ describe('Player profile', () => {
     expect(await screen.findByRole('heading', { name: 'Alex' })).toBeInTheDocument()
     expect(await screen.findByText(/#1 overall · PickleRank/)).toBeInTheDocument()
     expect(screen.getByLabelText('PickleRank 1016')).toBeInTheDocument()
-    const history = (await screen.findByRole('heading', { name: /match history/i })).parentElement!
+    const history = (await screen.findByRole('heading', { name: /match history/i })).closest('section')!
     expect(await within(history).findByText('+16')).toBeInTheDocument()
-    expect(within(history).getByText(/vs mark \+ jay/i)).toBeInTheDocument()
+    expect(within(history).getByText(/beat mark & jay/i)).toBeInTheDocument()
     expect(within(history).getByText('Crew')).toBeInTheDocument()
   })
 
@@ -138,8 +138,8 @@ describe('Home', () => {
     const card = await within(mine).findByRole('link', { name: /crew/i })
     expect(card).toHaveAttribute('href', `/groups/${gid}`)
     expect(within(card).getByText('#2')).toBeInTheDocument()
-    const recent = (await screen.findByRole('heading', { name: /recent matches/i })).closest('section')!
-    expect(within(recent).getByText(/vs mark \+ jay/i)).toBeInTheDocument()
+    const recent = (await screen.findByRole('heading', { name: /recent games/i })).closest('section')!
+    expect(within(recent).getByText(/beat mark & jay/i)).toBeInTheDocument()
     expect(within(recent).getByText('Crew')).toBeInTheDocument()
   })
 
@@ -149,8 +149,8 @@ describe('Home', () => {
     await db.groups.delete(gid)
     await db.group_members.where('group_id').equals(gid).delete()
     at('/home')
-    const recent = (await screen.findByRole('heading', { name: /recent matches/i })).closest('section')!
-    expect(within(recent).getByText(/vs mark \+ jay/i)).toBeInTheDocument()
+    const recent = (await screen.findByRole('heading', { name: /recent games/i })).closest('section')!
+    expect(within(recent).getByText(/beat mark & jay/i)).toBeInTheDocument()
     expect(within(recent).getByText('Former group')).toBeInTheDocument()
   })
 })
@@ -195,9 +195,20 @@ describe('Group page', () => {
   it('shows the best duo once a pair has played 3 games together', async () => {
     for (let i = 0; i < 3; i++) await playDoubles()
     at(`/groups/${gid}`)
-    const duo = (await screen.findByRole('heading', { name: 'Best duo' })).parentElement!
-    expect(within(duo).getByText(/alex/i)).toHaveTextContent(/kean/i)
-    expect(within(duo).getByText('3–0')).toBeInTheDocument()
+    const panel = await screen.findByRole('tabpanel')
+    const duos = await within(panel).findByRole('region', { name: 'Best duos' })
+    expect(within(duos).getAllByRole('listitem')[0]).toHaveTextContent(/Alex \+ Kean.*3–0/)
+    expect(screen.queryByRole('heading', { name: 'Best duo' })).toBeNull()
+  })
+
+  it('has Invite in the header, opening the code in a sheet, and four tabs with a panel', async () => {
+    const user = userEvent.setup()
+    at(`/groups/${gid}`)
+    await user.click(await screen.findByRole('button', { name: 'Invite' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Invite players' })
+    expect(within(sheet).getByRole('button', { name: 'Show group code' })).toBeInTheDocument()
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Rankings', 'Matches', 'Tournaments', 'Members'])
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'group-rankings')
   })
 })
 
@@ -218,9 +229,16 @@ describe('Groups list', () => {
     expect(within(nav).getByRole('link', { name: 'Groups' })).toHaveAttribute('href', '/groups')
     const crew = await screen.findByRole('link', { name: /crew/i })
     expect(crew).toHaveAttribute('href', `/groups/${gid}`)
-    expect(await within(crew).findByText(/5 members · You host/)).toBeInTheDocument()
+    expect(await within(crew).findByText(/No games yet · 5 members · You host/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /join or start a group/i }))
     const sheet = await screen.findByRole('dialog', { name: /join or start a group/i })
     expect(within(sheet).getByRole('button', { name: /join with a code/i })).toBeInTheDocument()
+  })
+
+  it('shows when the last game was', async () => {
+    await playDoubles()
+    at('/groups')
+    const crew = await screen.findByRole('link', { name: /crew/i })
+    expect(await within(crew).findByText(/^Last game .+ · 5 members · You host$/)).toBeInTheDocument()
   })
 })
