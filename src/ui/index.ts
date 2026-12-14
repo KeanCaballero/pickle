@@ -8,3 +8,4 @@ export { AppSkeleton, EmptyState, PageSkeleton, Skeleton, ToastProvider, useToas
 export { ActionBar, Field, PageHeader } from './Layout'
 export { List, ListRow } from './List'
 export { Segmented, Tabs } from './Segmented'
+export { Switch } from './Switch'

@@ -242,3 +242,30 @@
   .reveal-word { color: var(--color-chalk); }
   .hero-ball { animation: none; }
 }
+
+/* Score screen (M9 Part 2). Portrait: one column. Landscape (phone on its side, tablet
+   held wide): a slim bar on top, the two sides next to each other below. Never scrolls. */
+.score-layout {
+  display: grid;
+  grid-template-areas: 'head' 'call' 'status' 'panels' 'tools';
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.score-head { grid-area: head; }
+.score-call { grid-area: call; }
+.score-status { grid-area: status; }
+.score-panels { grid-area: panels; }
+.score-tools, .score-over { grid-area: tools; }
+.score-number { font-size: clamp(7rem, 38vw, 12rem); }
+@media (orientation: landscape) {
+  .score-layout {
+    grid-template-areas: 'head call status tools' 'panels panels panels panels';
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .score-panels { align-self: stretch; flex-direction: row; }
+  .score-over { grid-area: panels; align-self: end; max-height: 60%; overflow-y: auto; z-index: 10; }
+  /* 130px+ on a 390px-tall phone (the spec's floor), bigger on tablets. */
+  .score-number { font-size: clamp(8.125rem, 34vh, 12rem); }
+}

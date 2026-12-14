@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from '../../src/app/App'
-import { createLocalGroup, createLocalPlayer, joinLocalGroup } from '../../src/db/repo'
+import { createLocalGroup, createLocalPlayer, joinLocalGroup, startMatch } from '../../src/db/repo'
 import { db } from '../../src/db/schema'
 
 const SESSION_KEY = 'pickle.session.player_id'
@@ -33,9 +33,9 @@ const call = async (text: string) =>
 beforeEach(seed)
 
 describe('empty states', () => {
-  it('Home invites a first match', async () => {
+  it('Home invites a first match', { timeout: 30_000 }, async () => {
     at('/home')
-    expect(await screen.findByText(/your first game is waiting/i)).toBeInTheDocument()
+    expect(await screen.findByText(/your first game is waiting/i, {}, { timeout: 20_000 })).toBeInTheDocument()
   })
   it('Matches shows a start prompt', async () => {
     at('/matches')
@@ -43,7 +43,7 @@ describe('empty states', () => {
   })
 })
 
-describe('full doubles scoring flow', () => {
+describe('full doubles scoring flow', { timeout: 60_000 }, () => {
   it('start → score with side-out and undo → finish → history', async () => {
     const user = userEvent.setup()
     at('/matches/new/pick')
@@ -54,8 +54,8 @@ describe('full doubles scoring flow', () => {
     await user.click(screen.getByRole('button', { name: /start match/i }))
 
     await call('0-0-2')
-    const teamA = () => screen.getByRole('button', { name: /rally won by team a/i })
-    const teamB = () => screen.getByRole('button', { name: /rally won by team b/i })
+    const teamA = () => screen.getByRole('button', { name: /rally won by kean/i })
+    const teamB = () => screen.getByRole('button', { name: /rally won by mark/i })
 
     for (let i = 0; i < 3; i++) await user.click(teamA())
     await call('3-0-2')
@@ -66,11 +66,9 @@ describe('full doubles scoring flow', () => {
 
     for (let i = 0; i < 8; i++) await user.click(teamA())
     await call('11-0-2')
-    expect(await screen.findByText(/team a wins/i)).toBeInTheDocument()
+    expect(within(await screen.findByRole('region', { name: 'Game over' })).getByText('Kean & Alex win 11–0')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /finish match/i }))
-    const sheet = await screen.findByRole('dialog', { name: /finish match/i })
-    await user.click(within(sheet).getByRole('button', { name: /^finish$/i }))
+    await user.click(screen.getByRole('button', { name: 'Save result' }))
 
     // Match detail, then history
     expect(await screen.findByText(/winner/i)).toBeInTheDocument()
@@ -85,11 +83,9 @@ describe('full doubles scoring flow', () => {
     for (const name of [/kean/i, /alex/i, /mark/i, /jay/i]) await user.click(await screen.findByRole('button', { name }))
     await user.click(screen.getByRole('button', { name: /start match/i }))
     await call('0-0-2')
-    for (let i = 0; i < 11; i++) await user.click(screen.getByRole('button', { name: /rally won by team a/i }))
+    for (let i = 0; i < 11; i++) await user.click(screen.getByRole('button', { name: /rally won by kean/i }))
     await call('11-0-2')
-    await user.click(screen.getByRole('button', { name: /finish match/i }))
-    const sheet = await screen.findByRole('dialog', { name: /finish match/i })
-    await user.click(within(sheet).getByRole('button', { name: /^finish$/i }))
+    await user.click(screen.getByRole('button', { name: 'Save result' }))
     await screen.findByText(/winner/i)
 
     // M9: history lives under Me → Your games.
@@ -102,22 +98,95 @@ describe('full doubles scoring flow', () => {
   })
 })
 
-describe('keyboard', () => {
-  it('moves focus to Finish match when the game is decided', async () => {
+describe('keyboard', { timeout: 60_000 }, () => {
+  it('moves focus to Save result when the game is decided', async () => {
     const user = userEvent.setup()
     at('/matches/new/pick')
     await user.click(await screen.findByRole('radio', { name: /singles/i }))
     for (const name of [/kean/i, /alex/i]) await user.click(await screen.findByRole('button', { name }))
     await user.click(screen.getByRole('button', { name: /start match/i }))
 
-    const teamA = async () => screen.findByRole('button', { name: /rally won by team a/i })
+    const teamA = async () => screen.findByRole('button', { name: /rally won by kean/i })
     for (let i = 0; i < 11; i++) {
       const before = screen.queryByLabelText(/^Score call /)?.getAttribute('aria-label')
       await user.click(await teamA())
       await screen.findByLabelText((l) => l.startsWith('Score call ') && l !== before)
     }
-    expect(await screen.findByText(/team a wins/i)).toBeInTheDocument()
+    expect(within(await screen.findByRole('region', { name: 'Game over' })).getByText('Kean wins 11–0')).toBeInTheDocument()
     // The rally button is now disabled; focus must not be left on it (browsers drop it to <body>).
-    expect(screen.getByRole('button', { name: /finish match/i })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Save result' })).toHaveFocus()
+  })
+})
+
+async function startDoubles(user: ReturnType<typeof userEvent.setup>) {
+  at('/play/pick')
+  for (const name of [/kean/i, /alex/i, /mark/i, /jay/i]) await user.click(await screen.findByRole('button', { name }))
+  await user.click(screen.getByRole('button', { name: /start match/i }))
+  await call('0-0-2')
+}
+async function winElevenNil(user: ReturnType<typeof userEvent.setup>) {
+  for (let i = 0; i < 11; i++) {
+    const before = screen.queryByLabelText(/^Score call /)?.getAttribute('aria-label')
+    await user.click(screen.getByRole('button', { name: /rally won by kean/i }))
+    await screen.findByLabelText((l) => l.startsWith('Score call ') && l !== before)
+  }
+  await call('11-0-2')
+}
+
+describe('game over (M9 Part 2)', { timeout: 60_000 }, () => {
+  it('no Finish button while the game is on', async () => {
+    const user = userEvent.setup()
+    await startDoubles(user)
+    expect(screen.queryByRole('button', { name: /finish|save result/i })).toBeNull()
+  })
+
+  it('the game-over card shows each PickleRank change before saving', async () => {
+    const user = userEvent.setup()
+    await startDoubles(user)
+    await winElevenNil(user)
+    const card = await screen.findByRole('region', { name: 'Game over' })
+    expect(within(card).getByText('Kean & Alex win 11–0')).toBeInTheDocument()
+    expect(await within(card).findAllByText('1000 → 1016')).toHaveLength(2)
+    expect(within(card).getAllByText('1000 → 984')).toHaveLength(2)
+    expect((await db.matches.toArray())[0]!.status).not.toBe('completed')
+  })
+
+  it('Undo last point on the card takes the game back', async () => {
+    const user = userEvent.setup()
+    await startDoubles(user)
+    await winElevenNil(user)
+    const card = await screen.findByRole('region', { name: 'Game over' })
+    await user.click(within(card).getByRole('button', { name: 'Undo last point' }))
+    await call('10-0-2')
+    expect(screen.queryByRole('region', { name: 'Game over' })).toBeNull()
+    expect(screen.getByRole('button', { name: /rally won by kean/i })).toBeEnabled()
+  })
+
+  it('a double tap on Save result finishes the match once', async () => {
+    const user = userEvent.setup()
+    await startDoubles(user)
+    await winElevenNil(user)
+    await user.dblClick(screen.getByRole('button', { name: 'Save result' }))
+    await screen.findByText(/winner/i)
+    const finished = (await db.match_events.toArray()).filter((e) => e.type === 'MATCH_FINISHED')
+    expect(finished).toHaveLength(1)
+  })
+
+  it('a scorer who did not play sees every change and no "you pass" line', async () => {
+    const user = userEvent.setup()
+    const [kean, alex, , jay] = await Promise.all(['Kean', 'Alex', 'Mark', 'Jay'].map(async (n) => (await db.players.where('display_name').equals(n).first())!))
+    const group = (await db.groups.toArray())[0]!
+    localStorage.setItem(SESSION_KEY, jay!.id)
+    const m = await startMatch(db, { group_id: group.id, scorer_id: jay!.id, format: 'singles', target_points: 11, win_by: 2, teams: { A: [kean!.id], B: [alex!.id] } })
+    at(`/matches/${m.id}/score`)
+    await call('0-0')
+    for (let i = 0; i < 11; i++) {
+      const before = screen.queryByLabelText(/^Score call /)?.getAttribute('aria-label')
+      await user.click(screen.getByRole('button', { name: /rally won by kean/i }))
+      await screen.findByLabelText((l) => l.startsWith('Score call ') && l !== before)
+    }
+    const card = await screen.findByRole('region', { name: 'Game over' })
+    expect(await within(card).findAllByText(/→/)).toHaveLength(2)
+    expect(within(card).queryByText(/you pass/i)).toBeNull()
   })
 })

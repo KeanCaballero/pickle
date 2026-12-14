@@ -1,13 +1,15 @@
-import { ArrowLeft, Trophy } from 'lucide-react'
+import { Trophy } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { auth } from '../app/auth'
 import { formatDuration, matchNo, useMatch, usePlayersById } from '../app/hooks'
-import { useLeague } from '../app/league'
+import { useGroupLeague } from '../app/league'
 import { useSession } from '../app/session'
 import { useOrganizesSession } from '../app/sharedRoulette'
 import { Avatar } from '../components/Avatar'
 import { Sheet } from '../components/Sheet'
+import { sideNames } from '../components/GameOverCard'
+import { Button, Chip, PageHeader } from '../ui'
 import { useOnline } from '../lib/useOnline'
 import { enterFinalScore, isFinalScore } from '../db/repo'
 import { db } from '../db/schema'
@@ -19,7 +21,6 @@ export function MatchDetailPage() {
   const view = useMatch(id)
   const players = usePlayersById()
   const { playerId } = useSession()
-  const league = useLeague()
   const online = useOnline()
   const navigate = useNavigate()
   const [finalOpen, setFinalOpen] = useState(false)
@@ -28,13 +29,15 @@ export function MatchDetailPage() {
   const isLive = !!view && view.state.status !== 'completed'
   useLiveMatch(id, isLive && !isDemoMode)
   const organizer = useOrganizesSession(view?.match.group_id, playerId)
+  const league = useGroupLeague(view?.match.group_id)?.league
 
   if (view === undefined) return null
   if (view === null) {
     return (
       <div>
-        <p className="font-semibold">This match doesn't exist on this device.</p>
-        <Link to="/matches" className="btn btn-ghost mt-4">All matches</Link>
+        <PageHeader title="Game not found" back={{ to: '/matches', label: 'Games' }} />
+        <p className="text-muted">This game isn't on this device.</p>
+        <Button variant="quiet" to="/matches" className="mt-4">All games</Button>
       </div>
     )
   }
@@ -45,41 +48,41 @@ export function MatchDetailPage() {
 
   return (
     <div>
-      <Link to="/matches" className="inline-flex min-h-11 items-center gap-2 font-semibold text-muted">
-        <ArrowLeft className="size-5" aria-hidden /> Matches
-      </Link>
-      <div className="mt-2 flex items-center gap-3">
-        <h1 className="display numeric text-[1.875rem]">Match {matchNo(match.number)}</h1>
-        {live && <span className="rounded-full bg-paddle px-2.5 py-1 text-xs font-extrabold text-ink">● {state.status === 'paused' ? 'PAUSED' : 'LIVE'}</span>}
-      </div>
+      <PageHeader
+        title={`Match ${matchNo(match.number)}`}
+        back={{ to: '/matches', label: 'Games' }}
+        status={live ? <Chip tone="live">{state.status === 'paused' ? 'Paused' : 'Live'}</Chip> : undefined}
+      />
       {live && !isDemoMode && !online && (
         <p role="status" className="mt-2 text-sm font-semibold text-live">Reconnecting… showing the last known score.</p>
       )}
-      <p className="mt-1 text-sm text-muted">
+      <p className="text-sm text-muted">
         {new Date(match.started_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} ·{' '}
         {match.format === 'doubles' ? 'Doubles' : 'Singles'} to {match.target_points} · {formatDuration(match.started_at, match.finished_at)}
       </p>
 
-      <div className="mt-6 flex flex-col gap-2">
+      <div className="mt-5 flex flex-col gap-2">
         {(['A', 'B'] as const).map((t) => {
           const won = state.winner === t && !live
           return (
-            <div key={t} className={`flex items-center justify-between rounded-[var(--radius-panel)] px-5 py-4 ${won ? 'bg-ball text-ink' : 'bg-surface'}`}>
-              <div className="flex flex-col gap-1.5">
-                <span className="flex items-center gap-1.5 text-xs font-extrabold opacity-70">
-                  TEAM {t} {won && <><Trophy className="size-3.5" aria-hidden /> WINNER</>}
-                </span>
+            <div key={t} aria-label={sideNames(state.teams[t], players)} role="group" className={`flex items-center justify-between gap-3 rounded-[1.375rem] px-5 py-4 ${won ? 'bg-ball text-ink' : 'bg-surface'}`}>
+              <div className="flex min-w-0 flex-col gap-1.5">
+                {won && (
+                  <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-ink/10 px-2.5 py-0.5 text-[0.8125rem] font-bold text-ink">
+                    <Trophy className="size-3.5" aria-hidden /> Winner
+                  </span>
+                )}
                 {state.teams[t].map((pid) => {
                   const p = players.get(pid)
                   return (
-                    <span key={pid} className="flex items-center gap-2 font-bold">
+                    <span key={pid} className="flex items-center gap-2 font-semibold">
                       <Avatar avatar={p?.avatar ?? '?'} size="sm" /> {p?.display_name ?? 'Unknown'}
                       <RatingDelta delta={live ? undefined : league?.changeFor(id, pid)} />
                     </span>
                   )
                 })}
               </div>
-              <span className="display numeric text-8xl leading-none">{state.score[t]}</span>
+              <span data-side-score className="numeric text-7xl leading-none font-semibold">{state.score[t]}</span>
             </div>
           )
         })}
@@ -87,8 +90,8 @@ export function MatchDetailPage() {
 
       {live && match.scorer_id === playerId && (
         <div className="mt-6 flex flex-col gap-2">
-          <Link to={`/matches/${id}/score`} className="btn btn-primary w-full">Continue scoring</Link>
-          <button className="btn btn-ghost w-full" onClick={() => setFinalOpen(true)}>Enter final score</button>
+          <Button to={`/matches/${id}/score`} className="w-full">Continue scoring</Button>
+          <Button variant="quiet" className="w-full" onClick={() => setFinalOpen(true)}>Enter final score</Button>
         </div>
       )}
       {live && match.scorer_id !== playerId && (
@@ -98,7 +101,7 @@ export function MatchDetailPage() {
           </p>
           {playerId && (state.teams.A.includes(playerId) || state.teams.B.includes(playerId) || match.created_by === playerId || organizer) && (
             <>
-              <button className="btn btn-primary mt-3 w-full" disabled={taking} onClick={async () => {
+              <Button className="mt-3 w-full" loading={taking} onClick={async () => {
                 setTaking(true)
                 setTakeError(null)
                 const r = await auth.takeOverScoring(id)
@@ -107,8 +110,8 @@ export function MatchDetailPage() {
                 else setTakeError(r.error)
               }}>
                 Score this match
-              </button>
-              <p className="mt-2 text-xs text-muted">Their phone stops scoring; points it hasn't synced yet won't count.</p>
+              </Button>
+              <p className="mt-2 text-[0.8125rem] text-muted">Their phone stops scoring; points it hasn't synced yet won't count.</p>
               {takeError && <p role="alert" className="mt-2 text-sm font-semibold text-live">{takeError}</p>}
             </>
           )}
@@ -116,12 +119,13 @@ export function MatchDetailPage() {
       )}
       {live && playerId && (
         <FinalScoreSheet open={finalOpen} onClose={() => setFinalOpen(false)} target={state.targetPoints} winBy={state.winBy}
+          sides={{ A: sideNames(state.teams.A, players), B: sideNames(state.teams.B, players) }}
           onSave={(score) => enterFinalScore(db, id, playerId, score)} />
       )}
 
       {state.notes.length > 0 && (
         <section className="mt-8">
-          <h2 className="mb-2 text-sm font-bold text-muted">Notes</h2>
+          <h2 className="mb-2 text-[0.9375rem] font-semibold">Notes</h2>
           <ul className="flex flex-col gap-2">
             {state.notes.map((n, i) => <li key={i} className="rounded-xl bg-surface px-4 py-3">{n}</li>)}
           </ul>
@@ -137,8 +141,9 @@ export function MatchDetailPage() {
   )
 }
 
-function FinalScoreSheet({ open, onClose, target, winBy, onSave }: {
+function FinalScoreSheet({ open, onClose, target, winBy, sides, onSave }: {
   open: boolean
+  sides: { A: string; B: string }
   onClose: () => void
   target: number
   winBy: number
@@ -149,8 +154,8 @@ function FinalScoreSheet({ open, onClose, target, winBy, onSave }: {
   const [error, setError] = useState<string | null>(null)
   const field = (team: 'A' | 'B', value: string, set: (v: string) => void) => (
     <label className="flex flex-1 flex-col gap-1">
-      <span className="label">Team {team}</span>
-      <input aria-label={`Team ${team} score`} inputMode="numeric" pattern="[0-9]*" maxLength={2} className="field display numeric text-center text-4xl"
+      <span className="label truncate">{sides[team]}</span>
+      <input aria-label={`Team ${team} score`} inputMode="numeric" pattern="[0-9]*" maxLength={2} className="field numeric text-center text-4xl font-semibold"
         value={value} onChange={(e) => set(e.target.value.replace(/\D/g, ''))} />
     </label>
   )
@@ -170,7 +175,7 @@ function FinalScoreSheet({ open, onClose, target, winBy, onSave }: {
         {field('B', b, setB)}
       </div>
       {error && <p role="alert" className="mt-3 text-sm font-semibold text-live">{error}</p>}
-      <button className="btn btn-primary mt-5 w-full" onClick={save}>Save final score</button>
+      <Button className="mt-5 w-full" onClick={() => void save()}>Save final score</Button>
     </Sheet>
   )
 }
@@ -178,8 +183,8 @@ function FinalScoreSheet({ open, onClose, target, winBy, onSave }: {
 function RatingDelta({ delta }: { delta: number | undefined }) {
   if (delta === undefined) return null
   return (
-    <span className="numeric text-xs font-extrabold opacity-70" aria-label={`PickleRank ${delta >= 0 ? 'up' : 'down'} ${Math.abs(delta)}`}>
+    <Chip tone={delta >= 0 ? 'win' : 'loss'} label={`PickleRank ${delta >= 0 ? 'up' : 'down'} ${Math.abs(delta)}`}>
       {delta >= 0 ? '+' : '−'}{Math.abs(delta)}
-    </span>
+    </Chip>
   )
 }

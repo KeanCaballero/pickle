@@ -89,8 +89,8 @@ test('the group shares one Roulette board', async ({ browser }) => {
     await expect(x.getByText("You're on Court 1 · head over")).toBeVisible({ timeout: 5_000 })
   }).toPass({ timeout: 45_000 })
   await x.getByRole('button', { name: 'Start court 1' }).click()
-  await expect(x.getByText(/LIVE/)).toBeVisible({ timeout: 15_000 })
-  await expect(a.getByRole('region', { name: 'Court 1' }).getByText(/LIVE/)).toBeVisible({ timeout: 45_000 })
+  await expect(x.getByText('Live', { exact: true })).toBeVisible({ timeout: 15_000 })
+  await expect(a.getByRole('region', { name: 'Court 1' }).getByText('Live', { exact: true })).toBeVisible({ timeout: 45_000 })
 
   // The server holds one active session for the group, with the started court.
   const { data } = await adminClient().from('roulette_sessions').select('organizer_id, status, version, state').eq('status', 'active')

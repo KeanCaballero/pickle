@@ -39,3 +39,25 @@ export async function seedDemo(page: Page): Promise<string> {
     { players: PLAYERS, group: GROUP, pairings: PAIRINGS, scores: SCORES },
   )
 }
+
+/** A live doubles game for the score screen: Kean & Ana v Mark & Sam, 7–5, Kean's side serving. */
+export async function seedLiveMatch(page: Page): Promise<string> {
+  return page.evaluate(async () => {
+    const repoUrl = '/src/db/repo.ts'
+    const schemaUrl = '/src/db/schema.ts'
+    const repo = await import(/* @vite-ignore */ repoUrl)
+    const { db } = await import(/* @vite-ignore */ schemaUrl)
+    const players = await db.players.toArray()
+    const id = (n: string) => players.find((p: { display_name: string }) => p.display_name === n)!.id as string
+    const g = (await db.groups.toArray())[0]!
+    const m = await repo.startMatch(db, {
+      group_id: g.id, scorer_id: id('Kean'), format: 'doubles', target_points: 11, win_by: 2,
+      teams: { A: [id('Kean'), id('Ana')], B: [id('Mark'), id('Sam')] },
+    })
+    await repo.appendEvent(db, m.id, id('Kean'), {
+      type: 'SCORE_CORRECTED',
+      data: { score: { A: 7, B: 5 }, serving_team: 'A', server_number: 1, server_id: id('Kean') },
+    })
+    return m.id as string
+  })
+}
