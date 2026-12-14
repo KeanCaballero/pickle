@@ -71,9 +71,9 @@ test('spectator sees the score live; a player on court takes over scoring', asyn
   // B watches. A scores one rally; B's screen updates by itself.
   await expect(async () => {
     await b.goto(`/matches/${matchId}`)
-    await expect(b.getByText(/LIVE/)).toBeVisible({ timeout: 3_000 })
+    await expect(b.getByText('Live', { exact: true })).toBeVisible({ timeout: 3_000 })
   }).toPass({ timeout: 45_000 })
-  const bScore = () => b.locator('.display.numeric.text-8xl')
+  const bScore = () => b.locator('[data-side-score]')
   await expect(bScore().first()).toHaveText('0')
   await a.getByRole('button', { name: /^Rally won by / }).first().click()
   await expect(bScore().first()).toHaveText('1', { timeout: 15_000 })
