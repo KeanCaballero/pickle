@@ -13,6 +13,8 @@ export function List({ label, children, className = '' }: { label?: string; chil
 
 interface RowProps {
   to?: string
+  /** Another site, opened in a new tab. */
+  href?: string
   onClick?: () => void
   leading?: ReactNode
   title: ReactNode
@@ -22,7 +24,7 @@ interface RowProps {
 }
 
 /** One row: the whole row is the tap target when it links or acts. */
-export function ListRow({ to, onClick, leading, title, subtitle, trailing, chevron }: RowProps) {
+export function ListRow({ to, href, onClick, leading, title, subtitle, trailing, chevron }: RowProps) {
   const body = (
     <>
       {leading && <span className="shrink-0">{leading}</span>}
@@ -37,7 +39,9 @@ export function ListRow({ to, onClick, leading, title, subtitle, trailing, chevr
   const cls = 'flex min-h-15 w-full items-center gap-3 px-4 py-3 text-left'
   return (
     <li>
-      {to ? (
+      {href ? (
+        <a href={href} target="_blank" rel="noreferrer" className={`${cls} hover:bg-raised`}>{body}</a>
+      ) : to ? (
         <Link to={to} viewTransition className={`${cls} hover:bg-raised`}>{body}</Link>
       ) : onClick ? (
         <button type="button" onClick={onClick} className={`${cls} hover:bg-raised`}>{body}</button>

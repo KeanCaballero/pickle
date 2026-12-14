@@ -32,7 +32,7 @@ export function AlertsSettings() {
   }
 
   return (
-    <section ref={ref} id="alerts" aria-labelledby="alerts-title" className="mt-10 w-full rounded-[var(--radius-panel)] bg-surface p-4 text-left">
+    <section ref={ref} id="alerts" aria-labelledby="alerts-title" className="w-full rounded-[1.375rem] bg-surface p-4 text-left shadow-[var(--pk-shadow)]">
       <div className="flex items-center justify-between gap-3">
         <h2 id="alerts-title" className="flex items-center gap-2 text-lg font-extrabold">
           {on ? <Bell className="size-5 text-accent" aria-hidden /> : <BellOff className="size-5 text-muted" aria-hidden />} Turn alerts
@@ -99,7 +99,7 @@ export function AlertsSettings() {
           {message.text}
         </p>
       )}
-      <Link to="/alerts" className="mt-3 inline-block text-sm font-bold text-accent underline underline-offset-4">How alerts work</Link>
+      <Link to="/alerts" className="mt-1 inline-flex min-h-11 items-center text-[0.9375rem] font-semibold text-accent underline underline-offset-4">How alerts work</Link>
     </section>
   )
 }

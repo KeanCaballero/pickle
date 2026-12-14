@@ -1,6 +1,6 @@
 import { AppSkeleton } from '../ui'
 import { lazy } from 'react'
-import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { SyncProvider } from '../sync/SyncProvider'
 import { AppLayout } from './AppLayout'
 import { SessionProvider, useSession } from './session'
@@ -41,6 +41,13 @@ function RequireSession() {
   return <Outlet />
 }
 
+/** Your own player page is Me. */
+function OwnProfileToMe() {
+  const { id } = useParams()
+  const { playerId } = useSession()
+  return id && id === playerId ? <Navigate to="/me" replace /> : <PlayerProfilePage />
+}
+
 export default function AppShell() {
   return (
     <SessionProvider>
@@ -65,7 +72,7 @@ export default function AppShell() {
               <Route path="/groups/:id" element={<GroupPage />} />
               <Route path="/groups/:id/tournaments/new" element={<NewTournamentPage />} />
               <Route path="/tournaments/:id" element={<TournamentPage />} />
-              <Route path="/players/:id" element={<PlayerProfilePage />} />
+              <Route path="/players/:id" element={<OwnProfileToMe />} />
               <Route path="/rankings" element={<RankingsPage />} />
               <Route path="/me" element={<ProfilePage />} />
               <Route path="/profile" element={<MovedTo to="/me" />} />
