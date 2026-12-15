@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeAlerts, computeGameAlerts, computeTournamentAlerts, gameWhen, type BoardEvent, type BoardState, type GameAlertState } from '../../supabase/functions/_shared/alerts'
+import { computeAlerts, computeGameAlerts, computeKudosAlerts, computeTournamentAlerts, gameWhen, type BoardEvent, type BoardState, type GameAlertState } from '../../supabase/functions/_shared/alerts'
 
 const NAMES: Record<string, string> = { k: 'Kean', m: 'Mariel', j: 'Jay', a: 'Alex', b: 'Bea', c: 'Cy', d: 'Dee', e: 'Eli', o: 'Org' }
 type CourtIn = [string[], string[], string | null] | null
@@ -144,5 +144,38 @@ describe('game alerts', () => {
 
   it('the actor gets nothing', () => {
     expect(one({ event: 'cancelled' }, 'k').map((x) => x.playerId)).toEqual(['m'])
+  })
+})
+
+describe('kudos alerts (M21D)', () => {
+  it('alerts the recipient with sender name, tag label, /inbox url, and per-match collapse tag', () => {
+    const out = computeKudosAlerts(
+      { matchId: 'm1', fromId: 'k', toId: 'm', tagId: 'soft-game' },
+      { nameOf: (id) => NAMES[id] ?? 'Player', tagLabelOf: (t) => (t === 'soft-game' ? 'Soft Game' : t) },
+    )
+    expect(out).toEqual([
+      {
+        playerId: 'm',
+        kind: 'kudos',
+        title: 'New kudos',
+        body: 'Kean gave you Soft Game kudos.',
+        url: '/inbox',
+        tag: 'kudos-m1-k',
+      },
+    ])
+  })
+
+  it('never alerts when sender and recipient are the same player', () => {
+    expect(
+      computeKudosAlerts({ matchId: 'm1', fromId: 'k', toId: 'k', tagId: 'atp' }, { nameOf: () => 'Kean' }),
+    ).toEqual([])
+  })
+
+  it('falls back to a readable tag label when no custom lookup is provided', () => {
+    const out = computeKudosAlerts(
+      { matchId: 'm2', fromId: 'j', toId: 'k', tagId: 'soft-game' },
+      { nameOf: (id) => NAMES[id] ?? 'Player' },
+    )
+    expect(out[0]?.body).toBe('Jay gave you Soft Game kudos.')
   })
 })

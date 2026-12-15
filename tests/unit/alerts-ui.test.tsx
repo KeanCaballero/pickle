@@ -13,7 +13,7 @@ import type { AlertPrefs, AlertSupport } from '../../src/lib/push'
 const fake = vi.hoisted(() => ({
   support: 'ok' as AlertSupport,
   on: false,
-  prefs: { court: true, next: true, session: true, organizer: true, reminder: true, games: true } as AlertPrefs,
+  prefs: { court: true, next: true, session: true, organizer: true, reminder: true, games: true, kudos: true } as AlertPrefs,
   turnOn: vi.fn(async () => null as string | null),
   turnOff: vi.fn(async () => {}),
   setPrefs: vi.fn(async (_p: AlertPrefs) => null as string | null),
@@ -60,10 +60,10 @@ describe('Turn alerts on the profile', () => {
     at('/profile')
     const section = (await screen.findByRole('heading', { name: 'Turn alerts' })).closest('section')!
     const boxes = within(section).getAllByRole('checkbox')
-    expect(boxes).toHaveLength(6)
+    expect(boxes).toHaveLength(7)
     expect(boxes.every((b) => (b as HTMLInputElement).checked)).toBe(true)
     await user.click(within(section).getByRole('checkbox', { name: /Session started/ }))
-    expect(fake.setPrefs).toHaveBeenCalledWith({ court: true, next: true, session: false, organizer: true, reminder: true, games: true })
+    expect(fake.setPrefs).toHaveBeenCalledWith({ court: true, next: true, session: false, organizer: true, reminder: true, games: true, kudos: true })
     await user.click(within(section).getByRole('button', { name: 'Send me a test alert' }))
     expect(fake.test).toHaveBeenCalled()
   })
@@ -77,13 +77,25 @@ describe('Turn alerts on the profile', () => {
     const games = within(section).getByRole('checkbox', { name: /Games/ })
     expect(within(section).getByText('New games and cancellations in your groups.')).toBeInTheDocument()
     await user.click(games)
-    expect(fake.setPrefs).toHaveBeenCalledWith({ court: true, next: true, session: true, organizer: true, reminder: true, games: false })
+    expect(fake.setPrefs).toHaveBeenCalledWith({ court: true, next: true, session: true, organizer: true, reminder: true, games: false, kudos: true })
   })
 
-  it('alert choices saved before Games existed read Games as on', async () => {
+  it('the Kudos checkbox turns kudos alerts off', async () => {
+    const user = userEvent.setup()
+    fake.on = true
+    fake.setPrefs.mockClear()
+    at('/profile')
+    const section = (await screen.findByRole('heading', { name: 'Turn alerts' })).closest('section')!
+    const kudos = within(section).getByRole('checkbox', { name: /Kudos/ })
+    expect(within(section).getByText('Someone gives you kudos after a game.')).toBeInTheDocument()
+    await user.click(kudos)
+    expect(fake.setPrefs).toHaveBeenCalledWith({ court: true, next: true, session: true, organizer: true, reminder: true, games: true, kudos: false })
+  })
+
+  it('alert choices saved before Games or Kudos existed read both as on', async () => {
     localStorage.setItem('pickle.alerts', JSON.stringify({ on: true, prefs: { court: false, next: true, session: true, organizer: true, reminder: true } }))
     const { readStoredAlerts } = await vi.importActual<typeof import('../../src/lib/push')>('../../src/lib/push')
-    expect(readStoredAlerts().prefs).toEqual({ court: false, next: true, session: true, organizer: true, reminder: true, games: true })
+    expect(readStoredAlerts().prefs).toEqual({ court: false, next: true, session: true, organizer: true, reminder: true, games: true, kudos: true })
   })
 
   it('iPhone in Safari: Add to Home Screen steps instead of the switch', async () => {

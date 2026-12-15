@@ -2,7 +2,7 @@
 // Pure (no Deno, no IO) so the app's unit tests cover it.
 // Design: docs/superpowers/specs/2026-12-05-m7-alerts-design.md
 
-export type AlertKind = 'court' | 'next' | 'session' | 'organizer' | 'reminder' | 'games' | 'in'
+export type AlertKind = 'court' | 'next' | 'session' | 'organizer' | 'reminder' | 'games' | 'in' | 'kudos'
 
 interface Teams { A: string[]; B: string[] }
 export interface BoardState {
@@ -187,4 +187,43 @@ export function computeGameAlerts(gameId: string, s: GameAlertState, actor: stri
   return s.players
     .filter((id) => id !== actor)
     .map((playerId) => ({ playerId, ...t, url: `/games/${gameId}`, tag: `game-${s.event}-${gameId}` }))
+}
+
+// --- kudos (M21D) ----------------------------------------------------------------
+
+/** What the m21_kudos_push migration stores in push_events.new_state (kind 'kudos'). */
+export interface KudosAlertState {
+  matchId: string
+  fromId: string
+  toId: string
+  tagId: string
+}
+
+function formatKudosTag(tagId: string): string {
+  if (tagId.toLowerCase() === 'atp') return 'ATP'
+  return tagId
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ')
+}
+
+/** One kudos alert for the recipient, collapsed per match + sender so multiple tags don't spam. */
+export function computeKudosAlerts(
+  s: KudosAlertState,
+  ctx: { nameOf: (playerId: string) => string; tagLabelOf?: (tagId: string) => string },
+): Alert[] {
+  if (!s.toId || s.fromId === s.toId) return []
+  const fromName = ctx.nameOf(s.fromId)
+  const label = ctx.tagLabelOf ? ctx.tagLabelOf(s.tagId) : formatKudosTag(s.tagId)
+  return [
+    {
+      playerId: s.toId,
+      kind: 'kudos',
+      title: 'New kudos',
+      body: `${fromName} gave you ${label} kudos.`,
+      url: '/inbox',
+      tag: `kudos-${s.matchId}-${s.fromId}`,
+    },
+  ]
 }
