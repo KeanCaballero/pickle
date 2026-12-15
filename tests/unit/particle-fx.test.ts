@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { FX_BURST_PALETTE } from '../../src/components/ParticleOverlay'
 import type { ProfileAura } from '../../src/domain/achievements'
 import {
   defaultFxForAura,
@@ -141,5 +142,14 @@ describe('particleFx domain (M18–M22 Cosmetic Families)', () => {
     expect(resolveEquippedFx('prism-nova', aura('rare', 4))?.id).toBe('frost-shards')
     expect(resolveEquippedFx('fan-favorite', ctx({ kudosReceived: 5 }))?.id).toBe('fan-favorite')
     expect(resolveEquippedFx('none', aura('mythic', 12))).toBeNull()
+  })
+
+  it('defines a themed interactive burst palette for every one of the 23 cosmetics', () => {
+    for (const fx of PARTICLE_FX) {
+      const pal = FX_BURST_PALETTE[fx.id]
+      expect(pal, `missing burst palette for ${fx.id}`).toBeDefined()
+      expect(pal.primary).toMatch(/^#/)
+      expect(pal.secondary).toMatch(/^#/)
+    }
   })
 })
