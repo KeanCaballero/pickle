@@ -5,6 +5,7 @@ export const FORMAT_LABEL: Record<TournamentFormat, string> = {
   round_robin: 'Round robin',
   single_elim: 'Single elimination',
   pools: 'Pools → bracket',
+  double_elim: 'Double elimination',
 }
 
 export function formatStart(iso: string): string {

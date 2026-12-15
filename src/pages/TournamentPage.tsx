@@ -236,7 +236,7 @@ function Live({ t, me, done, matches, label, isOrganizer, save, onNotice }: {
 
   const busy = new Set(onCourt.flatMap((c) => [c.a, c.b]))
   const upNext = t.status === 'live' ? nextToCall(s, done, busy).slice(0, 3) : []
-  const tables = s.format === 'single_elim' ? [] : standings(s, done)
+  const tables = s.format === 'single_elim' || s.format === 'double_elim' ? [] : standings(s, done)
   const bracket = all.filter((f) => f.stage !== 'pool')
 
   return (
@@ -316,30 +316,46 @@ function Bracket({ s, fixtures: fx, done, label }: { s: TournamentState; fixture
   const rounds = Math.max(0, ...main.map((f) => f.round + 1))
   const third = fx.find((f) => f.stage === 'third')
   const waiting = s.format === 'pools' && main.every((f) => !f.a && !f.b)
+  const columns = s.format === 'double_elim' ? doubleColumns(fx) : [
+    ...Array.from({ length: rounds }, (_, r) => ({ title: roundName(r, rounds), games: main.filter((f) => f.round === r) })),
+    ...(third ? [{ title: '3rd place', games: [third] }] : []),
+  ]
   return (
     <section className="mt-6 min-w-0">
       <h2 className="font-semibold">Bracket</h2>
       {waiting && <p className="mt-1 text-sm text-muted">Fills in when every pool game is done.</p>}
       <div role="region" aria-label="Bracket" tabIndex={0} className="-mx-5 mt-2 overflow-x-auto px-5 pb-2 md:mx-0 md:px-0">
         <div className="flex gap-3">
-          {Array.from({ length: rounds }, (_, r) => (
-            <div key={r} className="w-60 shrink-0">
-              <h3 className="text-sm font-semibold text-muted">{roundName(r, rounds)}</h3>
+          {columns.map((c) => (
+            <div key={c.title} className="w-60 shrink-0">
+              <h3 className="text-sm font-semibold text-muted">{c.title}</h3>
               <ul className="mt-1 flex flex-col gap-2">
-                {main.filter((f) => f.round === r).map((f) => <GameRow key={f.id} s={s} f={f} done={done} label={label} />)}
+                {c.games.map((f) => <GameRow key={f.id} s={s} f={f} done={done} label={label} />)}
               </ul>
             </div>
           ))}
-          {third && (
-            <div className="w-60 shrink-0">
-              <h3 className="text-sm font-semibold text-muted">3rd place</h3>
-              <ul className="mt-1"><GameRow s={s} f={third} done={done} label={label} /></ul>
-            </div>
-          )}
         </div>
       </div>
     </section>
   )
+}
+
+/** Double elimination: winners rounds, losers rounds, then the grand final (and its game 2). */
+function doubleColumns(fx: Fixture[]): { title: string; games: Fixture[] }[] {
+  const side = (stage: 'bracket' | 'losers', word: string) => {
+    const games = fx.filter((f) => f.stage === stage)
+    const rounds = [...new Set(games.map((f) => f.round))].sort((x, y) => x - y)
+    return rounds.map((r, i) => ({
+      title: i === rounds.length - 1 ? `${word} final` : `${word} round ${i + 1}`,
+      games: games.filter((f) => f.round === r),
+    }))
+  }
+  const finals = fx.filter((f) => f.stage === 'final')
+  return [
+    ...side('bracket', 'Winners'),
+    ...side('losers', 'Losers'),
+    ...finals.map((f) => ({ title: f.id === 'gf2' ? 'Grand final, game 2' : 'Grand final', games: [f] })),
+  ]
 }
 
 function GameRow({ s, f, done, label }: { s: TournamentState; f: Fixture; done: Finished; label: (team: string | null) => string }) {
@@ -534,7 +550,7 @@ function OrganizerTools({ t, me, members, nameOf, label, done, store, save, onNo
       </Sheet>
 
       <Sheet open={sheet === 'withdraw'} onClose={close} title="Withdraw a team">
-        <p className="text-muted">{s.format === 'single_elim' || s.format === 'pools'
+        <p className="text-muted">{s.format !== 'round_robin'
           ? 'Their remaining games are lost by forfeit and opponents go through. Forfeits don’t change PickleRank.'
           : 'Their remaining games count as losses by forfeit. Forfeits don’t change PickleRank.'}</p>
         <select aria-label="Team" className="field mt-4 w-full" value={pick} onChange={(e) => setPick(e.target.value)}>

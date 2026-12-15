@@ -136,6 +136,26 @@ describe('Tournaments', () => {
     expect(within(bracket).getByRole('heading', { name: 'Final' })).toBeInTheDocument()
   })
 
+  it('double elimination (M14): offered when creating, with no 3rd place match option', async () => {
+    const user = userEvent.setup()
+    open(`/groups/${groupId}/tournaments/new`)
+    const radio = await screen.findByRole('radio', { name: /Double elimination/ }, { timeout: 30_000 })
+    expect(radio).toHaveTextContent('Lose twice and you’re out.')
+    await user.click(radio)
+    expect(screen.queryByRole('checkbox', { name: /3rd place/ })).not.toBeInTheDocument()
+  })
+
+  it('double elimination (M14): the bracket shows winners, losers and the grand final', async () => {
+    const four = NAMES.slice(0, 4)
+    const tid = await seed(startTournament({ ...newTournament({ name: 'Cup', startsAt: '2026-12-12T01:00:00.000Z', format: 'double_elim', matchFormat: 'singles', target: 11, courts: 2 }), teams: four.map((n) => ({ id: id[n]!, players: [id[n]!] })) }))
+    setStatus(tid, 'live')
+    open(`/tournaments/${tid}`)
+    const bracket = within(await screen.findByRole('region', { name: 'Bracket' }, { timeout: 30_000 }))
+    for (const h of ['Winners round 1', 'Winners final', 'Losers round 1', 'Losers final', 'Grand final']) {
+      expect(bracket.getByRole('heading', { name: h })).toBeInTheDocument()
+    }
+  })
+
   it('a coin-flip tie is labelled, and the page has a kit header (M9 Part 4)', async () => {
     const four = NAMES.slice(0, 4)
     const started = startTournament({ ...newTournament({ name: 'Flip Cup', startsAt: '2026-12-12T01:00:00.000Z', format: 'round_robin', matchFormat: 'singles', target: 11, courts: 1 }), teams: four.map((n) => ({ id: id[n]!, players: [id[n]!] })) })
