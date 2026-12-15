@@ -1,28 +1,17 @@
-import { Activity, Flame, Handshake, Medal, Share2, Shield, Trophy, Users, Zap, type LucideIcon } from 'lucide-react'
+import { Share2 } from 'lucide-react'
 import { useState } from 'react'
 import { usePlayerGames } from '../app/analyticsHooks'
-import { achievements, type AchievementMatch, type Badge } from '../domain/achievements'
+import { achievements, profileAura, type AchievementMatch, type Badge, type BadgeRarity } from '../domain/achievements'
 import { buildAchievementCard, type ShareCardPayload } from '../domain/shareCard'
 import type { TeamId } from '../domain/types'
 import type { HistoryItem } from '../sync/overall'
-import { Button, IconButton } from '../ui'
+import { Button, IconButton, Segmented } from '../ui'
+import { BadgeEmblem } from './BadgeEmblem'
 import { ShareCardSheet } from './ShareCardSheet'
 import { Sheet } from './Sheet'
 
-const ICONS: Record<string, LucideIcon> = {
-  'first-win': Trophy,
-  'games-10': Activity,
-  'games-50': Activity,
-  'games-100': Activity,
-  'wins-10': Medal,
-  'wins-50': Medal,
-  'streak-5': Flame,
-  shutout: Shield,
-  'nail-biter': Zap,
-  'partner-5': Handshake,
-  mixer: Users,
-}
 const TILES = 4
+type BadgeTab = 'all' | 'progress' | 'unlocked' | 'mythic'
 
 export const toAchievementMatch = (it: HistoryItem): AchievementMatch => ({
   id: it.match.id,
@@ -38,17 +27,47 @@ export const toAchievementMatch = (it: HistoryItem): AchievementMatch => ({
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
-/** Achievements (M11): earned badges, newest first, and "See all" with progress. */
+const RARITY_LABEL: Record<BadgeRarity, string> = {
+  common: 'Common',
+  rare: 'Rare',
+  epic: 'Epic',
+  mythic: 'Mythic',
+}
+
+const RARITY_RING: Record<BadgeRarity, string> = {
+  common: 'border-win/40 bg-surface',
+  rare: 'border-sky-400/50 bg-surface shadow-[0_0_16px_rgba(56,189,248,0.12)]',
+  epic: 'border-purple-400/60 bg-surface shadow-[0_0_18px_rgba(168,85,247,0.18)]',
+  mythic: 'border-amber-400/80 bg-surface shadow-[0_0_22px_rgba(250,204,21,0.28)]',
+}
+
+const RARITY_BAR: Record<BadgeRarity, string> = {
+  common: 'bg-win',
+  rare: 'bg-sky-400',
+  epic: 'bg-purple-400',
+  mythic: 'bg-amber-400',
+}
+
+/** Achievements (M11 + real collectible emblems & rarity): earned badges, newest first, and "See all" with progress. */
 export function Achievements({ playerId, playerName }: { playerId: string; playerName?: string }) {
   const data = usePlayerGames(playerId)
   const [open, setOpen] = useState(false)
+  const [tab, setTab] = useState<BadgeTab>('all')
   const [shareCard, setShareCard] = useState<ShareCardPayload | null>(null)
   if (!data) return null
   const who = playerName ?? data.items.flatMap((it) => it.roster).find((r) => r.player_id === playerId)?.display_name ?? 'Player'
 
   const badges = achievements(data.items.map(toAchievementMatch), playerId)
+  const aura = profileAura(badges)
   const earned = badges.filter((b) => b.earnedAt).sort((a, b) => b.earnedAt!.localeCompare(a.earnedAt!))
   const shown = earned.length ? earned.slice(0, TILES) : badges.slice(0, TILES)
+
+  const filtered = badges.filter((b) => {
+    if (tab === 'unlocked') return !!b.earnedAt
+    if (tab === 'progress') return !b.earnedAt
+    if (tab === 'mythic') return b.rarity === 'mythic'
+    return true
+  })
 
   return (
     <section className="mt-6" aria-labelledby="achievements-title">
@@ -63,19 +82,49 @@ export function Achievements({ playerId, playerName }: { playerId: string; playe
       {!data.complete && <p className="mt-2 text-[0.8125rem] text-muted">Some games aren't loaded yet. Connect to see every badge.</p>}
 
       <Sheet open={open} onClose={() => setOpen(false)} title="Achievements">
-        <ul className="flex flex-col gap-2">
-          {badges.map((b) => {
-            const Icon = ICONS[b.id] ?? Trophy
+        <div className="mb-3 flex items-center justify-between text-xs font-semibold text-muted">
+          <span>Level {aura.level} · {earned.length} / {badges.length} unlocked</span>
+          <span className="numeric text-accent">{aura.xp.toLocaleString()} XP</span>
+        </div>
+        <Segmented<BadgeTab>
+          label="Filter badges"
+          value={tab}
+          onChange={setTab}
+          options={[
+            ['all', 'All'],
+            ['progress', 'In progress'],
+            ['unlocked', 'Unlocked'],
+            ['mythic', 'Mythic'],
+          ]}
+        />
+        <ul className="mt-3 flex max-h-[60vh] flex-col gap-2 overflow-y-auto pr-0.5">
+          {filtered.map((b) => {
+            const pct = Math.min(100, Math.round((b.progress / b.goal) * 100))
             return (
-              <li key={b.id} className="flex min-h-14 items-center gap-3 rounded-2xl bg-surface px-3 py-2">
-                <Icon className={`size-6 shrink-0 ${b.earnedAt ? 'text-accent' : 'text-muted'}`} aria-hidden />
+              <li
+                key={b.id}
+                className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 ${
+                  b.earnedAt ? RARITY_RING[b.rarity] : 'border-line bg-surface'
+                }`}
+              >
+                <BadgeEmblem id={b.id} earned={!!b.earnedAt} size="md" />
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{b.title}</p>
+                  <div className="flex items-center gap-1.5">
+                    <p className="truncate font-semibold">{b.title}</p>
+                    <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-muted">
+                      {RARITY_LABEL[b.rarity]}
+                    </span>
+                  </div>
                   <p className="text-[0.8125rem] text-muted">{b.description}</p>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised">
+                      <div className={`h-full rounded-full ${RARITY_BAR[b.rarity]}`} style={{ width: `${pct}%` }} />
+                    </div>
+                    <span className="numeric shrink-0 text-xs font-semibold text-muted">
+                      {b.earnedAt ? `Earned ${day(b.earnedAt)}` : `${b.progress}/${b.goal}`}
+                    </span>
+                  </div>
                 </div>
-                <span className="numeric shrink-0 text-[0.8125rem] font-semibold text-muted">
-                  {b.earnedAt ? `Earned ${day(b.earnedAt)}` : `${b.progress}/${b.goal}`}
-                </span>
                 {b.earnedAt && (
                   <IconButton
                     icon={Share2}
@@ -103,12 +152,14 @@ export function Achievements({ playerId, playerName }: { playerId: string; playe
 }
 
 function Tile({ badge: b }: { badge: Badge }) {
-  const Icon = ICONS[b.id] ?? Trophy
   return (
-    <li className={`flex aspect-square flex-col items-center justify-center gap-1.5 rounded-[1.375rem] p-1.5 text-center text-[0.75rem] leading-tight font-semibold ${
-      b.earnedAt ? 'bg-surface shadow-[var(--pk-shadow)]' : 'border border-dashed border-line text-muted'}`}>
-      <Icon className={`size-6 ${b.earnedAt ? 'text-accent' : ''}`} aria-hidden />
-      {b.title}
+    <li
+      className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-[1.375rem] border p-1.5 text-center text-[0.75rem] leading-tight font-semibold ${
+        b.earnedAt ? RARITY_RING[b.rarity] : 'border-dashed border-line text-muted'
+      }`}
+    >
+      <BadgeEmblem id={b.id} earned={!!b.earnedAt} size="sm" />
+      <span className="line-clamp-2">{b.title}</span>
       {!b.earnedAt && <span className="sr-only">, not earned yet</span>}
     </li>
   )

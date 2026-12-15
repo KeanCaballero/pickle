@@ -15,32 +15,69 @@ export interface AchievementMatch {
   teams: Teams
 }
 
+export type BadgeRarity = 'common' | 'rare' | 'epic' | 'mythic'
+
 export interface Badge {
   id: string
   title: string
   description: string
   goal: number
+  rarity: BadgeRarity
+  xp: number
   /** 0…goal. */
   progress: number
   /** Finish time of the game that earned it; null while locked. */
   earnedAt: string | null
 }
 
-type Def = Pick<Badge, 'id' | 'title' | 'description' | 'goal'>
+type Def = Pick<Badge, 'id' | 'title' | 'description' | 'goal' | 'rarity' | 'xp'>
 
 export const BADGES: readonly Def[] = [
-  { id: 'first-win', title: 'First win', description: 'Win a game.', goal: 1 },
-  { id: 'games-10', title: '10 games', description: 'Finish 10 games.', goal: 10 },
-  { id: 'games-50', title: '50 games', description: 'Finish 50 games.', goal: 50 },
-  { id: 'games-100', title: '100 games', description: 'Finish 100 games.', goal: 100 },
-  { id: 'wins-10', title: '10 wins', description: 'Win 10 games.', goal: 10 },
-  { id: 'wins-50', title: '50 wins', description: 'Win 50 games.', goal: 50 },
-  { id: 'streak-5', title: '5 in a row', description: 'Win 5 games in a row.', goal: 5 },
-  { id: 'shutout', title: 'Shutout', description: 'Win a game where the other side scores 0.', goal: 1 },
-  { id: 'nail-biter', title: 'Nail-biter', description: 'Win a game by exactly 2 points.', goal: 1 },
-  { id: 'partner-5', title: 'Perfect partner', description: 'Win 5 doubles games with the same partner.', goal: 5 },
-  { id: 'mixer', title: 'Mixer', description: 'Play doubles with 10 different partners.', goal: 10 },
+  { id: 'first-win', title: 'First win', description: 'Win a game.', goal: 1, rarity: 'common', xp: 100 },
+  { id: 'games-10', title: '10 games', description: 'Finish 10 games.', goal: 10, rarity: 'common', xp: 250 },
+  { id: 'games-50', title: '50 games', description: 'Finish 50 games.', goal: 50, rarity: 'rare', xp: 500 },
+  { id: 'games-100', title: '100 games', description: 'Finish 100 games.', goal: 100, rarity: 'epic', xp: 1200 },
+  { id: 'wins-10', title: '10 wins', description: 'Win 10 games.', goal: 10, rarity: 'rare', xp: 350 },
+  { id: 'wins-50', title: '50 wins', description: 'Win 50 games.', goal: 50, rarity: 'epic', xp: 1500 },
+  { id: 'streak-5', title: '5 in a row', description: 'Win 5 games in a row.', goal: 5, rarity: 'epic', xp: 600 },
+  { id: 'shutout', title: 'Shutout', description: 'Win a game where the other side scores 0.', goal: 1, rarity: 'mythic', xp: 2500 },
+  { id: 'nail-biter', title: 'Nail-biter', description: 'Win a game by exactly 2 points.', goal: 1, rarity: 'rare', xp: 400 },
+  { id: 'partner-5', title: 'Perfect partner', description: 'Win 5 doubles games with the same partner.', goal: 5, rarity: 'rare', xp: 500 },
+  { id: 'mixer', title: 'Mixer', description: 'Play doubles with 10 different partners.', goal: 10, rarity: 'rare', xp: 500 },
 ]
+
+const RARITY_RANK: Record<BadgeRarity, number> = { common: 1, rare: 2, epic: 3, mythic: 4 }
+
+export interface ProfileAura {
+  tier: 'none' | BadgeRarity
+  label: string | null
+  badgeTitle: string | null
+  xp: number
+  level: number
+}
+
+const AURA_LABELS: Record<BadgeRarity, string> = {
+  common: 'Starter aura',
+  rare: 'Rare aura',
+  epic: 'Epic aura',
+  mythic: 'Mythic aura',
+}
+
+/** Derives a player's profile aura tier, XP, and level from their earned badges. */
+export function profileAura(badges: readonly Badge[]): ProfileAura {
+  const earned = badges.filter((b) => b.earnedAt)
+  const xp = earned.reduce((sum, b) => sum + b.xp, 0)
+  const level = Math.floor(xp / 250) + 1
+  if (earned.length === 0) return { tier: 'none', label: null, badgeTitle: null, xp, level }
+  const top = [...earned].sort((a, b) => RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity] || b.xp - a.xp)[0]!
+  return {
+    tier: top.rarity,
+    label: AURA_LABELS[top.rarity],
+    badgeTitle: top.title,
+    xp,
+    level,
+  }
+}
 
 export function achievements(matches: readonly AchievementMatch[], playerId: string): Badge[] {
   const badges = new Map(BADGES.map((d) => [d.id, { ...d, progress: 0, earnedAt: null } as Badge]))

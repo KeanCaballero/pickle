@@ -1,11 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { usePlayerGames } from '../app/analyticsHooks'
 import { useMyGroups } from '../app/groups'
 import { usePlayerGroups, usePlayerHistory, useOverall } from '../app/overallHooks'
 import { useSession } from '../app/session'
 import { useTournamentMatchIds } from '../app/tournaments'
 import { db } from '../db/schema'
+import { achievements, profileAura } from '../domain/achievements'
 import { bestPartners, type ProfileMatch } from '../domain/profile'
 import { rivalHighlights, rivalOverviewList, rivalrySummary, type RivalryMatch } from '../domain/rivalry'
 import { buildHeadToHeadCard, type ShareCardPayload } from '../domain/shareCard'
@@ -13,7 +15,7 @@ import type { Result } from '../domain/stats'
 import type { TeamId } from '../domain/types'
 import { HISTORY_PAGE, overall, type HistoryItem } from '../sync/overall'
 import { Avatar, Card, FormStrip, List, ListRow } from '../ui'
-import { Achievements } from './Achievements'
+import { Achievements, toAchievementMatch } from './Achievements'
 import { HistoryRow } from './HistoryRow'
 import { PlayerStats } from './PlayerStats'
 import { RivalryPanel } from './RivalryPanel'
@@ -54,6 +56,7 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
   const board = useOverall()
   const tournamentIds = useTournamentMatchIds()
   const history = usePlayerHistory(id)
+  const playerGames = usePlayerGames(id)
   const groups = usePlayerGroups(id)
   const myGroups = useMyGroups()
   const [older, setOlder] = useState<{ id: string; items: HistoryItem[]; done: boolean }>({ id, items: [], done: false })
@@ -98,14 +101,25 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
     setOlder({ id, items: [...extra.items, ...got], done: got.length < HISTORY_PAGE })
   }
 
+  const aura = profileAura(achievements((playerGames?.items ?? items).map(toAchievementMatch), id))
+  const auraCard = aura.tier !== 'none' ? `pk-aura-${aura.tier}` : ''
+  const auraAvatar = aura.tier !== 'none' ? `pk-avatar-aura-${aura.tier}` : ''
+
   return (
     <div>
-      <Card className="flex items-center gap-4 p-4">
-        <Avatar avatar={who.avatar} size="lg" />
+      <Card data-aura={aura.tier} className={`flex items-center gap-4 p-4 ${auraCard}`}>
+        <span className={`shrink-0 ${auraAvatar}`}>
+          <Avatar avatar={who.avatar} size="lg" />
+        </span>
         <div className="min-w-0 flex-1">
           {self && <p className="truncate text-[1.25rem] font-semibold">{who.display_name}</p>}
           <p className="text-[0.8125rem] font-semibold text-muted">{entry ? `#${entryIndex + 1} overall · ` : 'Not ranked yet · '}PickleRank</p>
           <p className="numeric text-[2.5rem] leading-none font-semibold" aria-label={`PickleRank ${entry?.rating ?? 1000}`}>{entry?.rating ?? 1000}</p>
+          {aura.label && (
+            <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-raised px-2.5 py-0.5 text-xs font-semibold text-accent">
+              {aura.label} · Level {aura.level}
+            </p>
+          )}
           <ChampionBadge playerId={id} />
         </div>
       </Card>

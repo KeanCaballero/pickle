@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { achievements, BADGES, type AchievementMatch } from '../../src/domain/achievements'
+import { achievements, BADGES, profileAura, type AchievementMatch } from '../../src/domain/achievements'
 
 const ME = 'me'
 let n = 0
@@ -78,5 +78,12 @@ describe('achievements', () => {
     const live = { ...game(1, true), winner: null }
     const other = { ...game(2, true), teams: { A: ['a', 'b'], B: ['c', 'd'] } }
     expect(get([live, other], 'games-10').progress).toBe(0)
+  })
+
+  it('derives profile aura tier, XP, and level from the highest earned badge rarity', () => {
+    expect(profileAura(achievements([], 'me'))).toEqual({ tier: 'none', label: null, badgeTitle: null, xp: 0, level: 1 })
+    expect(profileAura(achievements([game(1, true, { a: 11, b: 5 })], 'me'))).toMatchObject({ tier: 'common', label: 'Starter aura', badgeTitle: 'First win', xp: 100 })
+    expect(profileAura(achievements([game(1, true, { a: 11, b: 9 })], 'me'))).toMatchObject({ tier: 'rare', label: 'Rare aura', badgeTitle: 'Nail-biter', xp: 500 })
+    expect(profileAura(achievements([game(1, true, { a: 11, b: 0 })], 'me'))).toMatchObject({ tier: 'mythic', label: 'Mythic aura', badgeTitle: 'Shutout', xp: 2600 })
   })
 })
