@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type GroupMemberRow, type MatchPlayerRow, type MatchRow, type PlayerRow } from '../db/schema'
 import { computeRatings, START_RATING, validRoster, type RatedMatch } from '../domain/rating'
+import { seasonChampion, seasonOf } from '../domain/seasons'
 import { playerRecord, type PlayerRecord } from '../domain/stats'
 import type { TeamId } from '../domain/types'
 
@@ -111,5 +112,51 @@ export function useGroupLeague(groupId: string | undefined): GroupLeague | undef
       db.group_members.where('group_id').equals(groupId).toArray(),
     ])
     return buildGroupLeague(players, matches, roster, memberRows)
+  }, [groupId])
+}
+
+export interface PastSeason {
+  id: string
+  league: League
+  /** Best-ranked player with enough matches that season, or null. */
+  champion: League['ranked'][number] | null
+}
+
+export interface GroupSeasons {
+  current: { id: string } & GroupLeague
+  /** Seasons before the current one that had finished matches, newest first. */
+  past: PastSeason[]
+}
+
+/** A group's league per season: only that season's matches count, so everyone starts at 1000. */
+export function buildGroupSeasons(players: PlayerRow[], matches: MatchRow[], roster: MatchPlayerRow[], memberRows: GroupMemberRow[], now: Date): GroupSeasons {
+  const currentId = seasonOf(now.toISOString())
+  const bySeason = new Map<string, MatchRow[]>()
+  for (const m of matches) {
+    if (m.status !== 'completed' || !m.finished_at) continue
+    const id = seasonOf(m.finished_at)
+    bySeason.set(id, [...(bySeason.get(id) ?? []), m])
+  }
+  const past = [...bySeason.keys()]
+    .filter((id) => id < currentId)
+    .sort((a, b) => b.localeCompare(a))
+    .map((id) => {
+      const league = buildLeague(players, bySeason.get(id)!, roster)
+      return { id, league, champion: seasonChampion(league.ranked) }
+    })
+    .filter((s) => s.league.completed.length > 0)
+  return { current: { id: currentId, ...buildGroupLeague(players, bySeason.get(currentId) ?? [], roster, memberRows) }, past }
+}
+
+export function useGroupSeasons(groupId: string | undefined): GroupSeasons | undefined {
+  return useLiveQuery(async () => {
+    if (!groupId) return undefined
+    const [players, matches, roster, memberRows] = await Promise.all([
+      db.players.toArray(),
+      db.matches.where('group_id').equals(groupId).toArray(),
+      db.match_players.toArray(),
+      db.group_members.where('group_id').equals(groupId).toArray(),
+    ])
+    return buildGroupSeasons(players, matches, roster, memberRows, new Date())
   }, [groupId])
 }
