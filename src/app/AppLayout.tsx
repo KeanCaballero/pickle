@@ -1,6 +1,7 @@
 import { CircleUser, House, ListOrdered, type LucideIcon, Users } from 'lucide-react'
-import { Suspense } from 'react'
-import { Link, Outlet, useLocation } from 'react-router-dom'
+import { Suspense, useEffect } from 'react'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { takePendingJoin } from './pendingJoin'
 import { PlayIcon } from '../ui/icons'
 import { SyncIndicator } from '../ui/SyncIndicator'
 import { PageSkeleton } from '../ui'
@@ -28,6 +29,12 @@ const TABS: Tab[] = [
  */
 export function AppLayout() {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
+  // A join link opened before signing in resumes once someone is signed in.
+  useEffect(() => {
+    const code = takePendingJoin()
+    if (code) navigate(`/join/${encodeURIComponent(code)}`, { replace: true })
+  }, [navigate])
   const current = TABS.find((t) => pathname === t.to || t.also?.test(pathname))?.to
 
   return (

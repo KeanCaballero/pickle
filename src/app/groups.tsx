@@ -6,7 +6,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, Copy, Plus, Share2, Users } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { InviteQr } from '../components/InviteQr'
 import { Sheet } from '../components/Sheet'
+import { Button, useToast } from '../ui'
 import { db, type GroupRow } from '../db/schema'
 import { auth } from './auth'
 import { useSession } from './session'
@@ -219,6 +221,23 @@ export function GroupChoiceSheet() {
   )
 }
 
+const joinLink = (code: string) => `${location.origin}/join/${code}`
+
+/** Share the join link (copy where the phone can't share). */
+function ShareLink({ code, groupName }: { code: string; groupName: string }) {
+  const toast = useToast()
+  async function share() {
+    const url = joinLink(code)
+    if (navigator.share) {
+      await navigator.share({ title: `Join ${groupName} on PICKLE`, url }).catch(() => {})
+      return
+    }
+    await navigator.clipboard?.writeText(url)
+    toast('Link copied')
+  }
+  return <Button size="md" icon={Share2} onClick={share}>Share link</Button>
+}
+
 /** Members can reveal, copy and share their group's code. */
 /** Invite players with the group code. `bare` drops the card and heading (inside the Invite sheet); a known `code` shows at once. */
 export function GroupCodeCard({ group, code: known = null, bare = false }: { group: GroupRow; code?: string | null; bare?: boolean }) {
@@ -239,7 +258,12 @@ export function GroupCodeCard({ group, code: known = null, bare = false }: { gro
           <button type="button" onClick={reveal} className="btn btn-light mt-3">Show group code</button>
         </>
       ) : (
-        <div className="mt-3"><CodeDisplay code={code} groupName={group.name} /></div>
+        <div className="mt-3 grid justify-items-start gap-3">
+          <InviteQr url={joinLink(code)} groupName={group.name} />
+          <p className="text-sm break-all text-muted">{joinLink(code)}</p>
+          <ShareLink code={code} groupName={group.name} />
+          <CodeDisplay code={code} groupName={group.name} />
+        </div>
       )}
       {error && <p className="mt-2 text-sm font-medium text-fault" role="alert">{error}</p>}
     </section>
