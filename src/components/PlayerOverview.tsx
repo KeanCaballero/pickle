@@ -245,89 +245,118 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
         <p className="mt-3 flex items-center gap-2 text-[0.8125rem] text-muted">Form <FormStrip form={[...entry.form].reverse() as Result[]} /></p>
       )}
 
-      {met && vs && (
-        <div className="mt-5">
-          <RivalryPanel
-            tone="ball"
-            meName="You"
-            themName={who.display_name}
-            summary={vs}
+      <nav
+        aria-label="Profile sections"
+        className="sticky top-2 z-10 mt-4 flex gap-1.5 overflow-x-auto rounded-full border border-line/70 bg-page/90 p-1 backdrop-blur-md [scrollbar-width:none]"
+      >
+        {(
+          [
+            ['me-overview', 'Overview'],
+            ['me-stats', 'Stats'],
+            ['me-games', 'Games'],
+            ...(self ? ([['me-settings', 'Settings']] as const) : []),
+          ] as const
+        ).map(([targetId, label]) => (
+          <button
+            key={targetId}
+            type="button"
+            onClick={() => document.getElementById(targetId)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })}
+            className="pressable min-h-11 flex-1 shrink-0 rounded-full px-3.5 text-sm font-semibold text-muted transition-colors hover:bg-raised hover:text-text"
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      <div className="lg:mt-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
+        <div id="me-overview" className="min-w-0 scroll-mt-20 lg:col-span-7">
+          {met && vs && (
+            <div className="mt-4 lg:mt-0">
+              <RivalryPanel
+                tone="ball"
+                meName="You"
+                themName={who.display_name}
+                summary={vs}
+                incomplete={!!history.stale}
+                onShare={() =>
+                  setShareCard(
+                    buildHeadToHeadCard({
+                      playerA: board.data?.find((e) => e.player.id === me)?.player.display_name ?? 'You',
+                      playerB: who.display_name,
+                      winsA: vs.against.wins,
+                      winsB: vs.against.losses,
+                      label: vs.label,
+                      auraTier: displayTier !== 'none' ? displayTier : undefined,
+                      fxId: activeFx?.id,
+                    }),
+                  )
+                }
+              />
+            </div>
+          )}
+
+          <Achievements playerId={id} playerName={who.display_name} />
+          <ProfileKudos playerId={id} />
+
+          <section id="me-games" className="mt-5 scroll-mt-20">
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-[0.9375rem] font-semibold">{self ? 'Recent games' : 'Match history'}</h2>
+              {self && items.length > 0 && <Link to="/matches" viewTransition className="inline-flex min-h-11 items-center px-2 text-[0.9375rem] font-semibold text-accent">All games</Link>}
+            </div>
+            {items.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-line p-5 text-[0.9375rem] text-muted">
+                {history.stale && !history.data ? 'Connect to see the games.' : 'No finished matches yet.'}
+              </p>
+            ) : (
+              <>
+                <ul className="flex flex-col gap-2">
+                  {shown.map((it) => (
+                    <li key={it.match.id}>
+                      <HistoryRow item={it} pid={id} nameOf={nameOf} linked={localMatchIds.has(it.match.id)} tournament={tournamentIds.has(it.match.id)} />
+                    </li>
+                  ))}
+                </ul>
+                {!self && !lastPage.done && (
+                  <button className="btn btn-ghost mt-3 w-full" onClick={loadMore} disabled={loading}>
+                    {loading ? 'Loading…' : 'Load more'}
+                  </button>
+                )}
+              </>
+            )}
+          </section>
+
+          <PeopleList title={self ? 'Best partner' : 'Best partners'} empty="Play 3 games with the same partner to see this."
+            duo={partners.length > 0}
+            rows={partners.slice(0, self ? 1 : undefined).map((p) => ({ id: p.partnerId, wins: p.wins, losses: p.losses }))} names={names} />
+          <RivalsSection
+            title={self ? 'Rival' : 'Rivals'}
+            rows={rivalOverview.slice(0, self ? 1 : undefined)}
+            highlights={self ? undefined : highlights}
+            names={names}
             incomplete={!!history.stale}
-            onShare={() =>
-              setShareCard(
-                buildHeadToHeadCard({
-                  playerA: board.data?.find((e) => e.player.id === me)?.player.display_name ?? 'You',
-                  playerB: who.display_name,
-                  winsA: vs.against.wins,
-                  winsB: vs.against.losses,
-                  label: vs.label,
-                  auraTier: displayTier !== 'none' ? displayTier : undefined,
-                  fxId: activeFx?.id,
-                }),
-              )
-            }
           />
         </div>
-      )}
 
-      <Achievements playerId={id} playerName={who.display_name} />
-      <ProfileKudos playerId={id} />
+        <div id="me-stats" className="min-w-0 scroll-mt-20 lg:col-span-5">
+          <PlayerStats playerId={id} name={who.display_name} />
 
-      <section className="mt-6">
-        <h2 className="mb-2 text-[0.9375rem] font-semibold">Groups</h2>
-        {!groups?.data ? (
-          <p className="text-[0.9375rem] text-muted">{groups?.stale ? 'Connect to see the groups.' : '…'}</p>
-        ) : groups.data.length === 0 ? (
-          <p className="text-[0.9375rem] text-muted">Not in a group yet.</p>
-        ) : (
-          <List>
-            {groups.data.map((g) => (
-              <ListRow key={g.groupId} to={myGroupIds.has(g.groupId) ? `/groups/${g.groupId}` : undefined} chevron={myGroupIds.has(g.groupId)}
-                title={g.name} trailing={<span className="numeric text-[0.9375rem] font-semibold text-muted">{g.rank ? `#${g.rank}` : 'Not ranked yet'}</span>} />
-            ))}
-          </List>
-        )}
-      </section>
-
-      <PlayerStats playerId={id} name={who.display_name} />
-
-      <section className="mt-6">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-[0.9375rem] font-semibold">{self ? 'Recent games' : 'Match history'}</h2>
-          {self && items.length > 0 && <Link to="/matches" viewTransition className="inline-flex min-h-11 items-center px-2 text-[0.9375rem] font-semibold text-accent">All games</Link>}
-        </div>
-        {items.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-line p-5 text-[0.9375rem] text-muted">
-            {history.stale && !history.data ? 'Connect to see the games.' : 'No finished matches yet.'}
-          </p>
-        ) : (
-          <>
-            <ul className="flex flex-col gap-2">
-              {shown.map((it) => (
-                <li key={it.match.id}>
-                  <HistoryRow item={it} pid={id} nameOf={nameOf} linked={localMatchIds.has(it.match.id)} tournament={tournamentIds.has(it.match.id)} />
-                </li>
-              ))}
-            </ul>
-            {!self && !lastPage.done && (
-              <button className="btn btn-ghost mt-3 w-full" onClick={loadMore} disabled={loading}>
-                {loading ? 'Loading…' : 'Load more'}
-              </button>
+          <section className="mt-5">
+            <h2 className="mb-2 text-[0.9375rem] font-semibold">Groups</h2>
+            {!groups?.data ? (
+              <p className="text-[0.9375rem] text-muted">{groups?.stale ? 'Connect to see the groups.' : '…'}</p>
+            ) : groups.data.length === 0 ? (
+              <p className="text-[0.9375rem] text-muted">Not in a group yet.</p>
+            ) : (
+              <List>
+                {groups.data.map((g) => (
+                  <ListRow key={g.groupId} to={myGroupIds.has(g.groupId) ? `/groups/${g.groupId}` : undefined} chevron={myGroupIds.has(g.groupId)}
+                    title={g.name} trailing={<span className="numeric text-[0.9375rem] font-semibold text-muted">{g.rank ? `#${g.rank}` : 'Not ranked yet'}</span>} />
+                ))}
+              </List>
             )}
-          </>
-        )}
-      </section>
-
-      <PeopleList title={self ? 'Best partner' : 'Best partners'} empty="Play 3 games with the same partner to see this."
-        duo={partners.length > 0}
-        rows={partners.slice(0, self ? 1 : undefined).map((p) => ({ id: p.partnerId, wins: p.wins, losses: p.losses }))} names={names} />
-      <RivalsSection
-        title={self ? 'Rival' : 'Rivals'}
-        rows={rivalOverview.slice(0, self ? 1 : undefined)}
-        highlights={self ? undefined : highlights}
-        names={names}
-        incomplete={!!history.stale}
-      />
+          </section>
+        </div>
+      </div>
       <ShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
       <ParticleFxSheet
         open={fxOpen}

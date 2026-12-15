@@ -1,6 +1,7 @@
-import { CircleUser, House, ListOrdered, type LucideIcon, Users } from 'lucide-react'
+import { CircleUser, House, Inbox, ListOrdered, type LucideIcon, Users } from 'lucide-react'
 import { Suspense, useEffect } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useInbox } from './inbox'
 import { takePendingJoin } from './pendingJoin'
 import { PlayIcon } from '../ui/icons'
 import { SyncIndicator } from '../ui/SyncIndicator'
@@ -36,15 +37,16 @@ export function AppLayout() {
     if (code) navigate(`/join/${encodeURIComponent(code)}`, { replace: true })
   }, [navigate])
   const current = TABS.find((t) => pathname === t.to || t.also?.test(pathname))?.to
+  const { unread: inboxUnread } = useInbox()
+  const onInbox = pathname === '/inbox' || pathname === '/activity'
 
   return (
-    <div className="min-h-dvh bg-page md:pl-[5.5rem]">
-      {/* List + detail screens (Groups, Rankings) use the extra width on big screens. */}
-      <div className={`mx-auto flex min-h-dvh max-w-[560px] flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] md:max-w-[720px] ${/^\/(groups|rankings)/.test(pathname) ? 'lg:max-w-[1080px]' : ''}`}>
+    <div className="min-h-dvh bg-page md:pl-[5.75rem]">
+      <div className="mx-auto flex min-h-dvh max-w-[560px] flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] md:max-w-[780px] lg:max-w-[1160px] lg:px-8">
         <div className="flex justify-end empty:hidden">
           <SyncIndicator />
         </div>
-        <main className="flex-1 pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-28">
+        <main className="flex-1 pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:pb-20">
           <LoadError resetKey={pathname}>
             <Suspense fallback={<PageSkeleton />}>
               <Outlet />
@@ -54,9 +56,19 @@ export function AppLayout() {
       </div>
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-page/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:inset-x-auto md:top-0 md:left-0 md:w-[5.5rem] md:border-t-0 md:border-r md:pt-[max(1rem,env(safe-area-inset-top))]"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-page/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:inset-x-auto md:top-0 md:left-0 md:flex md:w-[5.75rem] md:flex-col md:border-t-0 md:border-r md:px-2 md:pt-[max(1.25rem,env(safe-area-inset-top))] md:pb-5"
       >
-        <ul className="mx-auto grid max-w-[560px] grid-cols-5 md:flex md:max-w-none md:flex-col md:gap-1">
+        <Link
+          to="/home"
+          viewTransition
+          aria-label="PICKLE home"
+          className="mb-4 hidden min-h-11 items-center justify-center rounded-2xl transition-colors hover:bg-raised md:flex"
+        >
+          <span className="display text-2xl font-extrabold tracking-tight text-text">
+            P<span className="text-accent">.</span>
+          </span>
+        </Link>
+        <ul className="mx-auto grid max-w-[560px] grid-cols-5 md:flex md:max-w-none md:flex-1 md:flex-col md:gap-1.5">
           {TABS.map(({ to, label, icon: Icon }) => {
             const on = current === to
             return (
@@ -65,7 +77,9 @@ export function AppLayout() {
                   to={to}
                   viewTransition
                   aria-current={on ? 'page' : undefined}
-                  className={`pressable flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold ${on ? 'text-text' : 'text-muted hover:text-text'}`}
+                  className={`pressable flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors md:min-h-14 md:rounded-2xl ${
+                    on ? 'text-text md:bg-raised md:shadow-[var(--pk-shadow)]' : 'text-muted hover:text-text md:hover:bg-surface'
+                  }`}
                 >
                   <Icon className={`size-6 ${on ? 'text-accent' : ''}`} aria-hidden />
                   {label}
@@ -74,6 +88,23 @@ export function AppLayout() {
             )
           })}
         </ul>
+        <Link
+          to="/inbox"
+          viewTransition
+          aria-current={onInbox ? 'page' : undefined}
+          aria-label={inboxUnread > 0 ? `Inbox, ${inboxUnread} unread` : 'Inbox'}
+          className={`pressable relative mt-2 hidden min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-xs font-semibold transition-colors md:flex ${
+            onInbox ? 'bg-raised text-text shadow-[var(--pk-shadow)]' : 'text-muted hover:bg-surface hover:text-text'
+          }`}
+        >
+          <span className="relative">
+            <Inbox className={`size-5 ${onInbox ? 'text-accent' : ''}`} aria-hidden />
+            {inboxUnread > 0 && (
+              <span aria-hidden className="absolute -top-1 -right-1.5 size-2.5 rounded-full border-2 border-page bg-accent" />
+            )}
+          </span>
+          Inbox
+        </Link>
       </nav>
     </div>
   )
