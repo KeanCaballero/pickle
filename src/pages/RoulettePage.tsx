@@ -154,52 +154,57 @@ function Setup({ groupId, onSpin }: { groupId: string; onSpin: (s: SharedState) 
       <p className="text-[0.9375rem] text-muted">Pick who's here, then spin. Everyone in the group sees the courts.</p>
 
       {gameId && players.length > 0 && <GoingFromGame gameId={gameId} groupId={groupId} onGoing={prefill} />}
-      <Card as="section" aria-label="Who's here" className="mt-5 p-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[0.9375rem] font-semibold">Who's here? <span className="font-normal text-muted">{present.length} picked</span></h2>
-          {players.length > 0 && (
-            <Button variant="quiet" size="md"
-              onClick={() => setHere(allPicked ? new Set() : new Set(players.slice(0, MAX_PLAYERS).map((p) => p.id)))}>
-              {allPicked ? 'Clear' : 'Everyone'}
-            </Button>
-          )}
+      <div className="mt-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-5">
+        <div className="flex flex-col gap-4 lg:col-span-7">
+          <Card as="section" aria-label="Who's here" className="p-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-[0.9375rem] font-semibold">Who's here? <span className="font-normal text-muted">{present.length} picked</span></h2>
+              {players.length > 0 && (
+                <Button variant="quiet" size="md"
+                  onClick={() => setHere(allPicked ? new Set() : new Set(players.slice(0, MAX_PLAYERS).map((p) => p.id)))}>
+                  {allPicked ? 'Clear' : 'Everyone'}
+                </Button>
+              )}
+            </div>
+            <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {players.map((p) => (
+                <li key={p.id}>
+                  <button onClick={() => toggle(p.id)} aria-pressed={here.has(p.id)}
+                    className={`pressable flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-semibold ${here.has(p.id) ? 'bg-ball text-ink' : 'bg-raised'}`}>
+                    <Avatar avatar={p.avatar} size="sm" />
+                    <span className="truncate">{p.display_name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Button variant="ghost" to="/play/pick" className="w-full">Pick teams myself</Button>
         </div>
-        <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {players.map((p) => (
-            <li key={p.id}>
-              <button onClick={() => toggle(p.id)} aria-pressed={here.has(p.id)}
-                className={`pressable flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-semibold ${here.has(p.id) ? 'bg-ball text-ink' : 'bg-raised'}`}>
-                <Avatar avatar={p.avatar} size="sm" />
-                <span className="truncate">{p.display_name}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Card>
 
-      <Card as="section" aria-label="Game" className="mt-4 flex flex-col gap-4 p-4">
-        <h2 className="text-[0.9375rem] font-semibold">Game</h2>
-        <Row label="Format">
-          <Segmented<MatchFormat> label="Format" value={format} onChange={setFormat} options={[['doubles', 'Doubles'], ['singles', 'Singles']]} />
-        </Row>
-        <Row label="Teams" hint={mode === 'random' ? 'Anyone with anyone.' : 'Even games by PickleRank, mixing up recent partners.'}>
-          <Segmented<RouletteMode> label="Teams" value={mode} onChange={setMode} options={[['random', 'Random'], ['balanced', 'Balanced']]} />
-        </Row>
-        <Row label="Courts">
-          <div className="flex items-center justify-between rounded-full bg-raised p-1">
-            <button className="pressable grid size-11 place-items-center rounded-full disabled:opacity-40" aria-label="Fewer courts"
-              disabled={courtCount <= 1} onClick={() => setCourts(courtCount - 1)}><Minus className="size-5" aria-hidden /></button>
-            <span className="numeric text-xl font-semibold" aria-live="polite" aria-label={`${courtCount} courts`}>{courtCount}</span>
-            <button className="pressable grid size-11 place-items-center rounded-full disabled:opacity-40" aria-label="More courts"
-              disabled={courtCount >= maxCourts} onClick={() => setCourts(courtCount + 1)}><Plus className="size-5" aria-hidden /></button>
-          </div>
-        </Row>
-        <Row label="Play to">
-          <Segmented<number> label="Play to" value={target} onChange={setTarget} options={[[11, '11'], [15, '15'], [21, '21']]} />
-        </Row>
-      </Card>
-
-      <Button variant="ghost" to="/play/pick" className="mt-4 w-full">Pick teams myself</Button>
+        <div className="mt-4 flex flex-col gap-4 lg:col-span-5 lg:mt-0">
+          <Card as="section" aria-label="Game" className="flex flex-col gap-4 p-4">
+            <h2 className="text-[0.9375rem] font-semibold">Game</h2>
+            <Row label="Format">
+              <Segmented<MatchFormat> label="Format" value={format} onChange={setFormat} options={[['doubles', 'Doubles'], ['singles', 'Singles']]} />
+            </Row>
+            <Row label="Teams" hint={mode === 'random' ? 'Anyone with anyone.' : 'Even games by PickleRank, mixing up recent partners.'}>
+              <Segmented<RouletteMode> label="Teams" value={mode} onChange={setMode} options={[['random', 'Random'], ['balanced', 'Balanced']]} />
+            </Row>
+            <Row label="Courts">
+              <div className="flex items-center justify-between rounded-full bg-raised p-1">
+                <button className="pressable grid size-11 place-items-center rounded-full disabled:opacity-40" aria-label="Fewer courts"
+                  disabled={courtCount <= 1} onClick={() => setCourts(courtCount - 1)}><Minus className="size-5" aria-hidden /></button>
+                <span className="numeric text-xl font-semibold" aria-live="polite" aria-label={`${courtCount} courts`}>{courtCount}</span>
+                <button className="pressable grid size-11 place-items-center rounded-full disabled:opacity-40" aria-label="More courts"
+                  disabled={courtCount >= maxCourts} onClick={() => setCourts(courtCount + 1)}><Plus className="size-5" aria-hidden /></button>
+              </div>
+            </Row>
+            <Row label="Play to">
+              <Segmented<number> label="Play to" value={target} onChange={setTarget} options={[[11, '11'], [15, '15'], [21, '21']]} />
+            </Row>
+          </Card>
+        </div>
+      </div>
 
       <ActionBar>
         {reason && <p className="flex-1 self-center text-[0.9375rem] text-muted">{reason}</p>}

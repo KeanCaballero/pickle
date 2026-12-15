@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Bell, Plus, Trophy } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useUnread } from '../app/activity'
 import { FindGroupCard, GroupChoiceSheet, useMyGroups } from '../app/groups'
@@ -34,6 +35,7 @@ export function HomePage() {
   const tournamentIds = useTournamentMatchIds()
   const board = useOverall()
   const games = useMyGames()
+  const [showAllLive, setShowAllLive] = useState(false)
 
   const live = useLiveQuery(async () => {
     const me = playerId ?? ''
@@ -82,62 +84,80 @@ export function HomePage() {
       />
 
       <GroupChoiceSheet />
-      <FindGroupCard />
 
-      {playerId && <NextGameCard />}
-      {playerId && groups?.map((g) => <LiveSessionCard key={g.id} group={g} me={playerId} players={players} />)}
-      <TournamentCards />
+      <div className="lg:mt-2 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
+        <div className="min-w-0 lg:col-span-7">
+          {games && games.length > 0 && record && (
+            <Link to="/rankings" viewTransition className="pressable mt-4 grid grid-cols-3 gap-2 lg:mt-0">
+              {/* Named by its content, so screen readers hear the numbers too. */}
+              <span className="sr-only">Overall PickleRank:</span>
+              <Stat label="PickleRank" value={entry?.rating ?? '—'} sub={lastChange !== null ? formatDelta(lastChange) : '—'} />
+              <Stat label="Rank" value={entry ? `#${entryIndex + 1}` : '—'} sub={board?.data ? `of ${board.data.length}` : 'Connect to see'} />
+              <Stat label="Win rate" value={`${Math.round((record.winRate ?? 0) * 100)}%`} sub={`${record.games} ${record.games === 1 ? 'game' : 'games'}`} />
+            </Link>
+          )}
 
-      {live && live.matches.length > 0 && (
-        <section aria-labelledby="live-title" className="mt-5">
-          <h2 id="live-title" className="mb-2 text-[0.9375rem] font-semibold">Live now</h2>
-          <div className="flex flex-col gap-3">
-            {live.matches.map((m) => (
-              <LiveGameCard key={m.id} match={m} roster={live.roster.filter((r) => r.match_id === m.id)} players={players} me={playerId} />
-            ))}
-          </div>
-        </section>
-      )}
+          {playerId && groups?.map((g) => <LiveSessionCard key={g.id} group={g} me={playerId} players={players} />)}
+          <TournamentCards />
 
-      {games && games.length > 0 && record && (
-        <Link to="/rankings" viewTransition className="pressable mt-5 grid grid-cols-3 gap-2">
-          {/* Named by its content, so screen readers hear the numbers too. */}
-          <span className="sr-only">Overall PickleRank:</span>
-          <Stat label="PickleRank" value={entry?.rating ?? '—'} sub={lastChange !== null ? formatDelta(lastChange) : '—'} />
-          <Stat label="Rank" value={entry ? `#${entryIndex + 1}` : '—'} sub={board?.data ? `of ${board.data.length}` : 'Connect to see'} />
-          <Stat label="Win rate" value={`${Math.round((record.winRate ?? 0) * 100)}%`} sub={`${record.games} ${record.games === 1 ? 'game' : 'games'}`} />
-        </Link>
-      )}
+          {live && live.matches.length > 0 && (
+            <section aria-labelledby="live-title" className="mt-5">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h2 id="live-title" className="text-[0.9375rem] font-semibold">Live now</h2>
+                {live.matches.length > 2 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllLive((v) => !v)}
+                    className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-accent transition-colors hover:bg-raised"
+                  >
+                    {showAllLive ? 'Show fewer' : `Show all ${live.matches.length} live`}
+                  </button>
+                )}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {(showAllLive ? live.matches : live.matches.slice(0, 2)).map((m) => (
+                  <LiveGameCard key={m.id} match={m} roster={live.roster.filter((r) => r.match_id === m.id)} players={players} me={playerId} />
+                ))}
+              </div>
+            </section>
+          )}
 
-      {games && (!recent?.length ? (
-        <EmptyState className="mt-6" icon={Trophy} title="Your first game is waiting."
-          action={<Button size="md" to="/play">Start a game</Button>} />
-      ) : (
-        <section aria-labelledby="recent-title" className="mt-6">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 id="recent-title" className="text-[0.9375rem] font-semibold">Recent games</h2>
-            <Link to="/matches" viewTransition className="inline-flex min-h-11 items-center px-2 text-[0.9375rem] font-semibold text-accent">All games</Link>
-          </div>
-          <ul className="flex flex-col gap-2">
-            {recent.map((it) => (
-              <li key={it.match.id}><HistoryRow item={it} pid={playerId ?? ''} nameOf={nameOf} linked tournament={tournamentIds.has(it.match.id)} /></li>
-            ))}
-          </ul>
-        </section>
-      ))}
+          {games && (!recent?.length ? (
+            <EmptyState className="mt-5" icon={Trophy} title="Your first game is waiting."
+              action={<Button size="md" to="/play">Start a game</Button>} />
+          ) : (
+            <section aria-labelledby="recent-title" className="mt-5">
+              <div className="mb-2 flex items-center justify-between">
+                <h2 id="recent-title" className="text-[0.9375rem] font-semibold">Recent games</h2>
+                <Link to="/matches" viewTransition className="inline-flex min-h-11 items-center px-2 text-[0.9375rem] font-semibold text-accent">All games</Link>
+              </div>
+              <ul className="flex flex-col gap-2">
+                {recent.map((it) => (
+                  <li key={it.match.id}><HistoryRow item={it} pid={playerId ?? ''} nameOf={nameOf} linked tournament={tournamentIds.has(it.match.id)} /></li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
 
-      {cards && cards.length > 0 && (
-        <section aria-labelledby="groups-title" className="mt-6">
-          <h2 id="groups-title" className="mb-2 text-[0.9375rem] font-semibold">Your groups</h2>
-          <List>
-            {cards.map(({ group, members, rank, last }) => (
-              <ListRow key={group.id} to={`/groups/${group.id}`} chevron title={group.name}
-                subtitle={`${members} ${members === 1 ? 'member' : 'members'}${last ? ` · Last: ${last.score_a}–${last.score_b}` : ''}`}
-                trailing={<span className="numeric text-[1.25rem] font-semibold">{rank ? `#${rank}` : '—'}</span>} />
-            ))}
-          </List>
-        </section>
-      )}
+        <div className="min-w-0 lg:col-span-5">
+          <FindGroupCard />
+          {playerId && <NextGameCard />}
+
+          {cards && cards.length > 0 && (
+            <section aria-labelledby="groups-title" className="mt-5 lg:mt-0">
+              <h2 id="groups-title" className="mb-2 text-[0.9375rem] font-semibold">Your groups</h2>
+              <List>
+                {cards.map(({ group, members, rank, last }) => (
+                  <ListRow key={group.id} to={`/groups/${group.id}`} chevron title={group.name}
+                    subtitle={`${members} ${members === 1 ? 'member' : 'members'}${last ? ` · Last: ${last.score_a}–${last.score_b}` : ''}`}
+                    trailing={<span className="numeric text-[1.25rem] font-semibold">{rank ? `#${rank}` : '—'}</span>} />
+                ))}
+              </List>
+            </section>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

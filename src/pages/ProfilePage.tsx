@@ -36,25 +36,28 @@ export function ProfilePage() {
       <PlayerOverview playerId={player.id} self />
       <p className="mt-4 text-[0.8125rem] text-muted">Playing since {new Date(player.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</p>
 
-      <h2 className="mt-8 mb-2 text-[0.9375rem] font-semibold">Settings</h2>
-      <div className="flex flex-col gap-5">
-        <AlertsSettings />
-        <section aria-labelledby="appearance-title">
-          <h3 id="appearance-title" className="label mb-2">Appearance</h3>
-          <Segmented<ThemePref> label="Appearance" value={theme.pref} onChange={theme.setPref} options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} />
-        </section>
-        {canVibrate() && <VibrationSetting />}
-      </div>
-
-      <List label="More" className="mt-6">
-        <ListRow to="/matches" leading={icon(History)} title="Your games" chevron />
-        {!install.installed && (install.canPrompt
-          ? <ListRow onClick={() => void install.prompt()} leading={icon(Download)} title="Install app" subtitle="Add PICKLE to your home screen" />
-          : <ListRow to="/alerts" leading={icon(Download)} title="Install app" subtitle="Add PICKLE to your home screen" chevron />)}
-        <ListRow href={REPORT_URL} leading={icon(Bug)} title="Report a problem" subtitle="Opens GitHub in a new tab" />
-        {admin && <ListRow to="/admin" leading={icon(ShieldCheck)} title="Admin" chevron />}
-        <ListRow onClick={() => void switchPlayer()} leading={icon(LogOut)} title="Switch player" />
-      </List>
+      <section id="me-settings" className="mt-7 scroll-mt-20">
+        <h2 className="mb-3 text-[0.9375rem] font-semibold">Settings</h2>
+        <div className="grid gap-5 md:grid-cols-2 md:items-start">
+          <AlertsSettings />
+          <div className="flex flex-col gap-5">
+            <section aria-labelledby="appearance-title">
+              <h3 id="appearance-title" className="label mb-2">Appearance</h3>
+              <Segmented<ThemePref> label="Appearance" value={theme.pref} onChange={theme.setPref} options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} />
+            </section>
+            {canVibrate() && <VibrationSetting />}
+            <List label="More">
+              <ListRow to="/matches" leading={icon(History)} title="Your games" chevron />
+              {!install.installed && (install.canPrompt
+                ? <ListRow onClick={() => void install.prompt()} leading={icon(Download)} title="Install app" subtitle="Add PICKLE to your home screen" />
+                : <ListRow to="/alerts" leading={icon(Download)} title="Install app" subtitle="Add PICKLE to your home screen" chevron />)}
+              <ListRow href={REPORT_URL} leading={icon(Bug)} title="Report a problem" subtitle="Opens GitHub in a new tab" />
+              {admin && <ListRow to="/admin" leading={icon(ShieldCheck)} title="Admin" chevron />}
+              <ListRow onClick={() => void switchPlayer()} leading={icon(LogOut)} title="Switch player" />
+            </List>
+          </div>
+        </div>
+      </section>
     </div>
   )
 }
