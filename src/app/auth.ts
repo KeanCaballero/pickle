@@ -122,13 +122,31 @@ const demoAuth: Auth = {
     return { ok: true, value: undefined }
   },
   async isAdmin() {
+    const me = currentPlayer()
+    if (!me) return false
+    try {
+      const raw = localStorage.getItem('pickle.demo.admins.v1')
+      if (raw) {
+        const list = JSON.parse(raw) as unknown
+        if (Array.isArray(list) && list.length > 0) return list.includes(me)
+      }
+    } catch {
+      // ignore
+    }
     // Demo: the first profile made on this device is the admin (not secure).
     const first = (await db.players.toArray()).sort((a, b) => a.created_at.localeCompare(b.created_at))[0]
-    return !!first && first.id === currentPlayer()
+    return !!first && first.id === me
   },
   async resetPin(playerId, pin) {
     if (!(await this.isAdmin())) return { ok: false, error: "You can't reset PINs." }
     await setLocalPin(db, playerId, pin)
+    try {
+      const locks = JSON.parse(localStorage.getItem('pickle.demo.pinlocks.v1') ?? '{}') as Record<string, unknown>
+      delete locks[playerId]
+      localStorage.setItem('pickle.demo.pinlocks.v1', JSON.stringify(locks))
+    } catch {
+      // ignore
+    }
     return { ok: true, value: undefined }
   },
   async editPlayer(playerId, changes) {

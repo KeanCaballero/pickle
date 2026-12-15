@@ -48,6 +48,17 @@ Deno.serve(async (req) => {
     return json(req, 400, { error: 'Check the PIN and try again.' })
   }
   await admin.rpc('clear_pin_attempts', { p_player: playerId })
+  try {
+    await admin.from('admin_audit_logs').insert({
+      admin_id: caller.user.id,
+      action: 'reset_pin',
+      target_type: 'player',
+      target_id: playerId,
+      details: {},
+    })
+  } catch {
+    // best-effort audit logging
+  }
   console.log('reset-pin: admin', caller.user.id, 'reset PIN for', playerId)
   return new Response(null, { status: 204, headers: corsHeaders(req) })
 })

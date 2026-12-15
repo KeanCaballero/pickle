@@ -43,6 +43,17 @@ Deno.serve(async (req) => {
     return json(req, 400, { error: 'Check the name and avatar.' })
   }
   if (!data?.length) return json(req, 404, { error: 'No player with that id.' })
+  try {
+    await admin.from('admin_audit_logs').insert({
+      admin_id: caller.user.id,
+      action: 'edit_player',
+      target_type: 'player',
+      target_id: playerId,
+      details: { display_name: name, avatar },
+    })
+  } catch {
+    // best-effort audit logging
+  }
   console.log('admin-edit-player: admin', caller.user.id, 'edited', playerId)
   return json(req, 200, { ok: true })
 })

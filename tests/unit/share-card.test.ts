@@ -79,4 +79,18 @@ describe('shareCard domain (M15)', () => {
     const card = buildSeasonChampionCard({ groupName: 'Sunday Crew!', seasonName: 'Oct – Dec 2026', championName: 'Kean', rating: 1100, wins: 6, losses: 1 })!
     expect(shareCardFilename(card, 'portrait')).toMatch(/^pickle-champion-sunday-crew-oct-dec-2026\.png$/)
   })
+
+  it('renders subtle aura and VFX accents into portrait cards when provided', () => {
+    const card = buildAchievementCard({
+      playerName: 'Kean',
+      title: 'Shutout',
+      description: 'Win 11-0',
+      earnedAt: '2026-12-10T10:00:00.000Z',
+      auraTier: 'mythic',
+      fxId: 'solar-embers',
+    })!
+    const svg = renderShareCardSvg(card, 'portrait')
+    expect(svg).toContain('id="sc-aura-glow"')
+    expect(svg).toContain('#facc15')
+  })
 })

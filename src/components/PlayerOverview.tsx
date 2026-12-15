@@ -4,12 +4,15 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePlayerGames } from '../app/analyticsHooks'
 import { useMyGroups } from '../app/groups'
+import { useKudos } from '../app/kudos'
+import { usePlayerSeasonTitles } from '../app/league'
 import { usePlayerGroups, usePlayerHistory, useOverall } from '../app/overallHooks'
 import { useEquippedFx } from '../app/particleFx'
 import { useSession } from '../app/session'
 import { useTournamentMatchIds } from '../app/tournaments'
 import { db } from '../db/schema'
 import { achievements, profileAura } from '../domain/achievements'
+import type { FxUnlockContext } from '../domain/particleFx'
 import { bestPartners, type ProfileMatch } from '../domain/profile'
 import { rivalHighlights, rivalOverviewList, rivalrySummary, type RivalryMatch } from '../domain/rivalry'
 import { buildHeadToHeadCard, type ShareCardPayload } from '../domain/shareCard'
@@ -50,6 +53,21 @@ const toRivalryMatch = (item: HistoryItem): RivalryMatch => ({
 
 const RECENT = 5
 
+function longestWinStreak(items: readonly HistoryItem[], playerId: string): number {
+  const ordered = [...items]
+    .filter((it) => it.match.winner && it.match.finished_at)
+    .sort((a, b) => a.match.finished_at!.localeCompare(b.match.finished_at!) || a.match.id.localeCompare(b.match.id))
+  let best = 0
+  let run = 0
+  for (const it of ordered) {
+    const team = it.roster.find((r) => r.player_id === playerId)?.team
+    if (!team) continue
+    run = it.match.winner === team ? run + 1 : 0
+    if (run > best) best = run
+  }
+  return best
+}
+
 /**
  * The profile body shared by Me and other players' pages: rank card, record,
  * "You vs", groups, stats and charts, games, partners and rivals.
@@ -64,6 +82,8 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
   const playerGames = usePlayerGames(id)
   const groups = usePlayerGroups(id)
   const myGroups = useMyGroups()
+  const { summaryFor } = useKudos()
+  const seasonTitles = usePlayerSeasonTitles(id)
   const [older, setOlder] = useState<{ id: string; items: HistoryItem[]; done: boolean }>({ id, items: [], done: false })
   const [loading, setLoading] = useState(false)
   const [shareCard, setShareCard] = useState<ShareCardPayload | null>(null)
@@ -71,8 +91,20 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
   const localMatchIds = useLiveQuery(async () => new Set(await db.matches.toCollection().primaryKeys()), [], new Set<string>())
   const extra = older.id === id ? older : { id, items: [], done: false }
   const items = [...(history?.data ?? []), ...extra.items]
-  const aura = profileAura(achievements((playerGames?.items ?? items).map(toAchievementMatch), id))
-  const { activeFx, setEquippedFx } = useEquippedFx(id, aura)
+  const allItems = playerGames?.items ?? items
+  const aura = profileAura(achievements(allItems.map(toAchievementMatch), id))
+  const allRms = allItems.filter((it) => it.match.winner && it.match.finished_at).map(toRivalryMatch)
+  const kudosSummary = summaryFor(id)
+  const preStreak = longestWinStreak(allItems, id)
+  const maxRivalGames = Math.max(0, ...rivalOverviewList(id, allRms).map((r) => r.games))
+  const fxCtx: FxUnlockContext = {
+    aura,
+    kudosReceived: kudosSummary.total,
+    maxRivalMatches: maxRivalGames,
+    bestStreak: preStreak,
+    seasonChampionCount: seasonTitles,
+  }
+  const { activeFx, setEquippedFx } = useEquippedFx(id, fxCtx)
 
   if (local === null || !board || !history) return null
 
@@ -109,12 +141,13 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
     setOlder({ id, items: [...extra.items, ...got], done: got.length < HISTORY_PAGE })
   }
 
-  const auraCard = aura.tier !== 'none' ? `pk-aura-${aura.tier}` : ''
-  const auraAvatar = aura.tier !== 'none' ? `pk-avatar-aura-${aura.tier}` : ''
+  const displayTier = aura.tier !== 'none' ? aura.tier : (activeFx?.rarity ?? 'none')
+  const auraCard = displayTier !== 'none' ? `pk-aura-${displayTier}` : ''
+  const auraAvatar = displayTier !== 'none' ? `pk-avatar-aura-${displayTier}` : ''
 
   return (
     <div>
-      <Card data-aura={aura.tier} className={`relative flex items-center gap-4 overflow-hidden p-4 ${auraCard}`}>
+      <Card data-aura={displayTier} className={`relative flex items-center gap-4 overflow-hidden p-4 ${auraCard}`}>
         {activeFx && <ParticleOverlay id={activeFx.id} />}
         <span className={`relative z-10 shrink-0 ${auraAvatar}`}>
           <Avatar avatar={who.avatar} size="lg" />
@@ -132,7 +165,7 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
           <p className="numeric text-[2.5rem] leading-none font-semibold" aria-label={`PickleRank ${entry?.rating ?? 1000}`}>{entry?.rating ?? 1000}</p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <ChampionBadge playerId={id} />
-            {self && aura.tier !== 'none' && (
+            {self && (
               <Button variant="quiet" size="md" icon={Sparkles} onClick={() => setFxOpen(true)}>
                 Visual FX
               </Button>
@@ -166,6 +199,8 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
                   winsA: vs.against.wins,
                   winsB: vs.against.losses,
                   label: vs.label,
+                  auraTier: displayTier !== 'none' ? displayTier : undefined,
+                  fxId: activeFx?.id,
                 }),
               )
             }
@@ -235,6 +270,15 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
         open={fxOpen}
         onClose={() => setFxOpen(false)}
         aura={aura}
+        ctx={{
+          ...fxCtx,
+          bestStreak: Math.max(fxCtx.bestStreak, streak > 0 ? streak : 0),
+        }}
+        previewPlayer={{
+          display_name: who.display_name,
+          avatar: who.avatar,
+          rating: entry?.rating ?? 1000,
+        }}
         activeFxId={activeFx?.id ?? null}
         onEquip={(fx) => setEquippedFx(fx)}
       />

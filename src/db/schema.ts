@@ -12,6 +12,7 @@ export interface PlayerRow {
   display_name: string
   avatar: string
   created_at: string
+  equipped_fx?: string | null
 }
 
 export interface GroupRow {

@@ -36,7 +36,7 @@ beforeEach(async () => {
 
 const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>)
 
-describe('M18 Kudos & Particle FX UI', { timeout: 90_000 }, () => {
+describe('M18 + M19 Kudos & Particle FX UI', { timeout: 90_000 }, () => {
   it('gives post-game kudos to match players and displays them on their profile', async () => {
     const user = userEvent.setup()
     const { unmount } = at(`/matches/${matchId}`)
@@ -58,7 +58,7 @@ describe('M18 Kudos & Particle FX UI', { timeout: 90_000 }, () => {
     expect(within(topKudos).getByText('Sportsmanship')).toBeInTheDocument()
   })
 
-  it('opens the Particle FX gallery on Me, shows unlocked and locked effects, and equips unlocked FX', async () => {
+  it('opens the Particle FX gallery on Me, previews locked FX live, and equips unlocked FX', async () => {
     const user = userEvent.setup()
     at('/me')
     const btn = await screen.findByRole('button', { name: 'Visual FX' }, WAIT)
@@ -66,12 +66,27 @@ describe('M18 Kudos & Particle FX UI', { timeout: 90_000 }, () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Particle FX' }, WAIT)
     expect(within(dialog).getByText('Solar Embers')).toBeInTheDocument()
-    expect(within(dialog).getByText('Frost Shards')).toBeInTheDocument()
-    expect(within(dialog).getByText('Verdant Spores')).toBeInTheDocument()
+    expect(within(dialog).getByText('Void Aurora')).toBeInTheDocument()
+
+    // Preview a locked mythic FX live in the preview header
+    await user.click(within(dialog).getByRole('button', { name: 'Preview Void Aurora' }))
+    expect(within(dialog).getByLabelText('Live preview: Void Aurora')).toBeInTheDocument()
+    expect(within(dialog).getByText('Preview · Locked')).toBeInTheDocument()
 
     // Kean earned Nail-biter (Rare, Level 3) so Frost Shards is equipped by default and Verdant Spores can be equipped
     expect(within(dialog).getByText('Equipped')).toBeInTheDocument()
-    await user.click(within(dialog).getByRole('button', { name: 'Equip' }))
-    expect(within(dialog).getByText('Equipped')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Equip Verdant Spores' }))
+    expect(within(dialog).getByLabelText('Live preview: Verdant Spores')).toBeInTheDocument()
+    expect(within(dialog).getByText('Active on profile')).toBeInTheDocument()
+  })
+
+  it('shows the Visual FX gallery button even for players with zero badges', async () => {
+    const user = userEvent.setup()
+    localStorage.setItem(SESSION_KEY, id.Jay!)
+    at('/me')
+    const btn = await screen.findByRole('button', { name: 'Visual FX' }, WAIT)
+    await user.click(btn)
+    const dialog = await screen.findByRole('dialog', { name: 'Particle FX' }, WAIT)
+    expect(within(dialog).getByText(/0\/15 kudos/)).toBeInTheDocument()
   })
 })

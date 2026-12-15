@@ -1,6 +1,14 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useCallback, useEffect, useState } from 'react'
-import type { ProfileAura } from '../domain/achievements'
-import { resolveEquippedFx, type ParticleFxId } from '../domain/particleFx'
+import { db, type PlayerRow } from '../db/schema'
+import type { BadgeRarity, ProfileAura } from '../domain/achievements'
+import {
+  fxRarityOf,
+  resolveEquippedFx,
+  type FxUnlockContext,
+  type ParticleFxId,
+} from '../domain/particleFx'
+import { supabase } from '../lib/supabase'
 
 const storageKey = (playerId: string) => `pickle.fx.v1.${playerId}`
 const FX_EVENT = 'pickle:fx-change'
@@ -11,9 +19,10 @@ function loadFx(playerId: string): ParticleFxId | 'none' | null {
   return val ? (val as ParticleFxId | 'none') : null
 }
 
-export function useEquippedFx(playerId: string | undefined, aura: ProfileAura) {
+export function useEquippedFx(playerId: string | undefined, auraOrCtx: ProfileAura | FxUnlockContext) {
   const id = playerId ?? ''
   const [raw, setRaw] = useState<ParticleFxId | 'none' | null>(() => loadFx(id))
+  const dbPlayer = useLiveQuery(() => (id ? db.players.get(id) : undefined), [id])
 
   useEffect(() => {
     setRaw(loadFx(id))
@@ -26,16 +35,65 @@ export function useEquippedFx(playerId: string | undefined, aura: ProfileAura) {
     }
   }, [id])
 
-  const activeFx = resolveEquippedFx(raw, aura)
+  useEffect(() => {
+    if (!id || !supabase || !navigator.onLine) return
+    let live = true
+    void supabase
+      .from('players')
+      .select('equipped_fx')
+      .eq('id', id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!live || !data) return
+        const remote = (data as { equipped_fx?: string | null }).equipped_fx
+        if (remote) {
+          localStorage.setItem(storageKey(id), remote)
+          setRaw(remote as ParticleFxId | 'none')
+          void db.players.update(id, { equipped_fx: remote }).catch(() => {})
+        }
+      })
+    return () => {
+      live = false
+    }
+  }, [id])
+
+  const effectiveRaw = raw ?? ((dbPlayer?.equipped_fx as ParticleFxId | 'none' | undefined) ?? null)
+  const activeFx = resolveEquippedFx(effectiveRaw, auraOrCtx)
 
   const setEquippedFx = useCallback(
     (next: ParticleFxId | 'none') => {
       if (!id) return
       localStorage.setItem(storageKey(id), next)
       window.dispatchEvent(new Event(FX_EVENT))
+      void db.players.update(id, { equipped_fx: next }).catch(() => {})
+      if (supabase && navigator.onLine) {
+        void supabase
+          .from('players')
+          .update({ equipped_fx: next })
+          .eq('id', id)
+          .then(() => {}, () => {})
+      }
     },
     [id],
   )
 
-  return { equippedId: raw, activeFx, setEquippedFx }
+  return { equippedId: effectiveRaw, activeFx, setEquippedFx }
+}
+
+/** Subtle avatar tier ring map for Rankings and Activity (from local DB + localStorage). */
+export function usePlayersFxMap(playerIds: readonly string[]): Map<string, BadgeRarity> {
+  const key = playerIds.join(',')
+  const players = useLiveQuery(
+    () => (playerIds.length ? db.players.bulkGet([...playerIds]) : Promise.resolve([] as (PlayerRow | undefined)[])),
+    [key],
+    [] as (PlayerRow | undefined)[],
+  )
+  const map = new Map<string, BadgeRarity>()
+  for (const p of players ?? []) {
+    if (!p) continue
+    const raw = loadFx(p.id) ?? (p.equipped_fx as ParticleFxId | 'none' | undefined) ?? null
+    const rarity = fxRarityOf(raw)
+    if (rarity) map.set(p.id, rarity)
+  }
+  return map
 }
