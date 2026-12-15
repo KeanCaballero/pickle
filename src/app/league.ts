@@ -160,3 +160,29 @@ export function useGroupSeasons(groupId: string | undefined): GroupSeasons | und
     return buildGroupSeasons(players, matches, roster, memberRows, new Date())
   }, [groupId])
 }
+
+export function usePlayerSeasonTitles(playerId: string | undefined): number {
+  return useLiveQuery(
+    async () => {
+      if (!playerId) return 0
+      const [players, matches, roster, members] = await Promise.all([
+        db.players.toArray(),
+        db.matches.toArray(),
+        db.match_players.toArray(),
+        db.group_members.where('player_id').equals(playerId).toArray(),
+      ])
+      const now = new Date()
+      let count = 0
+      for (const m of members) {
+        const gs = matches.filter((x) => x.group_id === m.group_id)
+        const seasons = buildGroupSeasons(players, gs, roster, [], now)
+        for (const s of seasons.past) {
+          if (s.champion?.player.id === playerId) count++
+        }
+      }
+      return count
+    },
+    [playerId],
+    0,
+  )
+}

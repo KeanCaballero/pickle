@@ -1,6 +1,7 @@
 import { Share2 } from 'lucide-react'
 import { useState } from 'react'
 import { usePlayerGames } from '../app/analyticsHooks'
+import { useEquippedFx } from '../app/particleFx'
 import { achievements, profileAura, type AchievementMatch, type Badge, type BadgeRarity } from '../domain/achievements'
 import { buildAchievementCard, type ShareCardPayload } from '../domain/shareCard'
 import type { TeamId } from '../domain/types'
@@ -54,11 +55,11 @@ export function Achievements({ playerId, playerName }: { playerId: string; playe
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState<BadgeTab>('all')
   const [shareCard, setShareCard] = useState<ShareCardPayload | null>(null)
+  const badges = achievements((data?.items ?? []).map(toAchievementMatch), playerId)
+  const aura = profileAura(badges)
+  const { activeFx } = useEquippedFx(playerId, aura)
   if (!data) return null
   const who = playerName ?? data.items.flatMap((it) => it.roster).find((r) => r.player_id === playerId)?.display_name ?? 'Player'
-
-  const badges = achievements(data.items.map(toAchievementMatch), playerId)
-  const aura = profileAura(badges)
   const earned = badges.filter((b) => b.earnedAt).sort((a, b) => b.earnedAt!.localeCompare(a.earnedAt!))
   const shown = earned.length ? earned.slice(0, TILES) : badges.slice(0, TILES)
 
@@ -136,6 +137,8 @@ export function Achievements({ playerId, playerName }: { playerId: string; playe
                           title: b.title,
                           description: b.description,
                           earnedAt: b.earnedAt,
+                          auraTier: aura.tier !== 'none' ? aura.tier : undefined,
+                          fxId: activeFx?.id,
                         }),
                       )
                     }

@@ -3,10 +3,12 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { FindGroupCard, useMyGroups } from '../app/groups'
 import { useGroupLeague, useGroupSeasons, type League } from '../app/league'
 import { timeAgo, useOverall } from '../app/overallHooks'
+import { usePlayersFxMap } from '../app/particleFx'
 import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
 import { PlayerOverview } from '../components/PlayerOverview'
 import { ShareCardSheet } from '../components/ShareCardSheet'
+import type { BadgeRarity } from '../domain/achievements'
 import { useWide } from '../lib/useWide'
 import { useState, type ReactNode } from 'react'
 import { Crown, Share2 } from 'lucide-react'
@@ -64,6 +66,7 @@ function WithPlayer({ wide, pick, people, children }: { wide: boolean; pick: Boa
 function OverallBoard({ pick, wide }: { pick: BoardPick; wide: boolean }) {
   const cached = useOverall()
   const { playerId } = useSession()
+  const fxMap = usePlayersFxMap((cached?.data ?? []).map((r) => r.player.id))
   if (!cached) return null
   if (!cached.data) {
     return (
@@ -85,7 +88,9 @@ function OverallBoard({ pick, wide }: { pick: BoardPick; wide: boolean }) {
         <ol className="mt-2 flex flex-col gap-2">
           {rows.map((r, i) => (
             <RankRow key={r.player.id} rank={i + 1} player={r.player} rating={r.rating} wins={r.wins} losses={r.losses}
-              form={[...r.form].reverse() as Result[]} me={r.player.id === playerId} to={pick.link(r.player.id)} current={wide && r.player.id === (pick.selected ?? rows[0]?.player.id)} />
+              form={[...r.form].reverse() as Result[]} me={r.player.id === playerId} to={pick.link(r.player.id)}
+              fxRarity={fxMap.get(r.player.id)}
+              current={wide && r.player.id === (pick.selected ?? rows[0]?.player.id)} />
           ))}
         </ol>
       )}
@@ -100,11 +105,12 @@ export function GroupBoard({ groupId, pick, wide = false }: { groupId: string; p
   const seasons = useGroupSeasons(groupId)
   const [choice, setChoice] = useState<string>('current')
   const { playerId } = useSession()
+  const fxMap = usePlayersFxMap((all?.league.ranked ?? []).map((r) => r.player.id))
   if (!all || !seasons) return null
   const past = seasons.past.find((s) => s.id === choice)
   const season = choice === 'all' ? 'all' : past ? past.id : 'current'
   const view: { league: League; unranked: PlayerRow[] } =
-    season === 'all' ? all : past ? { league: past.league, unranked: [] } : seasons.current
+    season === 'all' ? all.league ? { league: all.league, unranked: all.unranked } : all : past ? { league: past.league, unranked: [] } : seasons.current
   const { league, unranked } = view
   const top = league.ranked[0]?.player.id
   const note =
@@ -122,13 +128,14 @@ export function GroupBoard({ groupId, pick, wide = false }: { groupId: string; p
         </select>
         <p className="text-[0.8125rem] text-muted">{note}</p>
       </div>
-      {past && <ChampionCard season={past} groupName={group?.name ?? 'Group'} />}
+      {past && <ChampionCard season={past} groupName={group?.name ?? 'Group'} auraTier={past.champion ? fxMap.get(past.champion.player.id) : undefined} />}
       {league.ranked.length > 0 && <p className="mt-4 text-sm font-semibold text-muted">{league.ranked.length} ranked</p>}
       {league.ranked.length === 0 ? (season === 'current' ? <NoSeasonYet id={seasons.current.id} /> : <NoOneYet />) : (
         <ol className="mt-2 flex flex-col gap-2">
           {league.ranked.map(({ player, rating, record }, i) => (
             <RankRow key={player.id} rank={i + 1} player={player} rating={rating} wins={record.wins} losses={record.losses}
-              form={record.form} me={player.id === playerId} to={pick?.link(player.id)} current={wide && player.id === (pick?.selected ?? top)} />
+              form={record.form} me={player.id === playerId} to={pick?.link(player.id)} fxRarity={fxMap.get(player.id)}
+              current={wide && player.id === (pick?.selected ?? top)} />
           ))}
         </ol>
       )}
@@ -168,7 +175,7 @@ export function GroupBoard({ groupId, pick, wide = false }: { groupId: string; p
   )
 }
 
-function ChampionCard({ season, groupName }: { season: { id: string; champion: League['ranked'][number] | null }; groupName: string }) {
+function ChampionCard({ season, groupName, auraTier }: { season: { id: string; champion: League['ranked'][number] | null }; groupName: string; auraTier?: BadgeRarity }) {
   const c = season.champion
   const [shareCard, setShareCard] = useState<ShareCardPayload | null>(null)
   return (
@@ -190,6 +197,7 @@ function ChampionCard({ season, groupName }: { season: { id: string; champion: L
                   rating: c.rating,
                   wins: c.record.wins,
                   losses: c.record.losses,
+                  auraTier,
                 }),
               )
             }
@@ -234,7 +242,7 @@ function NoOneYet() {
   )
 }
 
-export function RankRow({ rank, player, rating, wins, losses, form, me, to, current }: {
+export function RankRow({ rank, player, rating, wins, losses, form, me, to, current, fxRarity }: {
   rank: number
   player: Pick<PlayerRow, 'id' | 'display_name' | 'avatar'>
   rating: number
@@ -246,6 +254,7 @@ export function RankRow({ rank, player, rating, wins, losses, form, me, to, curr
   to?: string
   /** Shown beside the list on tablets. */
   current?: boolean
+  fxRarity?: BadgeRarity | null
 }) {
   const top = rank === 1
   return (
@@ -258,7 +267,9 @@ export function RankRow({ rank, player, rating, wins, losses, form, me, to, curr
         className={`grid min-h-15 grid-cols-[1.75rem_auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-4 py-2.5 ${top ? 'bg-ball text-ink' : me ? 'bg-surface ring-2 ring-accent' : current ? 'bg-raised' : 'bg-surface hover:bg-raised'} ${current && (top || me) ? 'outline-2 outline-offset-2 outline-text' : ''}`}
       >
         <span className="numeric text-[1.25rem] font-semibold">{rank}</span>
-        <Avatar avatar={player.avatar} />
+        <span className={fxRarity ? `inline-flex pk-ring-${fxRarity}` : 'inline-flex'}>
+          <Avatar avatar={player.avatar} />
+        </span>
         <span className="min-w-0">
           <span className="flex min-w-0 items-center gap-2">
             <span className="truncate font-semibold">{player.display_name}</span>

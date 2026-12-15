@@ -6,6 +6,7 @@ import {
   type KudosRecord,
   type KudosTagId,
 } from '../domain/kudos'
+import { supabase } from '../lib/supabase'
 
 const STORAGE_KEY = 'pickle.kudos.v1'
 const KUDOS_EVENT = 'pickle:kudos-change'
@@ -26,6 +27,13 @@ function saveKudos(records: readonly KudosRecord[]): void {
   window.dispatchEvent(new Event(KUDOS_EVENT))
 }
 
+function mergeKudos(local: readonly KudosRecord[], remote: readonly KudosRecord[]): KudosRecord[] {
+  const byId = new Map<string, KudosRecord>()
+  for (const r of local) byId.set(r.id, r)
+  for (const r of remote) byId.set(r.id, r)
+  return [...byId.values()]
+}
+
 export function useKudos() {
   const [records, setRecords] = useState<KudosRecord[]>(() => loadKudos())
 
@@ -40,13 +48,72 @@ export function useKudos() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!supabase || !navigator.onLine) return
+    let live = true
+    void supabase
+      .from('player_kudos')
+      .select('id,match_id,from_id,to_id,tag_id,created_at')
+      .order('created_at', { ascending: false })
+      .limit(500)
+      .then(({ data }) => {
+        if (!live || !data) return
+        const remote: KudosRecord[] = (data as {
+          id: string
+          match_id: string
+          from_id: string
+          to_id: string
+          tag_id: string
+          created_at: string
+        }[]).map((r) => ({
+          id: r.id,
+          matchId: r.match_id,
+          fromId: r.from_id,
+          toId: r.to_id,
+          tagId: r.tag_id as KudosTagId,
+          createdAt: r.created_at,
+        }))
+        const merged = mergeKudos(loadKudos(), remote)
+        saveKudos(merged)
+      })
+    return () => {
+      live = false
+    }
+  }, [])
+
   const summaryFor = useCallback((playerId: string) => summarizePlayerKudos(records, playerId), [records])
   const givenFor = useCallback((matchId: string, fromId: string) => kudosGivenForMatch(records, matchId, fromId), [records])
 
   const giveKudos = useCallback((matchId: string, fromId: string, toId: string, tags: readonly KudosTagId[]) => {
+    const now = new Date().toISOString()
     const cur = loadKudos()
-    const next = applyMatchKudos(cur, { matchId, fromId, toId, tags, createdAt: new Date().toISOString() })
+    const next = applyMatchKudos(cur, { matchId, fromId, toId, tags, createdAt: now })
     saveKudos(next)
+
+    if (supabase && navigator.onLine) {
+      const added = next.filter((r) => r.matchId === matchId && r.fromId === fromId && r.toId === toId)
+      void supabase
+        .from('player_kudos')
+        .delete()
+        .eq('match_id', matchId)
+        .eq('from_id', fromId)
+        .eq('to_id', toId)
+        .then(async ({ error }) => {
+          if (error || added.length === 0) return
+          await supabase!
+            .from('player_kudos')
+            .insert(
+              added.map((r) => ({
+                id: r.id,
+                match_id: r.matchId,
+                from_id: r.fromId,
+                to_id: r.toId,
+                tag_id: r.tagId,
+                created_at: r.createdAt,
+              })),
+            )
+        })
+    }
   }, [])
 
   return { records, summaryFor, givenFor, giveKudos }

@@ -5,6 +5,8 @@ import { useActivity, useSeen } from '../app/activity'
 import { useMyGroups } from '../app/groups'
 import { usePlayersById } from '../app/hooks'
 import { useInbox } from '../app/inbox'
+import { usePlayersFxMap } from '../app/particleFx'
+import { useSession } from '../app/session'
 import { gameWhenLocal } from '../components/GameBits'
 import type { ActivityItem } from '../domain/activity'
 import { Button, EmptyState, PageHeader, Segmented } from '../ui'
@@ -25,14 +27,28 @@ function dayLabel(iso: string, now = new Date()): string {
 }
 const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 
+function actorId(i: ActivityItem, me: string | null): string | undefined {
+  switch (i.kind) {
+    case 'result': return i.winners[0]
+    case 'game': return i.hostId
+    case 'joined': return i.playerId
+    case 'champion': return i.champions[0]
+    case 'badge': return me ?? undefined
+    default: return undefined
+  }
+}
+
 /** Activity (M12): what happened in your groups in the last 30 days. */
 export function ActivityPage() {
   const items = useActivity()
   const { unread } = useInbox()
   const [, markSeen] = useSeen()
   const [view, setView] = useState<View>('all')
+  const { playerId: me } = useSession()
   const players = usePlayersById()
   const groups = useMyGroups()
+  const actorIds = [...new Set((items ?? []).map((i) => actorId(i, me)).filter((x): x is string => !!x))]
+  const fxMap = usePlayersFxMap(actorIds)
   const name = (id: string) => players.get(id)?.display_name ?? 'Someone'
   const names = (ids: string[]) => ids.map(name).join(' & ')
   const groupName = (id: string | null) => groups?.find((g) => g.id === id)?.name ?? 'your group'
@@ -87,9 +103,11 @@ export function ActivityPage() {
               {list.map((i) => {
                 const t = text(i)
                 const Icon = ICONS[i.kind]
+                const aid = actorId(i, me)
+                const ring = aid ? fxMap.get(aid) : undefined
                 const body = (
                   <>
-                    <span className={`grid size-10 shrink-0 place-items-center rounded-full ${i.forYou ? 'bg-accent/15 text-accent' : 'bg-raised text-muted'}`}>
+                    <span className={`grid size-10 shrink-0 place-items-center rounded-full ${i.forYou ? 'bg-accent/15 text-accent' : 'bg-raised text-muted'} ${ring ? `pk-ring-${ring}` : ''}`}>
                       <Icon className="size-5" aria-hidden />
                     </span>
                     <span className="min-w-0 flex-1">

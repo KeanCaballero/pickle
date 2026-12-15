@@ -2,6 +2,8 @@
  * Branded Share Cards (M15): pure data builders + SVG card renderer.
  * All cards derive strictly from completed, eligible PICKLE data.
  */
+import type { BadgeRarity } from './achievements'
+import type { ParticleFxId } from './particleFx'
 import { CHAMPION_MIN_MATCHES } from './seasons'
 import type { RivalryLabel } from './rivalry'
 import type { MatchFormat, TeamId } from './types'
@@ -36,6 +38,8 @@ export type ShareCardPayload =
       winRateB: number
       label: RivalryLabel
       groupName?: string
+      auraTier?: BadgeRarity
+      fxId?: ParticleFxId | null
     }
   | {
       kind: 'season_champion'
@@ -46,6 +50,8 @@ export type ShareCardPayload =
       wins: number
       losses: number
       rank: 1
+      auraTier?: BadgeRarity
+      fxId?: ParticleFxId | null
     }
   | {
       kind: 'best_duo'
@@ -56,6 +62,8 @@ export type ShareCardPayload =
       games: number
       winRate: number
       groupName?: string
+      auraTier?: BadgeRarity
+      fxId?: ParticleFxId | null
     }
   | {
       kind: 'achievement'
@@ -63,6 +71,8 @@ export type ShareCardPayload =
       title: string
       description: string
       earnedAt: string
+      auraTier?: BadgeRarity
+      fxId?: ParticleFxId | null
     }
 
 export function buildMatchCard(input: {
@@ -98,6 +108,8 @@ export function buildHeadToHeadCard(input: {
   winsB: number
   label?: RivalryLabel
   groupName?: string
+  auraTier?: BadgeRarity
+  fxId?: ParticleFxId | null
 }): ShareCardPayload | null {
   const total = input.winsA + input.winsB
   if (total <= 0) return null
@@ -112,6 +124,8 @@ export function buildHeadToHeadCard(input: {
     winRateB: Math.round((input.winsB / total) * 100),
     label: input.label ?? null,
     groupName: input.groupName,
+    auraTier: input.auraTier,
+    fxId: input.fxId,
   }
 }
 
@@ -122,6 +136,8 @@ export function buildSeasonChampionCard(input: {
   rating: number
   wins: number
   losses: number
+  auraTier?: BadgeRarity
+  fxId?: ParticleFxId | null
 }): ShareCardPayload | null {
   if (input.wins + input.losses < CHAMPION_MIN_MATCHES) return null
   return {
@@ -133,6 +149,8 @@ export function buildSeasonChampionCard(input: {
     wins: input.wins,
     losses: input.losses,
     rank: 1,
+    auraTier: input.auraTier,
+    fxId: input.fxId,
   }
 }
 
@@ -142,6 +160,8 @@ export function buildBestDuoCard(input: {
   wins: number
   losses: number
   groupName?: string
+  auraTier?: BadgeRarity
+  fxId?: ParticleFxId | null
 }): ShareCardPayload | null {
   const games = input.wins + input.losses
   if (games < 3) return null
@@ -154,6 +174,8 @@ export function buildBestDuoCard(input: {
     games,
     winRate: Math.round((input.wins / games) * 100),
     groupName: input.groupName,
+    auraTier: input.auraTier,
+    fxId: input.fxId,
   }
 }
 
@@ -162,6 +184,8 @@ export function buildAchievementCard(input: {
   title: string
   description: string
   earnedAt: string | null
+  auraTier?: BadgeRarity
+  fxId?: ParticleFxId | null
 }): ShareCardPayload | null {
   if (!input.earnedAt) return null
   return {
@@ -170,6 +194,8 @@ export function buildAchievementCard(input: {
     title: input.title,
     description: input.description,
     earnedAt: input.earnedAt,
+    auraTier: input.auraTier,
+    fxId: input.fxId,
   }
 }
 
@@ -313,10 +339,44 @@ function renderBody(card: ShareCardPayload, width: number, height: number): stri
   `
 }
 
+const AURA_HEX: Record<BadgeRarity, string> = {
+  common: '#4ade80',
+  rare: '#38bdf8',
+  epic: '#c084fc',
+  mythic: '#facc15',
+}
+
+function renderCardVfxAccent(card: ShareCardPayload, width: number, height: number): string {
+  if (card.kind === 'match') return ''
+  const tier = card.auraTier
+  const fx = card.fxId
+  if (!tier && !fx) return ''
+  const accent = tier ? AURA_HEX[tier] : '#cff26b'
+  const secondary = tier === 'mythic' ? '#cff26b' : tier === 'epic' ? '#38bdf8' : '#2dd4bf'
+  return `
+  <defs>
+    <radialGradient id="sc-aura-glow" cx="88%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="${accent}" stop-opacity="0.24" />
+      <stop offset="55%" stop-color="${secondary}" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="${secondary}" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="${width}" height="${height}" fill="url(#sc-aura-glow)" />
+  <rect x="24" y="24" width="${width - 48}" height="${height - 48}" rx="42" fill="none" stroke="${accent}" stroke-opacity="0.35" stroke-width="3" />
+  ${fx ? `<g opacity="0.55">
+    <circle cx="${width - 130}" cy="220" r="6" fill="${accent}" />
+    <circle cx="${width - 190}" cy="265" r="4" fill="${secondary}" />
+    <path d="M${width - 110} 280 L${width - 104} 296 L${width - 88} 302 L${width - 104} 308 L${width - 110} 324 L${width - 116} 308 L${width - 132} 302 L${width - 116} 296 Z" fill="${accent}" />
+    <circle cx="120" cy="${height - 155}" r="5" fill="${secondary}" />
+  </g>` : ''}
+  `
+}
+
 export function renderShareCardSvg(card: ShareCardPayload, size: ShareCardSize = 'portrait'): string {
   const { width, height } = SHARE_CARD_DIMENSIONS[size]
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="font-family:${FONT}">
   <rect width="${width}" height="${height}" fill="#111311" />
+  ${renderCardVfxAccent(card, width, height)}
   <line x1="72" y1="154" x2="${width - 72}" y2="154" stroke="#2c302c" stroke-width="2" />
   <circle cx="90" cy="100" r="14" fill="#cff26b" />
   <text x="120" y="112" fill="#f4f1e8" font-size="38" font-weight="900" letter-spacing="3">PICKLE</text>
