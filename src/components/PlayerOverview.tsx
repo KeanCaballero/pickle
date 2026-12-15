@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Sparkles } from 'lucide-react'
+import { Share2, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePlayerGames } from '../app/analyticsHooks'
@@ -15,7 +15,7 @@ import { achievements, profileAura } from '../domain/achievements'
 import type { FxUnlockContext } from '../domain/particleFx'
 import { bestPartners, type ProfileMatch } from '../domain/profile'
 import { rivalHighlights, rivalOverviewList, rivalrySummary, type RivalryMatch } from '../domain/rivalry'
-import { buildHeadToHeadCard, type ShareCardPayload } from '../domain/shareCard'
+import { buildHeadToHeadCard, buildPlayerProfileCard, type ShareCardPayload } from '../domain/shareCard'
 import type { Result } from '../domain/stats'
 import type { TeamId } from '../domain/types'
 import { HISTORY_PAGE, overall, type HistoryItem } from '../sync/overall'
@@ -28,7 +28,7 @@ import { PlayerStats } from './PlayerStats'
 import { ProfileKudos } from './ProfileKudos'
 import { RivalryPanel } from './RivalryPanel'
 import { ShareCardSheet } from './ShareCardSheet'
-import { ChampionBadge } from './TournamentBits'
+import { ChampionBadge, useTitles } from './TournamentBits'
 
 type Who = { display_name: string; avatar: string }
 
@@ -84,6 +84,7 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
   const myGroups = useMyGroups()
   const { summaryFor } = useKudos()
   const seasonTitles = usePlayerSeasonTitles(id)
+  const tournamentTitles = useTitles(id)
   const [older, setOlder] = useState<{ id: string; items: HistoryItem[]; done: boolean }>({ id, items: [], done: false })
   const [loading, setLoading] = useState(false)
   const [shareCard, setShareCard] = useState<ShareCardPayload | null>(null)
@@ -141,7 +142,7 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
     setOlder({ id, items: [...extra.items, ...got], done: got.length < HISTORY_PAGE })
   }
 
-  const displayTier = aura.tier !== 'none' ? aura.tier : (activeFx?.rarity ?? 'none')
+  const displayTier = activeFx ? activeFx.rarity : aura.tier
   const auraCard = displayTier !== 'none' ? `pk-aura-${displayTier}` : ''
   const auraAvatar = displayTier !== 'none' ? `pk-avatar-aura-${displayTier}` : ''
 
@@ -170,6 +171,31 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
                 Visual FX
               </Button>
             )}
+            <Button
+              variant="quiet"
+              size="md"
+              icon={Share2}
+              onClick={() =>
+                setShareCard(
+                  buildPlayerProfileCard({
+                    playerName: who.display_name,
+                    avatar: who.avatar,
+                    rating: entry?.rating ?? 1000,
+                    rank: entry ? entryIndex + 1 : null,
+                    wins: entry?.wins ?? 0,
+                    losses: entry?.losses ?? 0,
+                    level: aura.level,
+                    auraLabel: aura.label,
+                    titles: tournamentTitles + seasonTitles,
+                    topKudos: kudosSummary.byTag.slice(0, 3).map((k) => ({ label: k.tag.label, count: k.count })),
+                    auraTier: displayTier !== 'none' ? displayTier : undefined,
+                    fxId: activeFx?.id,
+                  }),
+                )
+              }
+            >
+              Share card
+            </Button>
           </div>
         </div>
       </Card>

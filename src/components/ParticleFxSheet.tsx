@@ -9,11 +9,11 @@ import {
   type FxUnlockContext,
   type ParticleFxId,
 } from '../domain/particleFx'
-import { Avatar, Button, Card, Segmented } from '../ui'
+import { Avatar, Button, Card, Tabs } from '../ui'
 import { ParticleOverlay, ParticlePreviewIcon } from './ParticleOverlay'
 import { Sheet } from './Sheet'
 
-type Filter = 'all' | 'unlocked' | 'mythic' | 'epic' | 'rare'
+type Filter = 'all' | 'unlocked' | 'mythic' | 'epic' | 'rare' | 'common'
 
 const RARITY_LABEL: Record<BadgeRarity, string> = {
   common: 'Common',
@@ -128,16 +128,18 @@ export function ParticleFxSheet({
           </div>
         </Card>
 
-        <Segmented<Filter>
+        <Tabs
           label="Filter effects"
+          idPrefix="fx-filter"
           value={filter}
-          onChange={setFilter}
-          options={[
-            ['all', 'All'],
-            ['unlocked', 'Unlocked'],
-            ['mythic', 'Mythic'],
-            ['epic', 'Epic'],
-            ['rare', 'Rare'],
+          onChange={(next) => setFilter(next as Filter)}
+          tabs={[
+            { id: 'all', label: 'All' },
+            { id: 'unlocked', label: 'Unlocked' },
+            { id: 'mythic', label: 'Mythic' },
+            { id: 'epic', label: 'Epic' },
+            { id: 'rare', label: 'Rare' },
+            { id: 'common', label: 'Common' },
           ]}
         />
 
