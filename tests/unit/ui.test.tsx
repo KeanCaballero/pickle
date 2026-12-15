@@ -72,4 +72,26 @@ describe('create profile validation', () => {
     expect(screen.getByText(/PIN must be exactly 6 digits/i)).toBeInTheDocument()
     expect(screen.queryByText(/enter the group/i)).not.toBeInTheDocument()
   })
+
+  it('toggles PIN and Confirm PIN visibility when clicking the eye buttons', async () => {
+    at('/create-profile')
+    const pinInput = screen.getByLabelText('6-digit PIN')
+    const confirmInput = screen.getByLabelText('Confirm PIN')
+    expect(pinInput).toHaveAttribute('type', 'password')
+    expect(confirmInput).toHaveAttribute('type', 'password')
+
+    const togglePin = screen.getByRole('button', { name: 'Show PIN' })
+    expect(togglePin).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(togglePin)
+    expect(pinInput).toHaveAttribute('type', 'text')
+    expect(screen.getByRole('button', { name: 'Hide PIN' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'Hide PIN' }))
+    expect(pinInput).toHaveAttribute('type', 'password')
+
+    const toggleConfirm = screen.getByRole('button', { name: 'Show confirm PIN' })
+    await userEvent.click(toggleConfirm)
+    expect(confirmInput).toHaveAttribute('type', 'text')
+    await userEvent.click(screen.getByRole('button', { name: 'Hide confirm PIN' }))
+    expect(confirmInput).toHaveAttribute('type', 'password')
+  })
 })

@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { auth } from '../app/auth'
@@ -25,6 +26,8 @@ export function validateProfile(f: ProfileForm): Partial<Record<keyof ProfileFor
 export function CreateProfilePage() {
   const [form, setForm] = useState<ProfileForm>({ name: '', avatar: '', pin: '', confirm: '' })
   const [errors, setErrors] = useState<ReturnType<typeof validateProfile>>({})
+  const [showPin, setShowPin] = useState(false)
+  const [showConfirm, setShowConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const { signIn } = useSession()
@@ -72,10 +75,50 @@ export function CreateProfilePage() {
 
         <div className="grid grid-cols-2 gap-3">
           <Field id="pin" label="6-digit PIN" error={errors.pin}>
-            <input id="pin" className="field numeric tracking-[0.3em]" type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={form.pin} onChange={(e) => set('pin')(e.target.value.replace(/\D/g, ''))} />
+            <div className="relative">
+              <input
+                id="pin"
+                className="field numeric pr-12 tracking-[0.2em]"
+                type={showPin ? 'text' : 'password'}
+                inputMode="numeric"
+                autoComplete="new-password"
+                maxLength={6}
+                value={form.pin}
+                onChange={(e) => set('pin')(e.target.value.replace(/\D/g, ''))}
+              />
+              <button
+                type="button"
+                aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
+                aria-pressed={showPin}
+                onClick={() => setShowPin((v) => !v)}
+                className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                {showPin ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+              </button>
+            </div>
           </Field>
           <Field id="confirm" label="Confirm PIN" error={errors.confirm}>
-            <input id="confirm" className="field numeric tracking-[0.3em]" type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={form.confirm} onChange={(e) => set('confirm')(e.target.value.replace(/\D/g, ''))} />
+            <div className="relative">
+              <input
+                id="confirm"
+                className="field numeric pr-12 tracking-[0.2em]"
+                type={showConfirm ? 'text' : 'password'}
+                inputMode="numeric"
+                autoComplete="new-password"
+                maxLength={6}
+                value={form.confirm}
+                onChange={(e) => set('confirm')(e.target.value.replace(/\D/g, ''))}
+              />
+              <button
+                type="button"
+                aria-label={showConfirm ? 'Hide confirm PIN' : 'Show confirm PIN'}
+                aria-pressed={showConfirm}
+                onClick={() => setShowConfirm((v) => !v)}
+                className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                {showConfirm ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+              </button>
+            </div>
           </Field>
         </div>
 
