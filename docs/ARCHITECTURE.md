@@ -180,6 +180,12 @@ pages couldn't load, it says some games aren't loaded yet.
 - **Champion.** The best-ranked player with at least `CHAMPION_MIN_MATCHES` (5) matches that season. If no one has 5, there is no champion.
 - **The board.** `GroupBoard` has a Season picker (This season / All time / past seasons), a champion card for past seasons, and a Past seasons list. The choice is kept on screen only, not in the URL.
 
+## Double elimination and breakdown (M14)
+
+- **Double elimination.** `double_elim` in `src/domain/tournament.ts` works out the winners bracket (`b{round}-{i}`), the losers bracket (`l{round}-{i}`, stage `losers`) and the grand final (`gf`, plus `gf2` if the losers-side team wins it), all from the stored state plus finished matches.
+- **Byes.** A bye is an internal sentinel that always loses. Games against a bye are never returned.
+- **Stats breakdown.** `src/domain/breakdown.ts` covers close games (2 points or fewer), average margin, the singles vs doubles split, best partners, and the toughest and favourite opponents (3 or more games). It is fed by `toDetailGame` in `src/app/analyticsHooks.ts`.
+
 ## Security headers
 
 `vercel.json` sends a CSP (`default-src 'self'`; `connect-src` only the app and

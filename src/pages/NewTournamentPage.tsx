@@ -19,6 +19,7 @@ const FORMAT_HELP: Record<TournamentFormat, string> = {
   round_robin: 'Everyone plays everyone. Best record wins.',
   single_elim: 'Lose once and you’re out. Top seeds get byes.',
   pools: 'Small groups play round robin, then the best go to a bracket.',
+  double_elim: 'Lose twice and you’re out. A loss drops you to the losers bracket.',
 }
 
 /** Create a tournament for a group (M8). */
@@ -48,7 +49,7 @@ export function NewTournamentPage({ store = tournamentStore }: { store?: Tournam
     setError(null)
     const state = newTournament({
       name: name.trim(), startsAt: startsAt.toISOString(), format, matchFormat, target, courts,
-      advance, thirdPlace: format !== 'round_robin' && thirdPlace,
+      advance, thirdPlace: (format === 'single_elim' || format === 'pools') && thirdPlace,
     })
     const r = await store.create(groupId, state)
     setBusy(false)
@@ -91,7 +92,7 @@ export function NewTournamentPage({ store = tournamentStore }: { store?: Tournam
       {format === 'pools' && (
         <Choice label="From each pool, advance" value={advance} onChange={setAdvance} options={[[1, 'Top 1'], [2, 'Top 2'], [3, 'Top 3']]} />
       )}
-      {format !== 'round_robin' && (
+      {(format === 'single_elim' || format === 'pools') && (
         <label className="mt-6 flex min-h-12 items-center gap-3">
           <input type="checkbox" className="size-5 accent-[var(--color-ball)]" checked={thirdPlace} onChange={(e) => setThirdPlace(e.target.checked)} />
           <span className="font-semibold">Play a 3rd place match</span>

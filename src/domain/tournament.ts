@@ -1,5 +1,6 @@
 /**
  * Tournament mode (M8): round robin, single elimination, and pools → bracket.
+ * Double elimination (M14): a winners bracket, a losers bracket and a grand final.
  *
  * Pure. The stored state holds only the settings, the teams (in seed order),
  * the pools, which games were called to which court, results the organizer
@@ -9,7 +10,7 @@
  */
 import type { MatchFormat } from './types'
 
-export type TournamentFormat = 'round_robin' | 'single_elim' | 'pools'
+export type TournamentFormat = 'round_robin' | 'single_elim' | 'pools' | 'double_elim'
 export const MIN_TEAMS = 4
 export const MAX_TEAMS = 32
 
@@ -56,7 +57,7 @@ export interface TournamentState {
 
 export interface Fixture {
   id: string
-  stage: 'pool' | 'bracket' | 'third'
+  stage: 'pool' | 'bracket' | 'third' | 'losers' | 'final'
   pool: number | null
   round: number
   /** null = not known yet (waiting on an earlier game) or a bye. */
@@ -296,7 +297,7 @@ function seedOrder(size: number): number[] {
  * Empty until every pool game is done.
  */
 export function bracketSeeds(s: TournamentState, done: Finished): string[] {
-  if (s.format === 'single_elim') return s.teams.map((t) => t.id)
+  if (s.format === 'single_elim' || s.format === 'double_elim') return s.teams.map((t) => t.id)
   if (s.format !== 'pools' || !poolsDone(s, done)) return []
   const tables = standings(s, done)
   const poolOf = new Map<string, number>()
@@ -328,6 +329,7 @@ const nextPow2 = (n: number) => 2 ** Math.ceil(Math.log2(Math.max(2, n)))
 
 function bracketFixtures(s: TournamentState, done: Finished): Fixture[] {
   if (s.format === 'round_robin') return []
+  if (s.format === 'double_elim') return doubleFixtures(s, done)
   let entrants = bracketSeeds(s, done)
   const pending = entrants.length === 0
   if (pending) entrants = Array.from({ length: s.format === 'pools' ? s.advance * s.pools.length : s.teams.length }, () => '')
@@ -359,6 +361,76 @@ function bracketFixtures(s: TournamentState, done: Finished): Fixture[] {
   }
   // byes aren't games: drop first-round fixtures with one side empty
   return out.filter((f) => !(f.round === 0 && f.stage === 'bracket' && (f.a === null) !== (f.b === null) && !pending))
+}
+
+// --- double elimination -----------------------------------------------------------
+
+/** Internal only: an empty slot that always loses. Never in a returned fixture. */
+const BYE = '~bye'
+
+/**
+ * Winners bracket (b{round}-{i}), losers bracket (l{round}-{i}) and the grand
+ * final (gf). Losers-bracket round 0 pairs the first-round losers; then each
+ * odd round takes the losers dropping from the next winners round (in reverse
+ * order, so early rematches are rarer), each even round pairs the survivors.
+ * If the losers-bracket team wins the grand final, both have one loss: gf2.
+ * Byes and games against a bye go straight through and aren't listed.
+ */
+function doubleFixtures(s: TournamentState, done: Finished): Fixture[] {
+  const entrants = s.teams.map((t) => t.id)
+  const size = nextPow2(entrants.length)
+  const order = seedOrder(size)
+  const k = Math.log2(size)
+  const out: Fixture[] = []
+  const res = (f: Fixture): { w: string; l: string } | null => {
+    if (f.a === null || f.b === null) return null
+    if (f.a === BYE) return { w: f.b, l: BYE }
+    if (f.b === BYE) return { w: f.a, l: BYE }
+    const w = winnerOf(s, f, done)
+    return w ? { w, l: w === f.a ? f.b : f.a } : null
+  }
+  const add = (f: Fixture) => (out.push(f), f)
+
+  const W: Fixture[][] = []
+  for (let r = 0; r < k; r++) {
+    W.push(Array.from({ length: size / 2 ** (r + 1) }, (_, i) => add({
+      id: `b${r}-${i}`, stage: 'bracket', pool: null, round: r,
+      a: r === 0 ? entrants[order[2 * i]! - 1] ?? BYE : res(W[r - 1]![2 * i]!)?.w ?? null,
+      b: r === 0 ? entrants[order[2 * i + 1]! - 1] ?? BYE : res(W[r - 1]![2 * i + 1]!)?.w ?? null,
+    })))
+  }
+
+  let prev = Array.from({ length: size / 4 }, (_, i) => add({
+    id: `l0-${i}`, stage: 'losers', pool: null, round: 0,
+    a: res(W[0]![2 * i]!)?.l ?? null, b: res(W[0]![2 * i + 1]!)?.l ?? null,
+  }))
+  for (let j = 1; j < k; j++) {
+    const drop = W[j]!
+    const n = prev.length
+    const p = prev
+    prev = Array.from({ length: n }, (_, i) => add({
+      id: `l${2 * j - 1}-${i}`, stage: 'losers', pool: null, round: 2 * j - 1,
+      a: res(p[i]!)?.w ?? null, b: res(drop[n - 1 - i]!)?.l ?? null,
+    }))
+    if (j < k - 1) {
+      const q = prev
+      prev = Array.from({ length: n / 2 }, (_, i) => add({
+        id: `l${2 * j}-${i}`, stage: 'losers', pool: null, round: 2 * j,
+        a: res(q[2 * i]!)?.w ?? null, b: res(q[2 * i + 1]!)?.w ?? null,
+      }))
+    }
+  }
+
+  const gf = add({ id: 'gf', stage: 'final', pool: null, round: 0, a: res(W[k - 1]![0]!)?.w ?? null, b: res(prev[0]!)?.w ?? null })
+  const first = res(gf)
+  if (first && first.w === gf.b) add({ id: 'gf2', stage: 'final', pool: null, round: 1, a: gf.a, b: gf.b })
+  return out.filter((f) => f.a !== BYE && f.b !== BYE)
+}
+
+/** Double elimination: the grand final's winner (game 2 if there was one). */
+function doubleChampion(s: TournamentState, done: Finished): string | null {
+  const finals = doubleFixtures(s, done).filter((f) => f.stage === 'final')
+  return finals.length ? winnerOf(s, finals.at(-1)!, done) : null
 }
 
 // --- everything together ---------------------------------------------------------
@@ -401,6 +473,7 @@ export function champion(s: TournamentState, done: Finished): string | null {
     const all = poolFixtures(s)
     return all.every((f) => isDecided(s, f, done)) ? (standings(s, done)[0]![0]?.team ?? null) : null
   }
+  if (s.format === 'double_elim') return doubleChampion(s, done)
   const final = bracketFixtures(s, done).filter((f) => f.stage === 'bracket').at(-1)
   return final ? winnerOf(s, final, done) : null
 }
