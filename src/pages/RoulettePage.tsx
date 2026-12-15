@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeftRight, ChevronDown, ChevronUp, Minus, Plus, Shuffle, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { useGame } from '../app/games'
 import { FindGroupCard, useMyGroups } from '../app/groups'
 import { useGroupLeague } from '../app/league'
 import type { SharedState } from '../app/rouletteStore'
@@ -11,6 +12,7 @@ import { Avatar } from '../components/Avatar'
 import { Sheet } from '../components/Sheet'
 import { startMatch } from '../db/repo'
 import { db, type MatchRow, type PlayerRow } from '../db/schema'
+import { lineup } from '../domain/games'
 import { courtSize, pairKey, sessionPlayers, startSession, type RouletteMode } from '../domain/roulette'
 import { allowed, newSeed, type BaseOptions, type RouletteAction } from '../domain/rouletteActions'
 import type { MatchFormat, Teams } from '../domain/types'
@@ -116,6 +118,15 @@ function Setup({ groupId, onSpin }: { groupId: string; onSpin: (s: SharedState) 
   const [target, setTarget] = useState(11)
   const [courts, setCourts] = useState(1)
   const [mode, setMode] = useState<RouletteMode>('random')
+  // From a game's "Start Roulette": tick its Going players once (not the waitlist).
+  const gameId = new URLSearchParams(useLocation().search).get('game')
+  const prefilled = useRef(false)
+  const prefill = (going: string[]) => {
+    if (prefilled.current || players.length === 0) return
+    prefilled.current = true
+    const inGroup = new Set(players.map((p) => p.id))
+    setHere(new Set(going.filter((id) => inGroup.has(id)).slice(0, MAX_PLAYERS)))
+  }
 
   const size = courtSize(format)
   const present = players.filter((p) => here.has(p.id)).map((p) => p.id)
@@ -142,6 +153,7 @@ function Setup({ groupId, onSpin }: { groupId: string; onSpin: (s: SharedState) 
       <PageHeader title="Roulette" />
       <p className="text-[0.9375rem] text-muted">Pick who's here, then spin. Everyone in the group sees the courts.</p>
 
+      {gameId && players.length > 0 && <GoingFromGame gameId={gameId} groupId={groupId} onGoing={prefill} />}
       <Card as="section" aria-label="Who's here" className="mt-5 p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-[0.9375rem] font-semibold">Who's here? <span className="font-normal text-muted">{present.length} picked</span></h2>
@@ -200,6 +212,15 @@ function Setup({ groupId, onSpin }: { groupId: string; onSpin: (s: SharedState) 
 }
 
 /** One labelled setting in the Game card. */
+/** Loads a game and reports its Going players (in order), if it belongs to this group. */
+function GoingFromGame({ gameId, groupId, onGoing }: { gameId: string; groupId: string; onGoing: (ids: string[]) => void }) {
+  const data = useGame(gameId)
+  useEffect(() => {
+    if (data && data.game.groupId === groupId) onGoing(lineup(data.rsvps, data.game.cap).in)
+  }, [data, groupId, onGoing])
+  return null
+}
+
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div>

@@ -3,12 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from '../../src/app/App'
+import { demoGames } from '../../src/app/gameStore'
 import { createLocalGroup, createLocalPlayer, enterFinalScore, joinLocalGroup } from '../../src/db/repo'
 import { db } from '../../src/db/schema'
 
 const SESSION_KEY = 'pickle.session.player_id'
 const NAMES = ['Kean', 'Alex', 'Mark', 'Jay', 'Sam', 'Lea']
 let ids: Record<string, string> = {}
+let gid = ''
 
 async function seed() {
   await Promise.all(db.tables.map((t) => t.clear()))
@@ -17,6 +19,7 @@ async function seed() {
   for (const name of NAMES) ids[name] = (await createLocalPlayer(db, { display_name: name, avatar: '🥒', pin: '123456' })).id
   const g = await createLocalGroup(db, { name: 'Crew', created_by: ids.Kean! })
   for (const n of NAMES.slice(1)) await joinLocalGroup(db, g.id, ids[n]!)
+  gid = g.id
   localStorage.setItem(SESSION_KEY, ids.Kean!)
 }
 
@@ -352,5 +355,32 @@ describe('Roulette controls (M10 Part 2)', { timeout: 60_000 }, () => {
     await user.click(screen.getByRole('button', { name: 'Sit out a round' }))
     await waitFor(() => expect(lineOrder().at(-1)).toBe(member))
     expect(screen.queryByRole('button', { name: 'Sit out a round' })).toBeNull()
+  })
+})
+
+describe('Roulette from a game (M10 Part 2)', { timeout: 60_000 }, () => {
+  const picked = async () => {
+    const section = await screen.findByRole('region', { name: "Who's here" }, SLOW)
+    await waitFor(() => expect(within(section).getAllByRole('button', { pressed: false }).length + within(section).queryAllByRole('button', { pressed: true }).length).toBeGreaterThanOrEqual(NAMES.length), SLOW)
+    return within(section).queryAllByRole('button', { pressed: true }).map((b) => b.textContent?.replace('🥒', '').trim())
+  }
+
+  it("ticks the game's Going players only: not the waitlist, maybe or no answer", async () => {
+    const r = await demoGames.post({ groupId: gid, startsAt: new Date(Date.now() + 3_600_000).toISOString(), tz: 'Asia/Manila', place: 'Rizal', note: '', cap: 3 })
+    if (!r.ok) throw new Error(r.error)
+    const answers: [string, 'going' | 'maybe'][] = [['Kean', 'going'], ['Alex', 'going'], ['Mark', 'going'], ['Jay', 'going'], ['Sam', 'maybe']]
+    for (const [n, a] of answers) {
+      localStorage.setItem(SESSION_KEY, ids[n]!)
+      await demoGames.answer(r.id, a)
+      await new Promise((done) => setTimeout(done, 5)) // distinct answer times: the order is who said going first
+    }
+    localStorage.setItem(SESSION_KEY, ids.Kean!)
+    at(`/play?group=${gid}&game=${r.id}`)
+    await waitFor(async () => expect((await picked()).sort()).toEqual(['Alex', 'Kean', 'Mark']), SLOW)
+  })
+
+  it('a game that does not load leaves setup empty', async () => {
+    at(`/play?group=${gid}&game=nope`)
+    expect(await picked()).toEqual([])
   })
 })
