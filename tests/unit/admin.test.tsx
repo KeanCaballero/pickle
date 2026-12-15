@@ -1,14 +1,16 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from '../../src/app/App'
-import { createLocalGroup, createLocalPlayer, joinLocalGroup, verifyLocalPin } from '../../src/db/repo'
+import { createLocalGroup, createLocalPlayer, enterFinalScore, joinLocalGroup, startMatch, verifyLocalPin } from '../../src/db/repo'
 import { db } from '../../src/db/schema'
 
 const SESSION_KEY = 'pickle.session.player_id'
 let kean = ''
 let alex = ''
+let groupId = ''
+let matchId = ''
 
 beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()))
@@ -17,8 +19,18 @@ beforeEach(async () => {
   kean = (await createLocalPlayer(db, { display_name: 'Kean', avatar: '🥒', pin: '123456' })).id
   await new Promise((r) => setTimeout(r, 5)) // distinct created_at
   alex = (await createLocalPlayer(db, { display_name: 'Alex', avatar: '🔥', pin: '111111' })).id
-  const g = await createLocalGroup(db, { name: 'Crew', created_by: kean })
-  await joinLocalGroup(db, g.id, alex)
+  groupId = (await createLocalGroup(db, { name: 'Crew', created_by: kean })).id
+  await joinLocalGroup(db, groupId, alex)
+  const m = await startMatch(db, {
+    group_id: groupId,
+    scorer_id: kean,
+    format: 'singles',
+    target_points: 11,
+    win_by: 2,
+    teams: { A: [kean], B: [alex] },
+  })
+  await enterFinalScore(db, m.id, kean, { A: 11, B: 6 })
+  matchId = m.id
 })
 
 const at = (path: string) =>
@@ -72,5 +84,77 @@ describe('admin', () => {
     expect(await screen.findByText(/new pin set for alex/i)).toBeInTheDocument()
     expect(await verifyLocalPin(db, alex, '222222')).toBe(true)
     expect(await verifyLocalPin(db, alex, '111111')).toBe(false)
+  })
+
+  it('unlocks locked PINs and manages admin roles with last-admin protection', async () => {
+    localStorage.setItem(SESSION_KEY, kean)
+    localStorage.setItem(
+      'pickle.demo.pinlocks.v1',
+      JSON.stringify({
+        [alex]: { failures: 5, locked_until: new Date(Date.now() + 600_000).toISOString(), is_locked: true },
+      }),
+    )
+    const user = userEvent.setup()
+    at('/admin')
+
+    await user.type(await screen.findByLabelText('Search players'), 'Alex')
+    expect(await screen.findByText('PIN locked')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Unlock PIN' }))
+    expect(await screen.findByText(/unlocked pin attempts for alex/i)).toBeInTheDocument()
+
+    // Grant admin to Alex, verify Overview lists 2 admins, then remove Alex cleanly, and guard last admin
+    await user.click(screen.getByRole('button', { name: 'Make admin' }))
+    expect(await screen.findByText(/alex is now an admin/i)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Overview' }))
+    expect(await screen.findByText('Admins (2)')).toBeInTheDocument()
+    const removeButtons = screen.getAllByRole('button', { name: 'Remove admin' })
+    await user.click(removeButtons[1]!)
+    expect(await screen.findByText(/removed admin access/i)).toBeInTheDocument()
+    expect(await screen.findByText('Admins (1)')).toBeInTheDocument()
+
+    // Trying to remove the last remaining admin shows error alert
+    await user.click(screen.getByRole('button', { name: 'Remove admin' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/at least one admin must remain/i)
+  })
+
+  it('moderates groups, inspects and voids matches, recomputes ratings, and records audit logs', async () => {
+    localStorage.setItem(SESSION_KEY, kean)
+    const user = userEvent.setup()
+    at('/admin')
+
+    // Groups tab
+    await user.click(await screen.findByRole('tab', { name: 'Groups' }))
+    await user.click(await screen.findByRole('button', { name: 'Manage' }))
+    const groupDialog = await screen.findByRole('dialog', { name: 'Manage Crew' })
+    await user.click(within(groupDialog).getByRole('button', { name: 'Reset code' }))
+    expect(await screen.findByText(/new code for crew:/i)).toBeInTheDocument()
+    await user.click(within(groupDialog).getByRole('button', { name: 'Close' }))
+
+    // Matches tab: inspect events and void match
+    await user.click(screen.getByRole('tab', { name: 'Matches' }))
+    await user.click(await screen.findByRole('button', { name: 'Events' }))
+    const evDialog = await screen.findByRole('dialog', { name: 'Match sync events' })
+    expect(within(evDialog).getByText(/events for match/i)).toBeInTheDocument()
+    await user.click(within(evDialog).getByRole('button', { name: 'Close' }))
+
+    await user.click(screen.getByRole('button', { name: 'Void match' }))
+    const voidDialog = await screen.findByRole('dialog', { name: 'Void this match?' })
+    await user.type(within(voidDialog).getByLabelText('Reason (optional)'), 'Test void')
+    await user.click(within(voidDialog).getByRole('button', { name: 'Void match' }))
+    expect(await screen.findByText(/match voided/i)).toBeInTheDocument()
+    expect(await db.matches.get(matchId)).toBeUndefined()
+
+    // Overview recompute
+    await user.click(screen.getByRole('tab', { name: 'Overview' }))
+    await user.click(await screen.findByRole('button', { name: 'Recompute PickleRank' }))
+    const recomputeDialog = await screen.findByRole('dialog', { name: 'Recompute PickleRank?' })
+    await user.click(within(recomputeDialog).getByRole('button', { name: 'Recompute' }))
+    expect(await screen.findByText(/picklerank recomputed/i)).toBeInTheDocument()
+
+    // Audit tab
+    await user.click(screen.getByRole('tab', { name: 'Audit' }))
+    expect(await screen.findByText(/void_match/i)).toBeInTheDocument()
+    expect(await screen.findByText(/recompute_ratings/i)).toBeInTheDocument()
   })
 })
