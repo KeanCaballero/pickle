@@ -66,6 +66,10 @@
 
   --radius-panel: 1.25rem;
   --radius-chip: 0.625rem;
+
+  /* Motion: strong ease-out for things entering, iOS drawer curve for things that slide. */
+  --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @layer base {
@@ -241,6 +245,49 @@
 @media (prefers-reduced-motion: reduce) {
   .reveal-word { color: var(--color-chalk); }
   .hero-ball { animation: none; }
+}
+
+/* Landing: scroll reveals. Content is only hidden once useReveal has an observer
+   running (it adds .reveal-ready), so nothing can stay invisible. */
+.reveal-ready [data-reveal] {
+  transition:
+    opacity 600ms var(--ease-snap),
+    transform 700ms var(--ease-snap);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+.reveal-ready [data-reveal]:not(.is-in) {
+  opacity: 0;
+  transform: translateY(24px);
+}
+/* Bars fill once their card is in view. */
+.bar-fill {
+  transform-origin: left;
+  transition: transform 1200ms var(--ease-snap) 250ms;
+}
+.reveal-ready [data-reveal]:not(.is-in) .bar-fill {
+  transform: scaleX(0);
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(40%); }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes pulse-dot {
+  50% { opacity: 0.35; }
+}
+/* How it works: a ring that fades out where the rally was tapped. */
+@keyframes tap {
+  from { opacity: 1; transform: scale(0.96); }
+  to { opacity: 0; transform: scale(1.04); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-line {
+    animation: rise 800ms var(--ease-snap) both;
+    animation-delay: calc(var(--i, 0) * 110ms);
+  }
+  .live-dot { animation: pulse-dot 1.4s ease-in-out infinite; }
+  .faq[open] .faq-a { animation: fade-up 360ms var(--ease-snap) both; }
 }
 
 /* Score screen (M9 Part 2). Portrait: one column. Landscape (phone on its side, tablet

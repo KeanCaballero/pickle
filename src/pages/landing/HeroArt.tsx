@@ -1,19 +1,20 @@
 /**
- * Hero composition: top-down court, paddle, ball, floating live-score card,
- * PickleRank preview and avatars. Pure CSS/SVG, local assets only.
- * Each piece carries a data-animate hook so GSAP / Framer Motion can take
- * over later without restructuring.
+ * Hero composition: top-down court, paddle, ball, a live score card that ticks,
+ * and a PickleRank card that counts up. Pure CSS/SVG, local assets only.
+ * Mobile: a short, wide strip so the buttons and the art share the first screen.
+ * Desktop: the tall 4:5 picture beside the headline.
  */
 import { DEMO } from './demo'
+import { CountUp, useInView, useLoop } from './motion'
 
 export function HeroArt() {
   return (
-    <div className="relative mx-auto aspect-[4/5] w-full max-w-[30rem] select-none" aria-hidden>
+    <div className="relative mx-auto h-[17rem] w-full max-w-[30rem] select-none sm:h-[22rem] lg:aspect-[4/5] lg:h-auto" aria-hidden>
       <Court />
       <Paddle />
       <Ball />
-      <ScoreCard />
       <RankCard />
+      <ScoreCard />
       <AvatarStack />
     </div>
   )
@@ -21,17 +22,14 @@ export function HeroArt() {
 
 function Court() {
   return (
-    <svg data-animate="hero-court" viewBox="0 0 400 500" className="absolute inset-[6%_8%_4%_10%] h-auto w-[82%] -rotate-6">
+    <svg data-animate="hero-court" viewBox="0 0 400 500" preserveAspectRatio="none" className="absolute inset-[3%_16%_2%_12%] h-[95%] w-[72%] -rotate-6">
       <rect x="0" y="0" width="400" height="500" rx="18" fill="#1f3b22" />
       <rect x="30" y="30" width="340" height="440" fill="#2a5a2c" />
       <g stroke="#F4F1E8" strokeWidth="5" fill="none" opacity="0.9">
         <rect x="30" y="30" width="340" height="440" />
-        {/* net */}
         <line x1="12" y1="250" x2="388" y2="250" strokeWidth="7" stroke="#111311" />
-        {/* kitchen lines */}
         <line x1="30" y1="190" x2="370" y2="190" />
         <line x1="30" y1="310" x2="370" y2="310" />
-        {/* centre lines */}
         <line x1="200" y1="30" x2="200" y2="190" />
         <line x1="200" y1="310" x2="200" y2="470" />
       </g>
@@ -42,7 +40,7 @@ function Court() {
 
 function Paddle() {
   return (
-    <svg data-animate="hero-paddle" viewBox="0 0 120 200" className="absolute top-[4%] right-[2%] w-[24%] rotate-[24deg] drop-shadow-[0_18px_24px_rgba(0,0,0,0.45)]">
+    <svg data-animate="hero-paddle" viewBox="0 0 120 200" className="absolute top-0 right-[6%] w-[17%] rotate-[24deg] drop-shadow-[0_18px_24px_rgba(0,0,0,0.45)] lg:top-[3%] lg:w-[22%]">
       <rect x="10" y="0" width="100" height="128" rx="44" fill="#FF7A2F" />
       <rect x="22" y="12" width="76" height="104" rx="34" fill="none" stroke="#111311" strokeOpacity="0.18" strokeWidth="4" />
       <rect x="48" y="120" width="24" height="76" rx="9" fill="#111311" />
@@ -55,7 +53,7 @@ function Paddle() {
 
 function Ball() {
   return (
-    <svg data-animate="hero-ball" viewBox="0 0 100 100" className="hero-ball absolute top-[30%] left-[44%] w-[17%] drop-shadow-[0_14px_18px_rgba(0,0,0,0.5)]">
+    <svg data-animate="hero-ball" viewBox="0 0 100 100" className="hero-ball absolute top-[22%] left-[44%] w-[14%] drop-shadow-[0_14px_18px_rgba(0,0,0,0.5)] lg:top-[30%] lg:w-[17%]">
       <circle cx="50" cy="50" r="48" fill="#CFF26B" />
       <g fill="#8fb43a">
         <circle cx="34" cy="30" r="6" />
@@ -69,19 +67,22 @@ function Ball() {
   )
 }
 
+/** The serving team scores a point every few seconds, from 6 up to 10, then starts over. */
 function ScoreCard() {
-  const s = DEMO.liveMatch
+  const m = DEMO.heroMatch
+  const [ref, inView] = useInView<HTMLDivElement>()
+  const a = m.scoreA + useLoop(5, 2400, inView)
   return (
-    <div data-animate="hero-score" className="absolute bottom-[14%] -left-[2%] w-[64%] rounded-2xl bg-text p-4 text-page shadow-[0_24px_48px_rgba(0,0,0,0.45)]">
-      <div className="flex items-center justify-between text-[0.625rem] font-extrabold">
-        <span>Match {s.number}</span>
-        <span className="rounded-full bg-page px-2 py-0.5 text-accent">Game complete</span>
+    <div ref={ref} data-animate="hero-score" className="absolute bottom-0 left-0 w-[62%] max-w-[16rem] rounded-2xl bg-text p-3.5 text-page shadow-[0_24px_48px_rgba(0,0,0,0.45)] lg:bottom-[12%] lg:w-[64%] lg:max-w-none lg:p-4">
+      <div className="flex items-center justify-between gap-2 text-[0.6875rem] font-extrabold">
+        <span>Match {m.number} · Court {m.court}</span>
+        <span className="inline-flex items-center gap-1 rounded-full bg-paddle px-2 py-0.5 text-ink"><span className="live-dot">●</span> Live</span>
       </div>
-      <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-x-3">
-        <span className="truncate text-sm font-extrabold">{s.teamA}</span>
-        <span className="brand-display numeric text-5xl">{s.scoreA}</span>
-        <span className="truncate text-sm font-bold opacity-75">{s.teamB}</span>
-        <span className="brand-display numeric text-5xl opacity-40">{s.scoreB}</span>
+      <div className="mt-1.5 grid grid-cols-[1fr_auto] items-center gap-x-3">
+        <span className="truncate text-sm font-extrabold">{m.teamA}</span>
+        <span key={a} className="brand-display numeric animate-[pop_260ms_var(--ease-snap)] text-[2.75rem] lg:text-5xl">{a}</span>
+        <span className="truncate text-sm font-bold opacity-75">{m.teamB}</span>
+        <span className="brand-display numeric text-[2.75rem] opacity-40 lg:text-5xl">{m.scoreB}</span>
       </div>
     </div>
   )
@@ -89,13 +90,13 @@ function ScoreCard() {
 
 function RankCard() {
   return (
-    <div data-animate="hero-rank" className="absolute top-[9%] left-0 w-[44%] rounded-2xl border border-line bg-surface p-4 shadow-[0_24px_48px_rgba(0,0,0,0.4)]">
-      <p className="text-[0.625rem] font-extrabold text-muted">PICKLERANK</p>
-      <p className="mt-1 flex items-baseline gap-2">
-        <span data-animate="hero-rank-counter" className="brand-display numeric text-5xl text-text">1128</span>
-        <span className="text-xs font-extrabold text-accent">▲ 16</span>
+    <div data-animate="hero-rank" className="absolute right-0 bottom-[46%] w-[42%] max-w-[11rem] rounded-2xl border border-line bg-surface p-3 shadow-[0_24px_48px_rgba(0,0,0,0.4)] lg:bottom-auto lg:top-[30%] lg:w-[44%] lg:max-w-none lg:p-4">
+      <p className="text-[0.6875rem] font-extrabold text-muted">PickleRank</p>
+      <p className="mt-0.5 flex items-baseline gap-2">
+        <CountUp to={DEMO.leaderRating} from={1000} className="brand-display numeric text-[2.5rem] text-text lg:text-5xl" />
+        <span className="text-xs font-extrabold text-accent">▲ {DEMO.delta}</span>
       </p>
-      <div className="mt-2 flex gap-1">
+      <div className="mt-1.5 flex gap-1">
         {['W', 'W', 'L', 'W'].map((r, i) => (
           <span key={i} className={`grid size-5 place-items-center rounded text-[0.625rem] font-black ${r === 'W' ? 'bg-pickle text-ink' : 'bg-raised text-muted'}`}>
             {r}
@@ -108,10 +109,10 @@ function RankCard() {
 
 function AvatarStack() {
   return (
-    <div data-animate="hero-avatars" className="absolute right-[4%] bottom-[3%] flex -space-x-3">
-      {['🦊', '🌊', '🐻', '⚡'].map((a) => (
-        <span key={a} className="grid size-11 place-items-center rounded-full border-2 border-page bg-raised text-xl">
-          {a}
+    <div data-animate="hero-avatars" className="absolute right-[4%] bottom-[2%] hidden -space-x-3 lg:flex">
+      {DEMO.ranks.map((r) => (
+        <span key={r.name} className="grid size-11 place-items-center rounded-full border-2 border-page bg-raised text-xl">
+          {r.avatar}
         </span>
       ))}
     </div>

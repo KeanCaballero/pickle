@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PICKLE landing directions</title>
+<meta name="claude:search" content="Three mobile-first mockup directions for the PICKLE pickleball companion landing page: a polished version of the current page, a scroll story with a sticky phone, and a sports scoreboard style. Dark page with lime accents, animated scores, counters and reveals. Switch directions with the bottom bar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--page:#111311;--surface:#1b1e1b;--raised:#232723;--line:#2c302c;--text:#f4f1e8;--muted:#a3a89f;--ball:#cff26b;--ball2:#b6dc4a;--pickle:#5dae3b;--paddle:#ff7a2f;--ink:#111311;--eo:cubic-bezier(.23,1,.32,1);--ed:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--page);color:var(--text);font:16px/1.55 'Archivo',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--ball);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.bd{font-stretch:62%;font-variation-settings:'wdth' 62;font-weight:900;text-transform:uppercase;line-height:.86;letter-spacing:-.01em}
+.h2{font-weight:650;letter-spacing:-.02em;line-height:1.05;font-size:clamp(2.1rem,8.5vw,3.5rem);margin:0;text-wrap:balance}
+.lead{font-size:1.125rem;color:var(--muted);max-width:34rem;text-wrap:pretty;margin:16px 0 0}
+.muted{color:var(--muted)}.acc{color:var(--ball)}.num{font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;font-weight:700;text-decoration:none;border:0;font:inherit;font-weight:700;cursor:pointer;transition:transform 150ms var(--eo),background-color 160ms ease}
+.btn:active{transform:scale(.97)}
+.btn.p{background:var(--ball);color:var(--ink)}.btn.q{background:var(--raised);color:var(--text)}
+@media(hover:hover) and (pointer:fine){.btn.p:hover{background:var(--ball2)}.btn.q:hover{background:#2e332e}.card:hover{transform:translateY(-3px)}}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;font-size:.75rem;font-weight:800}
+.av{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--raised);font-size:1.2rem;flex:none}
+.sec{padding:80px 0}.band{background:color-mix(in srgb,var(--surface) 55%,transparent);border-block:1px solid var(--line)}
+.cream{background:var(--text);color:var(--page)}.cream .muted{color:#545c4f}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;transition:transform 300ms var(--eo)}
+.eyebrow{font-size:.8125rem;font-weight:700;color:var(--muted);margin:0 0 8px}
+
+/* reveal: hidden only once JS is running */
+.js .rv{opacity:0;transform:translateY(24px);transition:opacity 600ms var(--eo),transform 700ms var(--eo);transition-delay:calc(var(--i,0)*70ms)}
+.js .rv.in{opacity:1;transform:none}
+.bar{height:8px;border-radius:99px;background:var(--raised);overflow:hidden}
+.bar i{display:block;height:100%;width:var(--w);background:var(--ball);border-radius:99px;transform-origin:left;transform:scaleX(0);transition:transform 1200ms var(--eo) 200ms}
+.in .bar i,.bar.in i{transform:scaleX(1)}
+@keyframes pop{40%{transform:scale(1.12)}}
+.pop{animation:pop 260ms var(--eo)}
+@keyframes float{50%{transform:translateY(-10px) rotate(14deg)}}
+@keyframes marq{to{transform:translateX(-50%)}}
+@keyframes pulse{50%{opacity:.35}}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--page) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{font-stretch:62%;font-variation-settings:'wdth' 62;font-weight:900;font-size:1.6rem;text-decoration:none;letter-spacing:.01em}.logo b{color:var(--ball)}
+.links{display:none;gap:28px;align-items:center;list-style:none;margin:0;padding:0}
+.links a:not(.btn){font-size:.875rem;font-weight:700;color:var(--muted);text-decoration:none;position:relative;padding:6px 0}
+.links a[aria-current]{color:var(--text)}
+.links a:not(.btn)::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--ball);transform:scaleX(0);transition:transform 300ms var(--eo)}
+.links a[aria-current]::after{transform:scaleX(1)}
+.burger{width:44px;height:44px;border:0;background:none;position:relative;cursor:pointer;color:var(--text)}
+.burger i{position:absolute;left:11px;right:11px;height:2px;background:currentColor;border-radius:2px;transition:transform 320ms var(--ed)}
+.burger i:first-child{top:17px}.burger i:last-child{top:25px}
+.burger[aria-expanded=true] i:first-child{transform:translateY(4px) rotate(45deg)}
+.burger[aria-expanded=true] i:last-child{transform:translateY(-4px) rotate(-45deg)}
+.menu{display:grid;grid-template-rows:0fr;transition:grid-template-rows 360ms var(--ed)}
+.menu>div{overflow:hidden}
+.menu.open{grid-template-rows:1fr}
+.menu ul{list-style:none;margin:0;padding:8px 20px 20px}
+.menu li{opacity:0;transform:translateY(12px);transition:opacity 300ms var(--eo),transform 400ms var(--eo)}
+.menu.open li{opacity:1;transform:none;transition-delay:calc(80ms + var(--i)*50ms)}
+.menu a:not(.btn){display:flex;align-items:center;min-height:52px;font-size:1.25rem;font-weight:700;text-decoration:none}
+@media(min-width:768px){.links{display:flex}.burger,.menu{display:none}}
+
+/* shared hero */
+.hero h1{font-size:clamp(3.75rem,18vw,9rem);margin:0}
+.hero h1 span{display:block}
+.js .hero h1 span{opacity:0;transform:translateY(40%);animation:rise 800ms var(--eo) forwards;animation-delay:calc(var(--i)*110ms)}
+@keyframes rise{to{opacity:1;transform:none}}
+
+/* A hero art */
+.art{position:relative;height:250px;margin-top:28px}
+.art .court{position:absolute;inset:6px 18% 0 12%;transform:rotate(-5deg);border-radius:14px}
+.art .court svg{width:100%;height:100%}
+.art .ballx{position:absolute;width:52px;height:52px;left:47%;top:24%;animation:float 4.5s cubic-bezier(.45,0,.55,1) infinite;filter:drop-shadow(0 12px 14px rgba(0,0,0,.5))}
+.art .pad{position:absolute;width:70px;right:6%;top:0;transform:rotate(24deg);filter:drop-shadow(0 14px 18px rgba(0,0,0,.45))}
+.fl{position:absolute;border-radius:16px;box-shadow:0 20px 40px rgba(0,0,0,.45)}
+.art .sc{left:0;bottom:6px;width:62%;max-width:250px;background:var(--text);color:var(--page);padding:12px 14px}
+.art .rk{right:0;bottom:52%;width:44%;max-width:170px;background:var(--surface);border:1px solid var(--line);padding:12px}
+.sc .row{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:.875rem}
+.sc .n{font-size:2.5rem}
+@media(min-width:1000px){.heroA{display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:48px;padding-top:56px}.art{height:520px;margin:0}.art .sc{width:64%}.art .pad{width:110px}.art .ballx{width:80px;height:80px}}
+
+/* A features */
+.fgrid{display:grid;gap:12px;margin-top:40px;grid-template-columns:minmax(0,1fr)}
+.feat{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:16px;align-items:center;min-height:128px}
+.feat h3{margin:0;font-size:1.25rem;font-weight:700}.feat p{margin:4px 0 0;font-size:.9375rem;color:var(--muted);text-wrap:pretty}
+.feat .pv{height:96px;border-radius:12px;background:var(--page);display:grid;place-items:center;overflow:hidden;padding:8px}
+@media(min-width:640px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1000px){.fgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.feat{grid-template-columns:minmax(0,1fr);align-content:start}.feat .pv{height:140px;order:-1}}
+.spin{display:grid;grid-template-columns:repeat(3,30px);gap:6px}
+.spin span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--raised);font-size:.95rem;transition:transform 160ms var(--eo),background-color 160ms}
+.spin span.on{background:var(--ball);transform:scale(1.12)}
+.teams{display:grid;gap:4px;width:100%;font-size:.75rem;font-weight:800;text-align:center}
+.teams b{display:block;border-radius:8px;padding:6px;background:var(--ball);color:var(--ink)}.teams b:last-child{background:var(--raised);color:var(--text)}
+.mini-sc{display:grid;grid-template-columns:2ch 2ch;gap:0 14px;align-items:center;justify-items:center}
+.mini-sc .n{font-size:2.3rem}
+
+/* scoreboard */
+.board{background:var(--page);color:var(--text);border-radius:28px;padding:10px;max-width:460px;width:100%}
+.board .top{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;font-size:.75rem;font-weight:800}
+.side{display:flex;justify-content:space-between;align-items:center;border-radius:20px;padding:12px 18px}
+.side+.side{margin-top:8px}
+.side .t{font-weight:700;font-size:1.25rem;line-height:1.15}
+.side .n{font-size:clamp(4rem,22vw,6rem)}
+.side.on{background:var(--ball);color:var(--ink)}.side.off{background:var(--surface)}
+.call{display:flex;justify-content:space-between;padding:10px 10px 4px;font-size:.875rem;font-weight:700}
+.two{display:grid;gap:40px;align-items:center}
+@media(min-width:900px){.two{grid-template-columns:1fr 1fr}}
+.ticks{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:12px}
+.ticks li{display:flex;gap:12px;align-items:flex-start;font-weight:600}
+.ticks li::before{content:'';flex:none;width:22px;height:22px;margin-top:2px;border-radius:50%;background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cff26b' stroke-width='3'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/14px no-repeat}
+.band .ticks li::before{background-color:var(--raised)}
+
+/* ranks */
+.ranks{list-style:none;padding:0;margin:32px 0 0;display:grid;gap:8px}
+.ranks li{display:grid;grid-template-columns:28px 40px minmax(0,1fr) auto;gap:12px;align-items:center;border-radius:18px;padding:12px 14px;background:var(--surface)}
+.ranks li.first{background:var(--ball);color:var(--ink)}
+.ranks .pos{font-size:1.9rem}.ranks .rt{font-size:2.2rem;text-align:right}
+.ranks .nm{font-weight:800;display:block}.ranks small{font-size:.8125rem;opacity:.75}
+.form{display:flex;gap:3px;margin-top:4px}.form i{width:16px;height:16px;border-radius:4px;font-style:normal;font-size:.625rem;font-weight:900;display:grid;place-items:center;background:var(--raised);color:var(--muted)}
+.form i.w{background:var(--pickle);color:var(--ink)}.first .form i{background:rgba(17,19,17,.15);color:var(--ink)}.first .form i.w{background:var(--ink);color:var(--ball)}
+.explain{margin-top:20px;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.explain div{border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:.9375rem}
+.explain b{display:block;font-size:1.5rem;font-weight:800}
+
+/* story */
+.story{display:grid;gap:12px;margin-top:32px}
+@media(min-width:768px){.story{grid-template-columns:1.4fr 1fr}}
+.vs{display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px}
+.vs .big{font-size:clamp(4rem,20vw,6rem)}
+.def{font-size:.875rem;margin-top:14px}
+
+/* phone */
+.phone{width:248px;margin:0 auto;border-radius:40px;border:6px solid var(--raised);background:var(--page);padding:12px;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+.phone .top{display:flex;justify-content:space-between;font-size:.625rem;font-weight:800;padding:6px 4px}
+.live{background:var(--paddle);color:var(--ink);border-radius:99px;padding:2px 8px}
+.live::before{content:'● ';animation:pulse 1.4s infinite}
+
+/* offline */
+.sync{display:grid;gap:10px;margin-top:32px}
+@media(min-width:768px){.sync{grid-template-columns:repeat(3,1fr)}}
+.sync li{list-style:none;border:1px solid var(--line);border-radius:20px;padding:18px;opacity:.4;transition:opacity 400ms var(--eo),border-color 400ms,transform 400ms var(--eo)}
+.sync li.on{opacity:1;border-color:var(--ball);transform:translateY(-2px)}
+.sync ul{padding:0;margin:0;display:contents}
+.sync h3{margin:12px 0 4px;font-size:1.125rem}.sync p{margin:0;color:var(--muted);font-size:.9375rem}
+.s-off{background:var(--paddle);color:var(--ink)}.s-sync{background:var(--raised);color:var(--ball)}.s-ok{background:var(--ball);color:var(--ink)}
+.dots{display:flex;gap:6px;margin-top:16px}.dots i{width:18px;height:18px;border-radius:5px;background:var(--raised);transition:background-color 300ms}
+.sync li.on .dots i{background:var(--ball)}
+
+/* how (timeline) */
+.how{list-style:none;padding:0;margin:40px 0 0;display:grid;gap:28px;position:relative}
+.how::before{content:'';position:absolute;left:23px;top:8px;bottom:8px;width:3px;background:color-mix(in srgb,var(--page) 20%,transparent);border-radius:3px}
+.how .line{position:absolute;left:23px;top:8px;bottom:8px;width:3px;background:var(--page);transform-origin:top;transform:scaleY(0);transition:transform 1600ms var(--eo)}
+.how.in .line{transform:scaleY(1)}
+.how li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:16px;position:relative}
+.how .k{width:48px;height:48px;border-radius:50%;background:var(--page);color:var(--ball);display:grid;place-items:center;font-size:1.5rem}
+.how h3{margin:4px 0 4px;font-size:1.5rem;font-weight:700;line-height:1.15}.how p{margin:0}
+@media(min-width:1000px){.how{grid-template-columns:repeat(4,1fr)}.how::before,.how .line{left:24px;right:24px;top:23px;bottom:auto;width:auto;height:3px}.how .line{transform-origin:left;transform:scaleX(0)}.how.in .line{transform:scaleX(1)}.how li{grid-template-columns:1fr}}
+
+/* faq */
+.faq{margin-top:32px;border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;display:flex;justify-content:space-between;gap:16px;align-items:center;min-height:64px;font-weight:700;font-size:1.0625rem;cursor:pointer;padding:12px 0}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'';flex:none;width:28px;height:28px;border-radius:50%;background:var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cff26b' stroke-width='2.5'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center/16px no-repeat;transition:transform 300ms var(--eo)}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq .a{color:var(--muted);padding:0 40px 20px 0;text-wrap:pretty}
+.faq details[open] .a{animation:rise 360ms var(--eo) both}
+.faq .a{transform:translateY(6px);opacity:0}
+
+/* cta + footer */
+.final{text-align:center;padding:96px 0}
+.final h2{font-size:clamp(3rem,13vw,6rem);margin:0}
+.final .ball{width:64px;height:64px;margin:0 auto 20px;animation:float 4.5s cubic-bezier(.45,0,.55,1) infinite}
+footer{border-top:1px solid var(--line);padding:48px 0 120px;font-size:.9375rem}
+.fcols{display:grid;gap:32px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.fcols .brand{grid-column:1/-1}
+.fcols h4{font-size:.8125rem;color:var(--muted);margin:0 0 12px;font-weight:700}
+.fcols ul{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.fcols ul a{display:inline-flex;min-height:40px;align-items:center;text-decoration:none;font-weight:600}
+.fcols ul a:hover{color:var(--ball)}
+.copy{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:.875rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+@media(min-width:768px){.fcols{grid-template-columns:2fr 1fr 1fr}.fcols .brand{grid-column:auto}}
+
+/* ===== B: scroll story ===== */
+.heroB{text-align:center;padding-top:40px}
+.heroB h1{font-size:clamp(3.5rem,17.5vw,9rem)}
+.heroB .lead{margin-inline:auto}.heroB .ctas{justify-content:center}
+.peek{height:200px;overflow:hidden;margin-top:36px;mask-image:linear-gradient(#000 60%,transparent)}
+.peek .phone{transform:translateY(30px)}
+.storyB{position:relative;display:grid}
+.storyB .stick{position:sticky;top:68px;z-index:1;height:min(440px,58vh);display:grid;place-items:center;background:linear-gradient(var(--page) 85%,transparent)}
+.storyB .phone{width:220px;height:100%;max-height:420px;position:relative;overflow:hidden}
+.scr{position:absolute;inset:44px 12px 12px;opacity:0;transform:translateY(16px) scale(.97);transition:opacity 420ms var(--eo),transform 520ms var(--eo);display:flex;flex-direction:column;gap:8px}
+.scr.on{opacity:1;transform:none}
+.scr h5{margin:0 0 4px;font-size:.8125rem;color:var(--muted)}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pick span{aspect-ratio:1;border-radius:14px;background:var(--surface);display:grid;place-items:center;font-size:1.3rem;position:relative}
+.pick span.y{background:var(--ball)}
+.pick span.y::after{content:'✓';position:absolute;right:4px;top:2px;font-size:.65rem;font-weight:900;color:var(--ink)}
+.tm{border-radius:14px;padding:12px;font-weight:800;font-size:.9rem;background:var(--surface)}
+.tm.a{background:var(--ball);color:var(--ink)}
+.res{border-radius:16px;background:var(--ball);color:var(--ink);padding:14px;text-align:center}
+.res b{display:block;font-size:3rem}
+.steps{position:relative;z-index:2}
+.step{min-height:72vh;display:flex;align-items:flex-end;padding-bottom:8vh}
+.step .card{width:100%;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(6px)}
+.step h3{margin:6px 0;font-size:1.5rem;line-height:1.15}.step p{margin:0;color:var(--muted)}
+.stepn{font-size:.8125rem;font-weight:800;color:var(--ball)}
+.prog{display:flex;gap:6px;position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3}
+.prog i{width:18px;height:4px;border-radius:4px;background:var(--line);transition:background-color 300ms,width 300ms var(--eo)}
+.prog i.on{background:var(--ball);width:30px}
+@media(min-width:900px){.storyB{grid-template-columns:1fr 1fr;gap:48px}.storyB .stick{top:80px;height:calc(100vh - 120px);background:none}.storyB .phone{width:270px}.step{align-items:center;padding:0}}
+.bento{display:grid;gap:12px;margin-top:32px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:700px){.bento{grid-template-columns:repeat(2,minmax(0,1fr))}.bento .wide{grid-column:1/-1}}
+.bento h3{margin:0 0 4px;font-size:1.25rem}.bento p{margin:0;color:var(--muted);font-size:.9375rem}
+.bento .lime{background:var(--pickle);color:var(--ink);border:0}.bento .lime p{color:var(--ink);opacity:.8}
+
+/* ===== C: scoreboard ===== */
+.heroC{padding-top:32px}
+.heroC h1{font-size:clamp(3.5rem,17.5vw,10rem)}
+.jumbo{background:var(--ball);color:var(--ink);margin-top:32px}
+.jumbo .wrap{padding-block:16px}
+.jumbo .hd{display:flex;justify-content:space-between;font-size:.75rem;font-weight:800}
+.jumbo .rows{display:grid;gap:2px;margin-top:6px}
+.jumbo .r{display:flex;justify-content:space-between;align-items:center;border-top:2px solid rgba(17,19,17,.15);padding-top:4px}
+.jumbo .r .t{font-weight:800;font-size:1.125rem}
+.jumbo .r .n{font-size:clamp(4.5rem,24vw,8rem)}
+.jumbo .r.dim{opacity:.55}
+.srv{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ink);margin-right:8px}
+.ticker{overflow:hidden;background:var(--ink);border-block:1px solid var(--line);white-space:nowrap}
+.ticker div{display:inline-flex;gap:32px;padding:12px 0;animation:marq 28s linear infinite;font-weight:800;font-size:.875rem}
+.ticker span{display:inline-flex;gap:8px;align-items:center}.ticker em{font-style:normal;color:var(--ball)}
+.stat{padding:56px 0;border-bottom:1px solid var(--line)}
+.stat .wrap{display:grid;gap:16px}
+.stat .big{font-size:clamp(6rem,34vw,13rem);line-height:.8}
+.stat h3{margin:0;font-size:1.5rem}.stat p{margin:0;max-width:30rem;color:var(--muted)}
+.stat.lime{background:var(--ball);color:var(--ink)}.stat.lime p{color:var(--ink);opacity:.75}
+.stat.crm{background:var(--text);color:var(--page)}.stat.crm p{color:#545c4f}
+@media(min-width:900px){.stat .wrap{grid-template-columns:1fr 1fr;align-items:end}}
+.swipe{display:grid;grid-auto-flow:column;grid-auto-columns:82%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 20px 20px;margin:32px -20px 0;scrollbar-width:none}
+.swipe::-webkit-scrollbar{display:none}
+.swipe li{list-style:none;scroll-snap-align:start;background:var(--page);color:var(--text);border-radius:24px;padding:24px;min-height:240px;display:flex;flex-direction:column;justify-content:space-between}
+.swipe .bd{font-size:5rem;color:var(--ball)}.swipe h3{margin:0 0 6px;font-size:1.5rem}.swipe p{margin:0;color:var(--muted)}
+.swnav{display:flex;gap:8px;justify-content:flex-end}
+.swnav button{width:44px;height:44px;border-radius:50%;border:0;background:var(--page);color:var(--text);font-size:1.1rem;cursor:pointer}
+@media(min-width:1000px){.swipe{grid-auto-flow:row;grid-template-columns:repeat(4,1fr);overflow:visible;margin:32px 0 0;padding:0}.swnav{display:none}}
+
+/* switcher */
+.switch{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:50;display:flex;gap:4px;padding:5px;border-radius:999px;background:rgba(35,39,35,.92);backdrop-filter:blur(12px);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.switch a{min-height:44px;display:flex;align-items:center;padding:0 14px;border-radius:999px;text-decoration:none;font-weight:800;font-size:.875rem;white-space:nowrap}
+.switch a[aria-current]{background:var(--ball);color:var(--ink)}
+.dir{display:none}.dir.show{display:block}
+.note{background:var(--ball);color:var(--ink);font-size:.8125rem;font-weight:700;text-align:center;padding:8px 16px}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.js .rv,.js .hero h1 span{opacity:1;transform:none}.bar i,.how .line{transform:none}.ticker div{animation:none}}
+</style>
+</head>
+<body>
+<nav class="switch" aria-label="Mockup directions">
+  <a href="#a">A · Polished</a><a href="#b">B · Story</a><a href="#c">C · Scoreboard</a>
+</nav>
+
+<!-- ================= A ================= -->
+<div class="dir" id="a">
+  <p class="note">Direction A · Polished: same structure, every section explains itself, everything moves a little</p>
+  <header class="nav" data-nav></header>
+  <main>
+    <section class="wrap hero heroA">
+      <div>
+        <h1 class="bd"><span style="--i:0">Play.</span><span class="acc" style="--i:1">Compete.</span><span style="--i:2">Improve.</span></h1>
+        <p class="lead rv" style="--i:3">Score your games, track every rating, and settle every rivalry with your pickleball crew. All from your phone, right at the court.</p>
+        <div class="ctas rv" style="--i:4"><a class="btn p" href="#a">Get started</a><a class="btn q" href="#a-how">See how it works</a></div>
+      </div>
+      <div class="art rv" style="--i:4" aria-hidden="true" data-art></div>
+    </section>
+
+    <section class="wrap sec"><p class="h2" data-words>Every rally you play turns into a score, a rank, and a rivalry with your friends.</p></section>
+
+    <section class="sec band" id="a-features">
+      <div class="wrap">
+        <h2 class="h2 rv">Every game counts.</h2>
+        <p class="lead rv">Six things PICKLE does the moment your group hits the court.</p>
+        <div class="fgrid">
+          <article class="card feat rv"><div><h3>Roulette</h3><p>Random or balanced teams. Whoever waited plays next.</p></div><div class="pv"><div class="spin" data-spin><span>🦊</span><span>🌊</span><span>🐻</span><span>⚡</span><span>🐸</span><span>🦅</span></div></div></article>
+          <article class="card feat rv" style="--i:1"><div><h3>Teams</h3><p>Pick partners yourself or let ratings split them fairly.</p></div><div class="pv"><div class="teams"><b>Kean + Mariel</b><span class="muted">vs</span><b>Mark + Jay</b></div></div></article>
+          <article class="card feat rv" style="--i:2"><div><h3>Live score</h3><p>One tap per rally. PICKLE calls the score and the server.</p></div><div class="pv"><div class="mini-sc"><span class="bd n num" data-tick="7">7</span><span class="bd n num muted">5</span><span class="chip s-ok" style="grid-column:1/-1;justify-content:center">7-5-1</span></div></div></article>
+          <article class="card feat rv" style="--i:3"><div><h3>Result</h3><p>The final score lands in everyone's history at once.</p></div><div class="pv"><div style="text-align:center;font-weight:800;font-size:.8rem"><span class="chip s-ok">W 11–9</span><div style="margin-top:8px">Kean <span class="acc">+16</span></div><div class="muted">Mark −16</div></div></div></article>
+          <article class="card feat rv" style="--i:4"><div><h3>PickleRank</h3><p>Your rating moves after every match you finish.</p></div><div class="pv"><div style="text-align:center"><span class="bd num" style="font-size:2.6rem" data-count="1128" data-from="1000">1128</span><div class="chip acc">▲ 16</div></div></div></article>
+          <article class="card feat rv" style="--i:5"><div><h3>Rivalry</h3><p>Head to head wins against every friend you face.</p></div><div class="pv"><div style="width:100%;font-weight:800;font-size:.8rem"><div style="display:flex;justify-content:space-between"><span>Kean 7</span><span class="muted">5 Mariel</span></div><div class="bar" style="margin-top:8px"><i style="--w:58%"></i></div></div></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec cream">
+      <div class="wrap two">
+        <div class="rv">
+          <h2 class="h2">Live scoring.</h2>
+          <p class="lead" style="color:#545c4f">Two big buttons, one per team. Tap whoever won the rally and PICKLE does the rest.</p>
+          <ul class="ticks"><li>Side outs and the server rotation, handled</li><li>The 0-0-2 start, so the first fault is a side out</li><li>The call read out for you, like 4-2-1</li><li>Undo any rally you tapped by mistake</li></ul>
+        </div>
+        <div class="rv" style="--i:1;display:grid;place-items:center" data-board="a"></div>
+      </div>
+    </section>
+
+    <section class="wrap sec">
+      <h2 class="h2 rv">Climb the ranks.</h2>
+      <p class="lead rv">PickleRank is a rating built from real results. Beat a stronger team and you climb faster.</p>
+      <ol class="ranks" data-ranks></ol>
+      <div class="explain rv"><div><b class="acc">1000</b>Where everyone starts</div><div><b class="acc">Bigger</b>gains for beating stronger teams</div><div><b class="acc">One</b>rating for singles and doubles</div></div>
+    </section>
+
+    <section class="wrap sec" style="padding-top:0">
+      <h2 class="h2 rv">Every game creates a story.</h2>
+      <p class="lead rv">Play the same friends week after week and the numbers start talking.</p>
+      <div class="story">
+        <article class="card rv">
+          <p class="chip s-off" style="margin:0">Rivalry · 12 matches</p>
+          <div class="vs"><div><b style="font-size:1.5rem">Kean</b><div class="bd big acc num" data-count="7" data-from="0">7</div></div><span class="muted" style="padding-bottom:20px;font-weight:700">vs</span><div style="text-align:right"><b style="font-size:1.5rem">Mariel</b><div class="bd big num" data-count="5" data-from="0">5</div></div></div>
+          <div class="bar"><i style="--w:58%"></i></div>
+          <p class="def muted">Wins when they played on opposite teams.</p>
+        </article>
+        <article class="card rv" style="--i:1;background:var(--pickle);color:var(--ink);border:0">
+          <p class="chip" style="margin:0;background:var(--ink);color:var(--ball)">Best duo</p>
+          <p style="font-size:2.2rem;font-weight:700;margin:14px 0 0;line-height:1.05">Kean + Jay</p>
+          <p class="bd num" style="font-size:4.5rem;margin:16px 0 0">7–2</p>
+          <p class="def" style="margin-top:6px">Record when they play on the same team. 78% together.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="sec band">
+      <div class="wrap two">
+        <div class="rv"><h2 class="h2">Watch from the sideline.</h2><p class="lead">Sitting out this round? Open the live match and every point shows up as it is scored. One player keeps score, everyone else just watches.</p>
+          <ul class="ticks"><li>See who is scoring and who serves</li><li>Another player can take over scoring if needed</li></ul></div>
+        <div class="rv" style="--i:1" data-phone></div>
+      </div>
+    </section>
+
+    <section class="wrap sec">
+      <h2 class="h2 rv">Play without worry.</h2>
+      <p class="lead rv">No signal at the courts? Keep scoring. Points save on your phone first and upload when you are back online.</p>
+      <ul class="sync" data-sync>
+        <li class="rv"><span class="chip s-off">Offline</span><h3>Keep scoring</h3><p>Every point is saved on this phone.</p><div class="dots"><i></i><i></i><i></i></div></li>
+        <li class="rv" style="--i:1"><span class="chip s-sync">Syncing</span><h3>Back in range</h3><p>Saved points upload in the order they happened.</p><div class="dots"><i></i><i></i><i></i></div></li>
+        <li class="rv" style="--i:2"><span class="chip s-ok">All synced</span><h3>Everyone sees it</h3><p>Results and ratings update for the whole group.</p><div class="dots"><i></i><i></i><i></i></div></li>
+      </ul>
+    </section>
+
+    <section class="sec cream" id="a-how">
+      <div class="wrap"><h2 class="h2 rv">How it works.</h2><ol class="how" data-how></ol></div>
+    </section>
+
+    <section class="wrap sec"><h2 class="h2 rv">Questions.</h2><div class="faq" data-faq></div></section>
+    <section class="final wrap" data-final></section>
+  </main>
+  <footer data-foot></footer>
+</div>
+
+<!-- ================= B ================= -->
+<div class="dir" id="b">
+  <p class="note">Direction B · Story: a phone stays on screen and plays through a whole match as you scroll</p>
+  <header class="nav" data-nav></header>
+  <main>
+    <section class="wrap hero heroB">
+      <h1 class="bd"><span style="--i:0">Play.</span><span class="acc" style="--i:1">Compete.</span><span style="--i:2">Improve.</span></h1>
+      <p class="lead rv" style="--i:3">Score your games, track every rating, and settle every rivalry with your pickleball crew. All from your phone, right at the court.</p>
+      <div class="ctas rv" style="--i:4"><a class="btn p" href="#b">Get started</a><a class="btn q" href="#b-how">See how it works</a></div>
+      <div class="peek rv" style="--i:5" aria-hidden="true" data-phone></div>
+    </section>
+
+    <section class="wrap" id="b-how" style="padding-top:64px">
+      <h2 class="h2 rv">How it works.</h2>
+      <p class="lead rv">One match, start to finish. Scroll to play it.</p>
+      <div class="storyB">
+        <div class="stick" aria-hidden="true">
+          <div class="phone" data-story>
+            <div class="prog"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+            <div class="scr on"><h5>Who's here today?</h5><div class="pick"><span class="y">🦊</span><span class="y">🌊</span><span>🐸</span><span class="y">🐻</span><span class="y">⚡</span><span>🦅</span></div></div>
+            <div class="scr"><h5>Roulette · Balanced</h5><div class="tm a">Kean + Mariel<br><small>avg 1106</small></div><p class="muted" style="text-align:center;margin:0;font-weight:700">vs</p><div class="tm">Mark + Jay<br><small>avg 1019</small></div></div>
+            <div class="scr"><h5>Court 2 · Live</h5><div class="side on" style="padding:10px 14px"><span class="t" style="font-size:.9rem">Kean<br>Mariel</span><span class="bd num" style="font-size:3.6rem" data-tick="6">6</span></div><div class="side off" style="padding:10px 14px"><span class="t muted" style="font-size:.9rem">Mark<br>Jay</span><span class="bd num" style="font-size:3.6rem">4</span></div><p class="muted" style="margin:0;font-size:.75rem;font-weight:700;text-align:center">Call 6-4-1 · Kean serves</p></div>
+            <div class="scr"><h5>Match #024 · Final</h5><div class="res"><small style="font-weight:800">Kean + Mariel win</small><b class="bd num">11–9</b></div></div>
+            <div class="scr"><h5>PickleRank</h5><div class="tm a" style="display:flex;justify-content:space-between;align-items:center">Kean <span class="bd num" style="font-size:2.2rem">1128</span></div><div class="tm" style="display:flex;justify-content:space-between">Mariel <span class="acc">▲ 16</span></div><div class="tm" style="display:flex;justify-content:space-between">Mark <span style="color:var(--paddle)">▼ 16</span></div></div>
+          </div>
+        </div>
+        <div class="steps">
+          <div class="step" data-step="0"><div class="card"><span class="stepn">01</span><h3>Select your friends.</h3><p>Tick who showed up. Late arrivals can join the queue anytime.</p></div></div>
+          <div class="step" data-step="1"><div class="card"><span class="stepn">02</span><h3>Build your teams.</h3><p>Pick them yourself, or let Roulette split them by rating and avoid repeat partners.</p></div></div>
+          <div class="step" data-step="2"><div class="card"><span class="stepn">03</span><h3>Play the match.</h3><p>Tap the team that won each rally. PICKLE tracks side outs, servers and the 0-0-2 start.</p></div></div>
+          <div class="step" data-step="3"><div class="card"><span class="stepn">04</span><h3>Lock in the result.</h3><p>The final score saves for everyone, even if you lost signal halfway.</p></div></div>
+          <div class="step" data-step="4"><div class="card"><span class="stepn">05</span><h3>Watch your ranking change.</h3><p>Winners gain what losers drop. Beat a stronger team and you gain more.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec band" id="b-features">
+      <div class="wrap">
+        <h2 class="h2 rv">Every game counts.</h2>
+        <p class="lead rv">The rest of what happens around the court.</p>
+        <div class="bento">
+          <article class="card rv"><p class="chip s-off" style="margin:0 0 12px">Rivalry · 12 matches</p><h3>Kean <span class="acc bd num" style="font-size:2.4rem" data-count="7" data-from="0">7</span> – <span class="bd num" style="font-size:2.4rem" data-count="5" data-from="0">5</span> Mariel</h3><div class="bar" style="margin:12px 0"><i style="--w:58%"></i></div><p>Wins when they played on opposite teams.</p></article>
+          <article class="card lime rv" style="--i:1"><p class="chip" style="margin:0 0 12px;background:var(--ink);color:var(--ball)">Best duo</p><h3>Kean + Jay · <span class="bd num" style="font-size:2.4rem">7–2</span></h3><p>Their record on the same team. 78% together.</p></article>
+          <article class="card rv" style="--i:2"><p class="chip live" style="margin:0 0 12px">Live</p><h3>Watch from the sideline</h3><p>Open a live match and see every point as it is scored, plus who is keeping score.</p></article>
+          <article class="card rv" style="--i:3"><div style="display:flex;gap:6px;margin-bottom:12px" data-sync-mini><span class="chip s-off">Offline</span><span class="chip s-sync">Syncing</span><span class="chip s-ok">All synced</span></div><h3>Play without worry</h3><p>No signal? Points save on your phone and upload when you are back online.</p></article>
+          <article class="card rv wide" style="--i:4"><h3>Climb the ranks</h3><p>PickleRank starts everyone at 1000. One rating covers singles and doubles.</p><ol class="ranks" data-ranks style="margin-top:16px"></ol></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap sec"><h2 class="h2 rv">Questions.</h2><div class="faq" data-faq></div></section>
+    <section class="final wrap" data-final></section>
+  </main>
+  <footer data-foot></footer>
+</div>
+
+<!-- ================= C ================= -->
+<div class="dir" id="c">
+  <p class="note">Direction C · Scoreboard: a live broadcast feel with big numbers that count up as you scroll</p>
+  <header class="nav" data-nav></header>
+  <main>
+    <section class="hero heroC">
+      <div class="wrap">
+        <h1 class="bd"><span style="--i:0">Play.</span><span class="acc" style="--i:1">Compete.</span><span style="--i:2">Improve.</span></h1>
+        <p class="lead rv" style="--i:3">Score your games, track every rating, and settle every rivalry with your pickleball crew. All from your phone, right at the court.</p>
+        <div class="ctas rv" style="--i:4"><a class="btn p" href="#c">Get started</a><a class="btn q" href="#c-how">See how it works</a></div>
+      </div>
+      <div class="jumbo rv" style="--i:5" aria-hidden="true">
+        <div class="wrap">
+          <div class="hd"><span>MATCH #026 · COURT 2</span><span class="live">Live</span></div>
+          <div class="rows">
+            <div class="r"><span class="t"><i class="srv"></i>Kean + Mariel</span><span class="bd n num" data-tick="6">6</span></div>
+            <div class="r dim"><span class="t">Mark + Jay</span><span class="bd n num">4</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="ticker" aria-hidden="true"><div data-ticker></div></div>
+    </section>
+
+    <section id="c-features">
+      <div class="stat"><div class="wrap"><div class="bd big acc num rv" data-count="1128" data-from="1000">1128</div><div class="rv"><p class="eyebrow">PickleRank</p><h3>Climb the ranks.</h3><p>A rating built from real results. Everyone starts at 1000, and beating a stronger team moves you further.</p></div></div></div>
+      <div class="stat lime"><div class="wrap"><div class="bd big num rv">0-0-2</div><div class="rv"><p class="eyebrow" style="color:inherit;opacity:.7">Live scoring</p><h3>Tap who won the rally.</h3><p>PICKLE tracks side outs, servers and the 0-0-2 start, then reads the call out for you.</p></div></div></div>
+      <div class="stat"><div class="wrap"><div class="bd big num rv"><span class="acc" data-count="7" data-from="0">7</span>–<span data-count="5" data-from="0">5</span></div><div class="rv"><p class="eyebrow">Rivalry · 12 matches</p><h3>Every game creates a story.</h3><p>Head to head wins against each friend, and your best duo: Kean + Jay are 7–2 on the same team.</p></div></div></div>
+      <div class="stat crm"><div class="wrap"><div class="bd big num rv" data-tick="6">6</div><div class="rv"><p class="eyebrow">Spectator</p><h3>Watch from the sideline.</h3><p>Open a live match and every point shows up as it is scored. One player keeps score, everyone watches.</p></div></div></div>
+      <div class="stat"><div class="wrap"><div class="rv" data-sync-mini style="display:flex;flex-wrap:wrap;gap:8px"><span class="chip s-off" style="font-size:1rem;padding:8px 14px">Offline</span><span class="chip s-sync" style="font-size:1rem;padding:8px 14px">Syncing</span><span class="chip s-ok" style="font-size:1rem;padding:8px 14px">All synced</span></div><div class="rv"><p class="eyebrow">Offline</p><h3>Play without worry.</h3><p>No signal? Points save on your phone first and upload when you are back online.</p></div></div></div>
+    </section>
+
+    <section class="sec cream" id="c-how">
+      <div class="wrap">
+        <div style="display:flex;justify-content:space-between;align-items:end;gap:16px"><h2 class="h2 rv">How it works.</h2><div class="swnav"><button type="button" aria-label="Previous step" data-sw="-1">←</button><button type="button" aria-label="Next step" data-sw="1">→</button></div></div>
+        <ol class="swipe" data-swipe></ol>
+      </div>
+    </section>
+
+    <section class="wrap sec"><h2 class="h2 rv">Questions.</h2><div class="faq" data-faq></div></section>
+    <section class="final wrap" data-final></section>
+  </main>
+  <footer data-foot></footer>
+</div>
+
+<script>
+{
+document.documentElement.classList.add('js');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BALL = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#CFF26B"/><g fill="#8fb43a"><circle cx="34" cy="30" r="6"/><circle cx="62" cy="24" r="6"/><circle cx="72" cy="52" r="6"/><circle cx="50" cy="70" r="6"/><circle cx="26" cy="58" r="6"/><circle cx="50" cy="46" r="5"/></g></svg>';
+const COURT = '<svg viewBox="0 0 400 500" preserveAspectRatio="none"><rect width="400" height="500" rx="18" fill="#1f3b22"/><rect x="30" y="30" width="340" height="440" fill="#2a5a2c"/><g stroke="#F4F1E8" stroke-width="5" fill="none" opacity=".9"><rect x="30" y="30" width="340" height="440"/><line x1="12" y1="250" x2="388" y2="250" stroke-width="7" stroke="#111311"/><line x1="30" y1="190" x2="370" y2="190"/><line x1="30" y1="310" x2="370" y2="310"/><line x1="200" y1="30" x2="200" y2="190"/><line x1="200" y1="310" x2="200" y2="470"/></g><rect x="30" y="190" width="340" height="120" fill="#CFF26B" opacity=".08"/></svg>';
+const PAD = '<svg viewBox="0 0 120 200"><rect x="10" width="100" height="128" rx="44" fill="#FF7A2F"/><rect x="48" y="120" width="24" height="76" rx="9" fill="#111311"/></svg>';
+const RANKS = [['Kean','🦊',1128,18,7,'WWLWW'],['Mariel','🌊',1084,15,9,'WLWWL'],['Jay','⚡',1041,12,10,'LWWLW'],['Mark','🐻',996,9,13,'LLWLW']];
+const HOW = [['Select your friends.','Tick who showed up today. Late arrivals can join the queue.'],['Build your teams.','Pick them yourself, or let Roulette split them by rating.'],['Play the match.','One tap per rally. PICKLE calls the score and the server.'],['Watch your ranking change.','Your PickleRank moves the moment the match ends.']];
+const FAQ = [
+ ['What is PICKLE?','A pickleball companion for a group of friends. It picks teams, keeps the live score, saves every result, and turns them into ratings, rivalries and stats.'],
+ ['How do I join my group?','Open the invite link or scan the QR code someone in your group shares. Then sign in with your name and PIN, or create a profile.'],
+ ['How does PickleRank work?','It is a rating built from completed matches. Everyone starts at 1000. Winners gain what losers drop, and beating a stronger team gains more. Singles and doubles share one rating.'],
+ ['What scoring rules does PICKLE use?','Side out scoring to 11, win by 2. Doubles start at 0-0-2 and PICKLE tracks the server rotation and the call for you. Singles are supported too.'],
+ ['Can I follow a match without playing?','Yes. Open any live match to watch the score update as points are played. One player keeps score; another player can take over if needed.'],
+ ['What if there is no signal at the courts?','Keep scoring. Points save on your phone first and upload when you are back online, in the order they happened.']
+];
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+$$('[data-nav]').forEach(n => {
+  const d = n.closest('.dir').id;
+  n.innerHTML = `<div class="wrap"><a class="logo" href="#${d}">PICKLE<b>.</b></a><ul class="links"><li><a href="#${d}-how">How it works</a></li><li><a href="#${d}-features">Features</a></li><li><a class="btn p" style="min-height:40px;font-size:.875rem" href="#${d}">Get started</a></li></ul><button class="burger" aria-expanded="false" aria-label="Open menu"><i></i><i></i></button></div><div class="menu"><div><ul><li style="--i:0"><a href="#${d}-how">How it works</a></li><li style="--i:1"><a href="#${d}-features">Features</a></li><li style="--i:2"><a class="btn p" style="width:100%;margin-top:8px" href="#${d}">Get started</a></li></ul></div></div>`;
+  const b = n.querySelector('.burger'), m = n.querySelector('.menu');
+  b.onclick = () => { const o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', o); b.setAttribute('aria-label', o ? 'Close menu' : 'Open menu'); m.classList.toggle('open', o); };
+  $$('.menu a', n).forEach(a => a.addEventListener('click', () => { b.setAttribute('aria-expanded', 'false'); m.classList.remove('open'); }));
+});
+$$('[data-art]').forEach(a => a.innerHTML = `<div class="court">${COURT}</div><div class="pad">${PAD}</div><div class="ballx">${BALL}</div>
+  <div class="fl rk"><p style="margin:0;font-size:.625rem;font-weight:800;color:var(--muted)">PICKLERANK</p><p style="margin:2px 0 0;display:flex;align-items:baseline;gap:6px"><span class="bd num" style="font-size:2.4rem" data-count="1128" data-from="1000">1128</span><b class="acc" style="font-size:.75rem">▲16</b></p><div class="form"><i class="w">W</i><i class="w">W</i><i>L</i><i class="w">W</i></div></div>
+  <div class="fl sc"><div class="row" style="font-size:.625rem"><span>Match #026 · Court 2</span><span class="live">Live</span></div><div class="row"><span>Kean + Mariel</span><span class="bd n num" data-tick="6">6</span></div><div class="row" style="opacity:.55"><span>Mark + Jay</span><span class="bd n num">4</span></div></div>`);
+$$('[data-board]').forEach(b => b.innerHTML = `<div class="board"><div class="top"><span>Match #024 · Court 1</span><span class="chip s-ok">Kean serves</span></div><div class="side on"><span class="t">Kean<br>Mariel</span><span class="bd n num" data-tick="7">7</span></div><div class="side off"><span class="t muted">Mark<br>Jay</span><span class="bd n num">5</span></div><div class="call"><span class="muted">Call</span><span class="num" data-call>7-5-1</span></div></div>`);
+$$('[data-phone]').forEach(p => p.innerHTML = `<div class="phone"><div class="top"><span>Match #026 · Court 2</span><span class="live">Live</span></div><div class="side on" style="padding:14px"><span class="t" style="font-size:.85rem">Jay<br>Sam</span><span class="bd num" style="font-size:4rem" data-tick="6">6</span></div><div class="side off" style="padding:14px"><span class="t muted" style="font-size:.85rem">Rio<br>Nina</span><span class="bd num" style="font-size:4rem">4</span></div><p class="muted" style="text-align:center;font-size:.75rem;margin:10px 0 2px">You're watching · scored by Jay</p></div>`);
+$$('[data-ranks]').forEach(o => o.innerHTML = RANKS.map((r, i) => `<li class="rv ${i ? '' : 'first'}" style="--i:${i}"><span class="bd pos num">${i + 1}</span><span class="av" ${i ? '' : 'style="background:rgba(17,19,17,.12)"'}>${r[1]}</span><span><span class="nm">${r[0]} <small class="num">${r[3]}–${r[4]}</small></span><span class="form">${[...r[5]].map(f => `<i class="${f === 'W' ? 'w' : ''}">${f}</i>`).join('')}</span></span><span class="bd rt num" data-count="${r[2]}" data-from="1000">${r[2]}</span></li>`).join(''));
+$$('[data-how]').forEach(o => o.innerHTML = '<span class="line"></span>' + HOW.map((h, i) => `<li class="rv" style="--i:${i}"><span class="k bd">0${i + 1}</span><div><h3>${h[0]}</h3><p class="muted">${h[1]}</p></div></li>`).join(''));
+$$('[data-swipe]').forEach(o => o.innerHTML = HOW.map((h, i) => `<li><span class="bd">0${i + 1}</span><div><h3>${h[0]}</h3><p>${h[1]}</p></div></li>`).join(''));
+$$('[data-faq]').forEach(f => f.innerHTML = FAQ.map((q, i) => `<details class="rv" style="--i:${i}"><summary>${q[0]}</summary><p class="a">${q[1]}</p></details>`).join(''));
+$$('[data-final]').forEach(f => { const d = f.closest('.dir').id; f.innerHTML = `<div class="ball rv" aria-hidden="true">${BALL}</div><h2 class="bd rv">Ready to pickle?</h2><p class="lead rv" style="margin-inline:auto">Your next match is waiting. Grab your group's invite link and jump in.</p><div class="ctas rv" style="justify-content:center"><a class="btn p" style="padding:0 32px" href="#${d}">Get started</a></div>`; });
+$$('[data-foot]').forEach(f => { const d = f.closest('.dir').id; f.innerHTML = `<div class="wrap"><div class="fcols"><div class="brand"><a class="logo" href="#${d}">PICKLE<b>.</b></a><p class="muted" style="max-width:22rem;margin:10px 0 0">Play. Compete. Improve. A pickleball companion for your group of friends.</p></div><div><h4>Explore</h4><ul><li><a href="#${d}-how">How it works</a></li><li><a href="#${d}-features">Features</a></li><li><a href="#${d}">Get started</a></li></ul></div><div><h4>Help</h4><ul><li><a href="#${d}">Turn alerts guide</a></li><li><a href="#${d}-how">Questions</a></li></ul></div></div><div class="copy"><span>© 2026 PICKLE</span><span>Made for the courts</span></div></div>`; });
+$$('[data-ticker]').forEach(t => { const items = ['Kean <em>▲16</em>', 'Court 2 · <em>6–4</em>', 'Mariel <em>W 11–9</em>', 'Best duo Kean + Jay <em>7–2</em>', 'Jay <em>3 wins in a row</em>', 'Mark + Rio <em>live</em>']; const s = items.map(x => `<span>${x}</span>`).join(''); t.innerHTML = s + s; });
+
+/* tagline words */
+$$('[data-words]').forEach(p => { p.innerHTML = p.textContent.split(' ').map(w => `<span class="w" style="color:rgba(244,241,232,.25);transition:color 700ms var(--ed)">${w} </span>`).join(''); });
+const wordIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting || e.boundingClientRect.top < 0) e.target.style.color = 'var(--text)'; else e.target.style.color = 'rgba(244,241,232,.25)'; }), { rootMargin: '0px 0px -40% 0px' });
+$$('[data-words] .w').forEach(w => wordIO.observe(w));
+
+/* counters */
+function count(el) {
+  if (el.dataset.done) return; el.dataset.done = 1;
+  const to = +el.dataset.count, from = +el.dataset.from;
+  if (reduce) { el.textContent = to; return; }
+  const t0 = performance.now(), dur = 1400;
+  const step = now => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 4); el.textContent = Math.round(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+/* reveal */
+const revealIO = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  e.target.classList.add('in');
+  $$('[data-count]', e.target).forEach(count);
+  if (e.target.matches('[data-count]')) count(e.target);
+  revealIO.unobserve(e.target);
+}), { rootMargin: '0px 0px -10% 0px' });
+$$('.rv, .how, .bar, [data-count]').forEach(el => revealIO.observe(el));
+
+/* score ticks */
+if (!reduce) setInterval(() => $$('.dir.show [data-tick]').forEach(el => {
+  const base = +el.dataset.tick; let v = +el.textContent + 1; if (v > 11) v = base;
+  el.textContent = v; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  const call = el.closest('.board')?.querySelector('[data-call]'); if (call) call.textContent = `${v}-5-1`;
+}), 2400);
+
+/* roulette spin */
+$$('[data-spin]').forEach(s => {
+  const kids = [...s.children]; let i = 0, n = 0;
+  if (reduce) { kids[0].classList.add('on'); kids[3].classList.add('on'); return; }
+  const go = () => { kids.forEach(k => k.classList.remove('on')); kids[i % 6].classList.add('on'); i++; n++; if (n < 14) setTimeout(go, 70 + n * 14); else { kids[(i + 2) % 6].classList.add('on'); n = 0; setTimeout(go, 2200); } };
+  go();
+});
+
+/* offline sequence */
+$$('[data-sync]').forEach(s => { const li = $$('li', s); let k = 0; const tick = () => { li.forEach((l, j) => l.classList.toggle('on', j === k)); k = (k + 1) % 3; }; tick(); if (!reduce) setInterval(tick, 1800); });
+$$('[data-sync-mini]').forEach(s => { const c = [...s.children]; let k = 0; const tick = () => { c.forEach((l, j) => { l.style.opacity = j === k ? 1 : .3; l.style.transition = 'opacity 400ms'; }); k = (k + 1) % 3; }; tick(); if (!reduce) setInterval(tick, 1800); });
+
+/* B story */
+const phone = document.querySelector('[data-story]');
+const scr = $$('.scr', phone), prog = $$('.prog i', phone);
+const storyIO = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const k = +e.target.dataset.step; scr.forEach((s, j) => s.classList.toggle('on', j === k)); prog.forEach((p, j) => p.classList.toggle('on', j <= k)); }), { rootMargin: '-45% 0px -45% 0px' });
+$$('[data-step]').forEach(s => storyIO.observe(s));
+
+/* C swipe buttons */
+$$('[data-sw]').forEach(b => b.onclick = () => { const sw = b.closest('section').querySelector('[data-swipe]'); sw.scrollBy({ left: +b.dataset.sw * sw.clientWidth * .84, behavior: reduce ? 'auto' : 'smooth' }); });
+
+/* active nav section */
+const navIO = new IntersectionObserver(es => es.forEach(e => { const id = e.target.id; $$(`.links a[href="#${id}"]`).forEach(a => e.isIntersecting ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); }), { rootMargin: '-40% 0px -55% 0px' });
+$$('[id$="-how"],[id$="-features"]').forEach(s => navIO.observe(s));
+
+/* direction switcher */
+function show() {
+  const raw = location.hash.slice(1), d = ['a', 'b', 'c'].includes(raw[0]) && (raw.length === 1 || raw[1] === '-') ? raw[0] : 'a';
+  $$('.dir').forEach(x => x.classList.toggle('show', x.id === d));
+  $$('.switch a').forEach(a => a.getAttribute('href') === '#' + d ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (raw.length <= 1) window.scrollTo(0, 0);
+}
+addEventListener('hashchange', show); show();
+}
+</script>
+</body>
+</html>
