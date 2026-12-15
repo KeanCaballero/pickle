@@ -78,6 +78,11 @@ describe('M18 + M19 Kudos & Particle FX UI', { timeout: 90_000 }, () => {
     await user.click(within(dialog).getByRole('button', { name: 'Equip Verdant Spores' }))
     expect(within(dialog).getByLabelText('Live preview: Verdant Spores')).toBeInTheDocument()
     expect(within(dialog).getByText('Active on profile')).toBeInTheDocument()
+
+    // Profile card aura color switches to match the equipped FX rarity (common = green, not stuck on rare/mythic)
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    const auraCard = document.querySelector('[data-aura]')
+    expect(auraCard).toHaveAttribute('data-aura', 'common')
   })
 
   it('shows the Visual FX gallery button even for players with zero badges', async () => {
