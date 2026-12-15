@@ -194,11 +194,15 @@ pages couldn't load, it says some games aren't loaded yet.
 ## Rivalries and share cards (M15)
 
 - **Rivalries (`src/domain/rivalry.ts`).** `rivalrySummary` computes against vs together records, singles vs doubles splits, recent head-to-head results, and rivalry labels (`Close rivalry`, `Leading`, `Trailing`) while preserving `src/domain/profile.ts` definitions. `rivalHighlights` identifies most-played (2+ games), closest (3+ games), and most-wins opponents. `RivalryPanel` renders this in both `PlayerOverview` and `PlayerStats` Compare, respecting group/format filters and flagging incomplete history.
-- **Share cards (`src/domain/shareCard.ts`, `src/lib/shareCardExport.ts`).** Pure SVG builders for 5 eligible card types (completed match, head-to-head rivalry, past season champion with 5+ games, best duo with 3+ games, and earned achievement) at `1080×1350` (portrait) and `1080×1080` (square). `ShareCardSheet` previews the card and rasterizes it client-side via `<canvas>` to a PNG `Blob` for download or Web Share API file sharing (with cancellation and fallback handling).
+- **Share cards (`src/domain/shareCard.ts`, `src/lib/shareCardExport.ts`).** Pure SVG builders for 6 eligible card types (completed match, head-to-head rivalry, past season champion with 5+ games, best duo with 3+ games, earned achievement, and collectible player profile flex card with PickleRank, aura, equipped VFX, titles, and top kudos) at `1080×1350` (portrait) and `1080×1080` (square). `ShareCardSheet` previews the card and rasterizes it client-side via `<canvas>` to a PNG `Blob` for download or Web Share API file sharing (with cancellation and fallback handling).
 
-## In-app inbox (M16)
+## In-app inbox (M16 + M20A)
 
-- **Inbox (`src/domain/inbox.ts`, `src/app/inbox.ts`).** `buildInbox` derives personal, actionable items (live matches, called tournament courts, unanswered upcoming games, cancelled games you answered, earned badges, personal results, and tournament wins) from existing local/synced data with zero new database tables. Per-player read and dismissed sets are persisted in `localStorage` (`pickle.inbox.v1.<playerId>`).
+- **Inbox (`src/domain/inbox.ts`, `src/app/inbox.ts`).** `buildInbox` derives personal, actionable items (live matches, called tournament courts, unanswered upcoming games, cancelled games you answered, earned badges, personal results, tournament wins, and grouped received Kudos per match/sender) from local/synced data. Per-player read and dismissed sets are persisted in `localStorage` (`pickle.inbox.v1.<playerId>`).
+
+## Tournament Spectator View (M20C)
+
+- **Public read-only view (`/watch/tournament/:id`, `src/pages/TournamentWatchPage.tsx`, `src/app/spectator.ts`).** Accessible without signing in via the `public_tournament_view(uuid)` RPC (exposing only public tournament state, live court scores, and participating player display names/avatars — never PINs or group join codes). Reuses `TournamentStandings` and `TournamentBracket` (`src/components/TournamentBoard.tsx`) and auto-refreshes every 10s while live. Organizers and members can share the link from `TournamentPage`.
 - **UI (`src/pages/InboxPage.tsx`).** Mounted at `/inbox` and linked from `ActivityPage` with an unread counter. Supports `All` / `Unread` filtering, mark-read on click or button, mark-all-read, and dismiss.
 
 ## Profile Auras, Particle FX & Kudos (M18 + M19)
