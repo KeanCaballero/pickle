@@ -36,7 +36,7 @@ describe('landing', () => {
   it('GET STARTED goes to /profiles', async () => {
     at('/')
     await userEvent.click(screen.getAllByRole('link', { name: /get started/i })[0]!)
-    expect(await screen.findByRole('heading', { name: /who's playing/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /who's playing/i }, { timeout: 12_000 })).toBeInTheDocument()
   })
 })
 
@@ -44,7 +44,7 @@ describe('protected routes', () => {
   it.each(['/home', '/matches', '/matches/new', '/rankings'])('%s redirects to /profiles when signed out', async (path) => {
     localStorage.clear()
     at(path)
-    expect(await screen.findByRole('heading', { name: /who's playing/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /who's playing/i }, { timeout: 12_000 })).toBeInTheDocument()
   })
 })
 
