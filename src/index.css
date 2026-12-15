@@ -317,52 +317,88 @@
   .score-number { font-size: clamp(8.125rem, 34vh, 12rem); }
 }
 
-/* Profile auras unlocked by highest achievement rarity. */
+/* Profile auras unlocked by highest achievement rarity + particle animations (M18). */
 @keyframes pk-aura-pulse {
-  0%, 100% { box-shadow: 0 0 0 2px rgb(192 132 252 / 0.55), 0 0 22px rgb(168 85 247 / 0.35); }
-  50% { box-shadow: 0 0 0 3px rgb(250 204 21 / 0.7), 0 0 32px rgb(192 132 252 / 0.5); }
+  0%, 100% { box-shadow: 0 0 0 2px rgb(192 132 252 / 0.6), 0 0 22px rgb(168 85 247 / 0.35); }
+  50% { box-shadow: 0 0 0 3px rgb(56 189 248 / 0.7), 0 0 32px rgb(192 132 252 / 0.55); }
 }
 @keyframes pk-aura-mythic {
-  0%, 100% { box-shadow: 0 0 0 2px rgb(250 204 21 / 0.8), 0 0 26px rgb(207 242 107 / 0.45), 0 0 44px rgb(234 179 8 / 0.3); }
-  50% { box-shadow: 0 0 0 3px rgb(207 242 107 / 0.95), 0 0 38px rgb(250 204 21 / 0.6), 0 0 56px rgb(207 242 107 / 0.38); }
+  0%, 100% { box-shadow: 0 0 0 2px rgb(250 204 21 / 0.85), 0 0 26px rgb(207 242 107 / 0.45), 0 0 44px rgb(234 179 8 / 0.32); }
+  50% { box-shadow: 0 0 0 3px rgb(207 242 107 / 0.95), 0 0 38px rgb(250 204 21 / 0.65), 0 0 58px rgb(207 242 107 / 0.42); }
+}
+@keyframes pk-fx-float {
+  0%, 100% { transform: translateY(4px) scale(0.95); opacity: 0.45; }
+  50% { transform: translateY(-7px) scale(1.1); opacity: 0.95; }
+}
+@keyframes pk-fx-drift {
+  0%, 100% { transform: translate(0, 0); opacity: 0.5; }
+  50% { transform: translate(6px, -5px); opacity: 0.95; }
+}
+@keyframes pk-fx-arc {
+  0%, 100% { opacity: 0.45; filter: drop-shadow(0 0 4px rgb(192 132 252 / 0.6)); }
+  50% { opacity: 1; filter: drop-shadow(0 0 8px rgb(56 189 248 / 0.85)); }
+}
+@keyframes pk-fx-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .pk-aura-common {
-  border: 1px solid rgb(93 174 59 / 0.45);
-  box-shadow: 0 0 18px rgb(93 174 59 / 0.14);
+  background: linear-gradient(135deg, rgb(34 197 94 / 0.16), var(--pk-surface) 62%);
+  border: 1.5px solid rgb(74 222 128 / 0.5);
+  box-shadow: 0 0 20px rgb(34 197 94 / 0.16);
 }
 .pk-aura-rare {
-  border: 1.5px solid rgb(56 189 248 / 0.55);
-  box-shadow: 0 0 24px rgb(56 189 248 / 0.22), inset 0 0 18px rgb(56 189 248 / 0.08);
+  background: linear-gradient(135deg, rgb(56 189 248 / 0.18), var(--pk-surface) 64%);
+  border: 1.5px solid rgb(56 189 248 / 0.6);
+  box-shadow: 0 0 26px rgb(56 189 248 / 0.24), inset 0 0 20px rgb(56 189 248 / 0.08);
 }
 .pk-aura-epic {
-  border: 1.5px solid rgb(192 132 252 / 0.7);
-  box-shadow: 0 0 28px rgb(168 85 247 / 0.3), inset 0 0 22px rgb(192 132 252 / 0.12);
+  background: linear-gradient(135deg, rgb(168 85 247 / 0.2), rgb(56 189 248 / 0.08) 45%, var(--pk-surface) 75%);
+  border: 1.5px solid rgb(192 132 252 / 0.72);
+  box-shadow: 0 0 30px rgb(168 85 247 / 0.3), inset 0 0 22px rgb(192 132 252 / 0.12);
 }
 .pk-aura-mythic {
+  background: linear-gradient(135deg, rgb(250 204 21 / 0.22), rgb(207 242 107 / 0.08) 45%, var(--pk-surface) 78%);
   border: 2px solid rgb(250 204 21 / 0.85);
-  box-shadow: 0 0 32px rgb(250 204 21 / 0.35), 0 0 52px rgb(207 242 107 / 0.22), inset 0 0 26px rgb(250 204 21 / 0.14);
+  box-shadow: 0 0 34px rgb(250 204 21 / 0.36), 0 0 54px rgb(207 242 107 / 0.22), inset 0 0 26px rgb(250 204 21 / 0.14);
+}
+[data-theme='light'] .pk-aura-common {
+  background: linear-gradient(135deg, rgb(34 197 94 / 0.14), #ffffff 65%);
+}
+[data-theme='light'] .pk-aura-rare {
+  background: linear-gradient(135deg, rgb(14 165 233 / 0.14), #ffffff 65%);
+}
+[data-theme='light'] .pk-aura-epic {
+  background: linear-gradient(135deg, rgb(168 85 247 / 0.14), #ffffff 68%);
+}
+[data-theme='light'] .pk-aura-mythic {
+  background: linear-gradient(135deg, rgb(234 179 8 / 0.2), #ffffff 70%);
 }
 
 .pk-avatar-aura-common {
   border-radius: 9999px;
-  box-shadow: 0 0 0 2px rgb(93 174 59 / 0.65), 0 0 12px rgb(93 174 59 / 0.3);
+  box-shadow: 0 0 0 2px rgb(74 222 128 / 0.7), 0 0 14px rgb(34 197 94 / 0.35);
 }
 .pk-avatar-aura-rare {
   border-radius: 9999px;
-  box-shadow: 0 0 0 2.5px rgb(56 189 248 / 0.8), 0 0 18px rgb(56 189 248 / 0.45);
+  box-shadow: 0 0 0 2.5px rgb(56 189 248 / 0.85), 0 0 20px rgb(56 189 248 / 0.5);
 }
 .pk-avatar-aura-epic {
   border-radius: 9999px;
-  box-shadow: 0 0 0 2.5px rgb(192 132 252 / 0.85), 0 0 24px rgb(168 85 247 / 0.5);
+  box-shadow: 0 0 0 2.5px rgb(192 132 252 / 0.9), 0 0 26px rgb(168 85 247 / 0.55);
 }
 .pk-avatar-aura-mythic {
   border-radius: 9999px;
-  box-shadow: 0 0 0 3px rgb(250 204 21 / 0.9), 0 0 28px rgb(207 242 107 / 0.55);
+  box-shadow: 0 0 0 3px rgb(250 204 21 / 0.95), 0 0 30px rgb(207 242 107 / 0.6);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .pk-avatar-aura-epic { animation: pk-aura-pulse 3s ease-in-out infinite; }
   .pk-avatar-aura-mythic { animation: pk-aura-mythic 2.6s ease-in-out infinite; }
   .pk-aura-mythic { animation: pk-aura-mythic 3.4s ease-in-out infinite; }
+  .pk-fx-float { animation: pk-fx-float 3.2s ease-in-out infinite; }
+  .pk-fx-drift { animation: pk-fx-drift 3.6s ease-in-out infinite; }
+  .pk-fx-arc { animation: pk-fx-arc 2.2s ease-in-out infinite; }
+  .pk-fx-spin { animation: pk-fx-spin 14s linear infinite; transform-origin: center; }
 }

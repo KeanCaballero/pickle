@@ -1,9 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePlayerGames } from '../app/analyticsHooks'
 import { useMyGroups } from '../app/groups'
 import { usePlayerGroups, usePlayerHistory, useOverall } from '../app/overallHooks'
+import { useEquippedFx } from '../app/particleFx'
 import { useSession } from '../app/session'
 import { useTournamentMatchIds } from '../app/tournaments'
 import { db } from '../db/schema'
@@ -14,10 +16,13 @@ import { buildHeadToHeadCard, type ShareCardPayload } from '../domain/shareCard'
 import type { Result } from '../domain/stats'
 import type { TeamId } from '../domain/types'
 import { HISTORY_PAGE, overall, type HistoryItem } from '../sync/overall'
-import { Avatar, Card, FormStrip, List, ListRow } from '../ui'
+import { Avatar, Button, Card, FormStrip, List, ListRow } from '../ui'
 import { Achievements, toAchievementMatch } from './Achievements'
 import { HistoryRow } from './HistoryRow'
+import { ParticleFxSheet } from './ParticleFxSheet'
+import { ParticleOverlay } from './ParticleOverlay'
 import { PlayerStats } from './PlayerStats'
+import { ProfileKudos } from './ProfileKudos'
 import { RivalryPanel } from './RivalryPanel'
 import { ShareCardSheet } from './ShareCardSheet'
 import { ChampionBadge } from './TournamentBits'
@@ -62,12 +67,15 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
   const [older, setOlder] = useState<{ id: string; items: HistoryItem[]; done: boolean }>({ id, items: [], done: false })
   const [loading, setLoading] = useState(false)
   const [shareCard, setShareCard] = useState<ShareCardPayload | null>(null)
+  const [fxOpen, setFxOpen] = useState(false)
   const localMatchIds = useLiveQuery(async () => new Set(await db.matches.toCollection().primaryKeys()), [], new Set<string>())
+  const extra = older.id === id ? older : { id, items: [], done: false }
+  const items = [...(history?.data ?? []), ...extra.items]
+  const aura = profileAura(achievements((playerGames?.items ?? items).map(toAchievementMatch), id))
+  const { activeFx, setEquippedFx } = useEquippedFx(id, aura)
 
   if (local === null || !board || !history) return null
 
-  const extra = older.id === id ? older : { id, items: [], done: false }
-  const items = [...(history.data ?? []), ...extra.items]
   const entryIndex = board.data?.findIndex((e) => e.player.id === id) ?? -1
   const entry = entryIndex >= 0 ? board.data![entryIndex] : undefined
 
@@ -101,26 +109,35 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
     setOlder({ id, items: [...extra.items, ...got], done: got.length < HISTORY_PAGE })
   }
 
-  const aura = profileAura(achievements((playerGames?.items ?? items).map(toAchievementMatch), id))
   const auraCard = aura.tier !== 'none' ? `pk-aura-${aura.tier}` : ''
   const auraAvatar = aura.tier !== 'none' ? `pk-avatar-aura-${aura.tier}` : ''
 
   return (
     <div>
-      <Card data-aura={aura.tier} className={`flex items-center gap-4 p-4 ${auraCard}`}>
-        <span className={`shrink-0 ${auraAvatar}`}>
+      <Card data-aura={aura.tier} className={`relative flex items-center gap-4 overflow-hidden p-4 ${auraCard}`}>
+        {activeFx && <ParticleOverlay id={activeFx.id} />}
+        <span className={`relative z-10 shrink-0 ${auraAvatar}`}>
           <Avatar avatar={who.avatar} size="lg" />
         </span>
-        <div className="min-w-0 flex-1">
-          {self && <p className="truncate text-[1.25rem] font-semibold">{who.display_name}</p>}
+        <div className="relative z-10 min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {self && <p className="truncate text-[1.25rem] font-semibold">{who.display_name}</p>}
+            {aura.label && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-line bg-raised/90 px-2.5 py-0.5 text-xs font-semibold text-accent">
+                Lvl {aura.level} · {aura.label}
+              </span>
+            )}
+          </div>
           <p className="text-[0.8125rem] font-semibold text-muted">{entry ? `#${entryIndex + 1} overall · ` : 'Not ranked yet · '}PickleRank</p>
           <p className="numeric text-[2.5rem] leading-none font-semibold" aria-label={`PickleRank ${entry?.rating ?? 1000}`}>{entry?.rating ?? 1000}</p>
-          {aura.label && (
-            <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-raised px-2.5 py-0.5 text-xs font-semibold text-accent">
-              {aura.label} · Level {aura.level}
-            </p>
-          )}
-          <ChampionBadge playerId={id} />
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <ChampionBadge playerId={id} />
+            {self && aura.tier !== 'none' && (
+              <Button variant="quiet" size="md" icon={Sparkles} onClick={() => setFxOpen(true)}>
+                Visual FX
+              </Button>
+            )}
+          </div>
         </div>
       </Card>
 
@@ -157,6 +174,7 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
       )}
 
       <Achievements playerId={id} playerName={who.display_name} />
+      <ProfileKudos playerId={id} />
 
       <section className="mt-6">
         <h2 className="mb-2 text-[0.9375rem] font-semibold">Groups</h2>
@@ -213,6 +231,13 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
         incomplete={!!history.stale}
       />
       <ShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
+      <ParticleFxSheet
+        open={fxOpen}
+        onClose={() => setFxOpen(false)}
+        aura={aura}
+        activeFxId={activeFx?.id ?? null}
+        onEquip={(fx) => setEquippedFx(fx)}
+      />
     </div>
   )
 }
