@@ -1,5 +1,7 @@
 import {
   Activity,
+  Eye,
+  EyeOff,
   History,
   KeyRound,
   RefreshCw,
@@ -753,6 +755,8 @@ function EditSheet({ player, onClose, onDone }: { player: FoundPlayer; onClose: 
 function PinSheet({ player, onClose, onDone }: { player: FoundPlayer; onClose: () => void; onDone: () => void }) {
   const [pin, setPin] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [showPin, setShowPin] = useState(false)
+  const [showConfirm, setShowConfirm] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   async function save() {
@@ -769,9 +773,31 @@ function PinSheet({ player, onClose, onDone }: { player: FoundPlayer; onClose: (
     <Sheet open onClose={onClose} title={`Reset ${player.display_name}'s PIN`}>
       <p className="text-sm text-muted">Only the PIN changes. Their matches and PickleRank stay.</p>
       <label className="label mt-4 block" htmlFor="admin-pin">New PIN</label>
-      <input id="admin-pin" className="field mt-2 w-full" type="password" inputMode="numeric" autoComplete="new-password" value={pin} onChange={digits(setPin)} />
+      <div className="relative mt-2">
+        <input id="admin-pin" className="field numeric w-full pr-12 tracking-[0.2em]" type={showPin ? 'text' : 'password'} inputMode="numeric" autoComplete="new-password" value={pin} onChange={digits(setPin)} />
+        <button
+          type="button"
+          aria-label={showPin ? 'Hide new PIN' : 'Show new PIN'}
+          aria-pressed={showPin}
+          onClick={() => setShowPin((v) => !v)}
+          className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          {showPin ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+        </button>
+      </div>
       <label className="label mt-4 block" htmlFor="admin-pin2">Confirm new PIN</label>
-      <input id="admin-pin2" className="field mt-2 w-full" type="password" inputMode="numeric" autoComplete="new-password" value={confirm} onChange={digits(setConfirm)} />
+      <div className="relative mt-2">
+        <input id="admin-pin2" className="field numeric w-full pr-12 tracking-[0.2em]" type={showConfirm ? 'text' : 'password'} inputMode="numeric" autoComplete="new-password" value={confirm} onChange={digits(setConfirm)} />
+        <button
+          type="button"
+          aria-label={showConfirm ? 'Hide confirm new PIN' : 'Show confirm new PIN'}
+          aria-pressed={showConfirm}
+          onClick={() => setShowConfirm((v) => !v)}
+          className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          {showConfirm ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+        </button>
+      </div>
       {error && <p role="alert" className="mt-3 text-sm font-semibold text-live">{error}</p>}
       <Button className="mt-5 w-full" loading={busy} onClick={() => void save()}>Set new PIN</Button>
     </Sheet>
