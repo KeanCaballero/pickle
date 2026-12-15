@@ -22,6 +22,10 @@ export type RouletteAction =
   | { type: 'reshuffle'; seed: number }
   | { type: 'add'; playerId: string; seed: number }
   | { type: 'remove'; playerId: string; seed: number }
+  /** Before a court starts: a waiting player takes `out`'s slot; `out` takes their place in line. */
+  | { type: 'swap'; court: number; out: string; in: string }
+  /** Reorder the waiting line (place is clamped to the line). */
+  | { type: 'move'; playerId: string; toIndex: number }
 
 export type BaseOptions = Omit<RouletteOptions, 'rng'>
 
@@ -61,6 +65,26 @@ export function applyAction(s: Session, a: RouletteAction, base: BaseOptions): S
     }
     case 'remove':
       return sessionPlayers(s).includes(a.playerId) ? removePlayer(s, a.playerId, o(a.seed)) : null
+    case 'swap': {
+      const c = s.courts[a.court]
+      const q = s.queue.indexOf(a.in)
+      if (!c?.teams || c.matchId || q === -1 || !playersOn(s, a.court).includes(a.out)) return null
+      const sub = (ids: string[]) => ids.map((id) => (id === a.out ? a.in : id))
+      const teams = { A: sub(c.teams.A), B: sub(c.teams.B) }
+      return {
+        ...s,
+        courts: s.courts.map((x, i) => (i === a.court ? { ...x, teams } : x)),
+        queue: s.queue.map((id, i) => (i === q ? a.out : id)),
+      }
+    }
+    case 'move': {
+      const from = s.queue.indexOf(a.playerId)
+      const to = Math.min(Math.max(a.toIndex, 0), s.queue.length - 1)
+      if (from === -1 || from === to) return null
+      const queue = s.queue.filter((id) => id !== a.playerId)
+      queue.splice(to, 0, a.playerId)
+      return { ...s, queue }
+    }
   }
 }
 
@@ -81,6 +105,8 @@ export function allowed(a: RouletteAction, { me, organizerId, session }: ActionC
     case 'remove':
       return a.playerId === me
     case 'reshuffle':
+    case 'swap':
+    case 'move':
       return false
   }
 }
