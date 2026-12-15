@@ -156,6 +156,9 @@ describe('the game page', () => {
     await user.click(await screen.findByRole('button', { name: 'Going' }))
     expect(await screen.findByText('Waitlist #1')).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Going (4/4)' })).toBeInTheDocument()
+    // The names are visible headings too, not only for screen readers.
+    expect(screen.getByRole('heading', { name: 'Going (4/4)' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Waitlist' })).toBeVisible()
   })
 
   it('an answer tapped offline says it will be sent', async () => {

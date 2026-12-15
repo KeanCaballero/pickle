@@ -61,6 +61,7 @@ function GameView({ game, rsvps, store }: { game: Game; rsvps: Rsvp[]; store: Ga
   const section = (label: string, ids: string[]) =>
     ids.length > 0 && (
       <section className="mt-6">
+        <h2 className="mb-2 text-[0.9375rem] font-semibold">{label}</h2>
         <List label={label}>
           {ids.map((pid) => {
             const p = people?.get(pid)
