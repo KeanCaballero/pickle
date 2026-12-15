@@ -139,10 +139,10 @@ function useFresh(load: () => Promise<void>, deps: unknown[], store: GameStore) 
 
 /** Upcoming games of these groups (last known when offline); undefined while loading. */
 export function useGames(groupIds: readonly string[] | undefined, store: GameStore = gameStore): Game[] | undefined {
-  const key = groupIds?.join() ?? ''
+  const key = groupIds ? groupIds.join() : null
   const [value, setValue] = useState<{ key: string; list: Game[] }>()
   useFresh(async () => {
-    if (!groupIds) return
+    if (!groupIds || key === null) return
     const r = await store.list(groupIds)
     if (r === 'offline') {
       const cached = Object.values(readCache().games).filter((g) => groupIds.includes(g.groupId))
@@ -152,7 +152,7 @@ export function useGames(groupIds: readonly string[] | undefined, store: GameSto
       setValue({ key, list: r })
     }
   }, [key, store], store)
-  return value?.key === key ? value.list : undefined
+  return key !== null && value?.key === key ? value.list : undefined
 }
 
 /** One game and its answers; null if it doesn't exist (or isn't yours to see). */

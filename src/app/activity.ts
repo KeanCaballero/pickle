@@ -25,10 +25,10 @@ export function useActivity(store: GameStore = gameStore): ActivityItem[] | unde
   const tournaments = useTournaments(ids)
   const history = usePlayerGames(playerId ?? undefined)
   const [answers, setAnswers] = useState<{ key: string; v: Record<string, Answer> }>()
-  const gameKey = games?.map((g) => g.id).join() ?? ''
+  const gameKey = games ? games.map((g) => g.id).join() : null
 
   useEffect(() => {
-    if (!games || !me) return
+    if (!games || gameKey === null || !me) return
     let live = true
     void store.myAnswers(me, games.map((g) => g.id)).then((r) => {
       if (live) setAnswers({ key: gameKey, v: r === 'offline' ? {} : r })
