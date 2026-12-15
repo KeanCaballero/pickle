@@ -19,6 +19,55 @@ function loadFx(playerId: string): ParticleFxId | 'none' | null {
   return val ? (val as ParticleFxId | 'none') : null
 }
 
+const fxSubs = new Map<string, { count: number; stop: () => void }>()
+
+function retainFxRealtime(id: string): () => void {
+  const sb = supabase
+  if (!id || !sb || !navigator.onLine) return () => {}
+  let entry = fxSubs.get(id)
+  if (!entry) {
+    let live = true
+    const applyRemote = (remote: string | null | undefined) => {
+      if (!live || !remote) return
+      localStorage.setItem(storageKey(id), remote)
+      window.dispatchEvent(new Event(FX_EVENT))
+      void db.players.update(id, { equipped_fx: remote }).catch(() => {})
+    }
+    void sb
+      .from('players')
+      .select('equipped_fx')
+      .eq('id', id)
+      .maybeSingle()
+      .then(({ data }) => applyRemote((data as { equipped_fx?: string | null } | null)?.equipped_fx))
+    const channel = sb
+      .channel(`pickle-fx:${id}:${crypto.randomUUID()}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'players', filter: `id=eq.${id}` },
+        (payload) => applyRemote((payload.new as { equipped_fx?: string | null } | null)?.equipped_fx),
+      )
+      .subscribe()
+    entry = {
+      count: 0,
+      stop: () => {
+        live = false
+        void sb.removeChannel(channel)
+      },
+    }
+    fxSubs.set(id, entry)
+  }
+  entry.count += 1
+  return () => {
+    const cur = fxSubs.get(id)
+    if (!cur) return
+    cur.count -= 1
+    if (cur.count <= 0) {
+      cur.stop()
+      fxSubs.delete(id)
+    }
+  }
+}
+
 export function useEquippedFx(playerId: string | undefined, auraOrCtx: ProfileAura | FxUnlockContext) {
   const id = playerId ?? ''
   const [raw, setRaw] = useState<ParticleFxId | 'none' | null>(() => loadFx(id))
@@ -35,35 +84,7 @@ export function useEquippedFx(playerId: string | undefined, auraOrCtx: ProfileAu
     }
   }, [id])
 
-  useEffect(() => {
-    const sb = supabase
-    if (!id || !sb || !navigator.onLine) return
-    let live = true
-    const applyRemote = (remote: string | null | undefined) => {
-      if (!live || !remote) return
-      localStorage.setItem(storageKey(id), remote)
-      setRaw(remote as ParticleFxId | 'none')
-      void db.players.update(id, { equipped_fx: remote }).catch(() => {})
-    }
-    void sb
-      .from('players')
-      .select('equipped_fx')
-      .eq('id', id)
-      .maybeSingle()
-      .then(({ data }) => applyRemote((data as { equipped_fx?: string | null } | null)?.equipped_fx))
-    const channel = sb
-      .channel(`pickle-fx-${id}`)
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'players', filter: `id=eq.${id}` },
-        (payload) => applyRemote((payload.new as { equipped_fx?: string | null } | null)?.equipped_fx),
-      )
-      .subscribe()
-    return () => {
-      live = false
-      void sb.removeChannel(channel)
-    }
-  }, [id])
+  useEffect(() => retainFxRealtime(id), [id])
 
   const effectiveRaw = raw ?? ((dbPlayer?.equipped_fx as ParticleFxId | 'none' | undefined) ?? null)
   const activeFx = resolveEquippedFx(effectiveRaw, auraOrCtx)

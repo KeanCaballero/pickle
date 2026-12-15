@@ -149,7 +149,7 @@ function liveStore(): RouletteStore {
     },
     watch(groupId, onChange) {
       const channel = sb
-        .channel(`roulette:${groupId}`)
+        .channel(`roulette:${groupId}:${crypto.randomUUID()}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'roulette_sessions', filter: `group_id=eq.${groupId}` }, onChange)
         .subscribe()
       return () => void sb.removeChannel(channel)

@@ -34,23 +34,14 @@ function mergeKudos(local: readonly KudosRecord[], remote: readonly KudosRecord[
   return [...byId.values()]
 }
 
-export function useKudos() {
-  const [records, setRecords] = useState<KudosRecord[]>(() => loadKudos())
+let kudosSubCount = 0
+let stopKudosSub: (() => void) | null = null
 
-  useEffect(() => {
-    setRecords(loadKudos())
-    const sync = () => setRecords(loadKudos())
-    window.addEventListener(KUDOS_EVENT, sync)
-    window.addEventListener('storage', sync)
-    return () => {
-      window.removeEventListener(KUDOS_EVENT, sync)
-      window.removeEventListener('storage', sync)
-    }
-  }, [])
-
-  useEffect(() => {
-    const sb = supabase
-    if (!sb || !navigator.onLine) return
+function retainKudosRealtime(): () => void {
+  const sb = supabase
+  if (!sb || !navigator.onLine) return () => {}
+  kudosSubCount += 1
+  if (kudosSubCount === 1) {
     let live = true
     const refresh = () => {
       void sb
@@ -81,14 +72,38 @@ export function useKudos() {
     }
     refresh()
     const channel = sb
-      .channel('pickle-kudos-live')
+      .channel(`pickle-kudos:${crypto.randomUUID()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'player_kudos' }, () => refresh())
       .subscribe()
-    return () => {
+    stopKudosSub = () => {
       live = false
       void sb.removeChannel(channel)
     }
+  }
+  return () => {
+    kudosSubCount = Math.max(0, kudosSubCount - 1)
+    if (kudosSubCount === 0 && stopKudosSub) {
+      stopKudosSub()
+      stopKudosSub = null
+    }
+  }
+}
+
+export function useKudos() {
+  const [records, setRecords] = useState<KudosRecord[]>(() => loadKudos())
+
+  useEffect(() => {
+    setRecords(loadKudos())
+    const sync = () => setRecords(loadKudos())
+    window.addEventListener(KUDOS_EVENT, sync)
+    window.addEventListener('storage', sync)
+    return () => {
+      window.removeEventListener(KUDOS_EVENT, sync)
+      window.removeEventListener('storage', sync)
+    }
   }, [])
+
+  useEffect(() => retainKudosRealtime(), [])
 
   const summaryFor = useCallback((playerId: string) => summarizePlayerKudos(records, playerId), [records])
   const givenFor = useCallback((matchId: string, fromId: string) => kudosGivenForMatch(records, matchId, fromId), [records])

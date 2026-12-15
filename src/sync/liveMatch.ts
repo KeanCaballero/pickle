@@ -16,7 +16,7 @@ export function useLiveMatch(matchId: string, live: boolean) {
     if (!live || !sb) return
     const kick = () => void requestSync()
     const channel = sb
-      .channel(`match:${matchId}`)
+      .channel(`match:${matchId}:${crypto.randomUUID()}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'match_events', filter: `match_id=eq.${matchId}` }, kick)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'matches', filter: `id=eq.${matchId}` }, kick)
       .subscribe()

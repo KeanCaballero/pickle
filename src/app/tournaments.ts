@@ -45,10 +45,10 @@ function useFresh(load: () => Promise<void>, deps: unknown[], store: TournamentS
 
 /** Tournaments of these groups (last known when offline); undefined while loading. */
 export function useTournaments(groupIds: readonly string[] | undefined, store: TournamentStore = tournamentStore): Tournament[] | undefined {
-  const key = groupIds?.join() ?? ''
+  const key = groupIds ? groupIds.join() : null
   const [value, setValue] = useState<{ key: string; list: Tournament[] }>()
   useFresh(async () => {
-    if (!groupIds) return
+    if (!groupIds || key === null) return
     const r = await store.list(groupIds)
     if (r === 'offline') {
       const cached = Object.values(readCache()).filter((t) => groupIds.includes(t.groupId))
@@ -58,7 +58,7 @@ export function useTournaments(groupIds: readonly string[] | undefined, store: T
       setValue({ key, list: r })
     }
   }, [key, store], store)
-  return value?.key === key ? value.list : undefined
+  return key !== null && value?.key === key ? value.list : undefined
 }
 
 /** Tournaments of every group I'm in. */
