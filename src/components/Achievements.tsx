@@ -22,7 +22,7 @@ const ICONS: Record<string, LucideIcon> = {
 }
 const TILES = 4
 
-const toMatch = (it: HistoryItem): AchievementMatch => ({
+export const toAchievementMatch = (it: HistoryItem): AchievementMatch => ({
   id: it.match.id,
   finished_at: it.match.finished_at ?? '',
   winner: it.match.winner as TeamId | null,
@@ -42,7 +42,7 @@ export function Achievements({ playerId }: { playerId: string }) {
   const [open, setOpen] = useState(false)
   if (!data) return null
 
-  const badges = achievements(data.items.map(toMatch), playerId)
+  const badges = achievements(data.items.map(toAchievementMatch), playerId)
   const earned = badges.filter((b) => b.earnedAt).sort((a, b) => b.earnedAt!.localeCompare(a.earnedAt!))
   const shown = earned.length ? earned.slice(0, TILES) : badges.slice(0, TILES)
 
