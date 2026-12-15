@@ -1,0 +1,165 @@
+/**
+ * React access to scheduled games (M10), kept fresh by realtime + polling and
+ * cached for offline. Answers tapped without signal wait on this phone and
+ * are sent when it's back online; one the server refuses is kept as an error
+ * to show on the game page, never dropped silently.
+ */
+import { useEffect, useState } from 'react'
+import type { Answer, Rsvp } from '../domain/games'
+import { LIVE_POLL_MS } from '../sync/liveMatch'
+import { gameStore, type ActResult, type Game, type GameStore } from './gameStore'
+import { useMyGroups } from './groups'
+
+// --- answers waiting on this phone ---------------------------------------------
+
+const ANSWERS_KEY = 'pickle.gameAnswers'
+interface Waiting { pending: Record<string, Answer>; failed: Record<string, string> }
+function readWaiting(): Waiting {
+  try {
+    const v = JSON.parse(localStorage.getItem(ANSWERS_KEY) ?? '') as Waiting
+    return { pending: v.pending ?? {}, failed: v.failed ?? {} }
+  } catch {
+    return { pending: {}, failed: {} }
+  }
+}
+const answerListeners = new Set<() => void>()
+function writeWaiting(w: Waiting) {
+  localStorage.setItem(ANSWERS_KEY, JSON.stringify(w))
+  for (const fn of answerListeners) fn()
+}
+
+/** Keep this answer to send later (the latest one wins). */
+export function queueAnswer(gameId: string, a: Answer): void {
+  const w = readWaiting()
+  w.pending[gameId] = a
+  delete w.failed[gameId]
+  writeWaiting(w)
+}
+export const pendingAnswer = (gameId: string): Answer | null => readWaiting().pending[gameId] ?? null
+export const failedAnswer = (gameId: string): string | null => readWaiting().failed[gameId] ?? null
+
+let flushing: Promise<void> | null = null
+/** Send every waiting answer. Runs on 'online' and at app start. */
+export function flushAnswers(store: GameStore = gameStore): Promise<void> {
+  if (flushing) return flushing
+  const run = (async () => {
+    for (const [id, a] of Object.entries(readWaiting().pending)) {
+      const r = await store.answer(id, a)
+      if (r === 'offline') continue
+      const w = readWaiting()
+      if (w.pending[id] === a) delete w.pending[id]
+      if (!r.ok) w.failed[id] = r.error
+      writeWaiting(w)
+    }
+  })()
+  flushing = run
+  // Clear the marker only after it was set, even when the run finished at once.
+  run.finally(() => {
+    if (flushing === run) flushing = null
+  }).catch(() => {})
+  return run
+}
+
+/** Answer now, or keep it for later when offline (reported as ok: it will be sent). */
+export async function answerGame(id: string, a: Answer, store: GameStore = gameStore): Promise<ActResult> {
+  if (!navigator.onLine) {
+    queueAnswer(id, a)
+    return { ok: true }
+  }
+  const r = await store.answer(id, a)
+  if (r === 'offline') {
+    queueAnswer(id, a)
+    return { ok: true }
+  }
+  const w = readWaiting()
+  delete w.pending[id]
+  delete w.failed[id]
+  writeWaiting(w)
+  return r
+}
+
+/** Re-render when this phone's waiting answers change. */
+export function useWaitingAnswer(gameId: string): { pending: Answer | null; failed: string | null } {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const fn = () => tick((n) => n + 1)
+    answerListeners.add(fn)
+    return () => void answerListeners.delete(fn)
+  }, [])
+  return { pending: pendingAnswer(gameId), failed: failedAnswer(gameId) }
+}
+
+// --- cache + hooks -------------------------------------------------------------
+
+const CACHE_KEY = 'pickle.games.cache'
+interface Cached { games: Record<string, Game>; rsvps: Record<string, Rsvp[]> }
+function readCache(): Cached {
+  try {
+    const v = JSON.parse(localStorage.getItem(CACHE_KEY) ?? '') as Cached
+    return { games: v.games ?? {}, rsvps: v.rsvps ?? {} }
+  } catch {
+    return { games: {}, rsvps: {} }
+  }
+}
+function writeCache(games: Game[], rsvps?: Record<string, Rsvp[]>) {
+  const c = readCache()
+  for (const g of games) c.games[g.id] = g
+  Object.assign(c.rsvps, rsvps ?? {})
+  localStorage.setItem(CACHE_KEY, JSON.stringify(c))
+}
+
+function useFresh(load: () => Promise<void>, deps: unknown[], store: GameStore) {
+  useEffect(() => {
+    void load()
+    const kick = () => void load()
+    const stop = store.watch(kick)
+    const poll = setInterval(kick, LIVE_POLL_MS)
+    return () => {
+      stop()
+      clearInterval(poll)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps)
+}
+
+/** Upcoming games of these groups (last known when offline); undefined while loading. */
+export function useGames(groupIds: readonly string[] | undefined, store: GameStore = gameStore): Game[] | undefined {
+  const key = groupIds?.join() ?? ''
+  const [value, setValue] = useState<{ key: string; list: Game[] }>()
+  useFresh(async () => {
+    if (!groupIds) return
+    const r = await store.list(groupIds)
+    if (r === 'offline') {
+      const cached = Object.values(readCache().games).filter((g) => groupIds.includes(g.groupId))
+      setValue({ key, list: cached.sort((a, b) => a.startsAt.localeCompare(b.startsAt)) })
+    } else {
+      writeCache(r)
+      setValue({ key, list: r })
+    }
+  }, [key, store], store)
+  return value?.key === key ? value.list : undefined
+}
+
+/** One game and its answers; null if it doesn't exist (or isn't yours to see). */
+export function useGame(id: string, store: GameStore = gameStore): { game: Game; rsvps: Rsvp[] } | null | undefined {
+  const [value, setValue] = useState<{ id: string; v: { game: Game; rsvps: Rsvp[] } | null }>()
+  useFresh(async () => {
+    const r = await store.load(id)
+    if (r === 'offline') {
+      const c = readCache()
+      setValue({ id, v: c.games[id] ? { game: c.games[id], rsvps: c.rsvps[id] ?? [] } : null })
+    } else {
+      if (r) writeCache([r.game], { [id]: r.rsvps })
+      setValue({ id, v: r })
+    }
+  }, [id, store], store)
+  return value?.id === id ? value.v : undefined
+}
+
+/** The soonest upcoming (not cancelled) game in any of my groups. */
+export function useNextGame(store: GameStore = gameStore): Game | null | undefined {
+  const groups = useMyGroups()
+  const list = useGames(groups?.map((g) => g.id), store)
+  if (!list) return undefined
+  return list.find((g) => g.status === 'upcoming') ?? null
+}

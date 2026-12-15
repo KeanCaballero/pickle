@@ -6,6 +6,7 @@
  */
 import { useLiveQuery } from 'dexie-react-hooks'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { flushAnswers } from '../app/games'
 import { useSession } from '../app/session'
 import { db } from '../db/schema'
 import { supabase } from '../lib/supabase'
@@ -80,6 +81,15 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     const t = setTimeout(() => void engine.trigger(), AFTER_WRITE_MS)
     return () => clearTimeout(t)
   }, [engine, pending])
+
+  // Send game answers tapped offline (M10), now and whenever the phone is back online.
+  useEffect(() => {
+    if (!playerId || (supabase && authUid !== playerId)) return
+    void flushAnswers()
+    const on = () => void flushAnswers()
+    window.addEventListener('online', on)
+    return () => window.removeEventListener('online', on)
+  }, [playerId, authUid])
 
   return <SyncContext.Provider value={engine ? (state ?? 'idle') : null}>{children}</SyncContext.Provider>
 }
