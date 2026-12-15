@@ -1,15 +1,18 @@
-import { Share2, Trophy } from 'lucide-react'
+import { Heart, Share2, Trophy } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { auth } from '../app/auth'
 import { formatDuration, matchNo, useMatch, usePlayersById } from '../app/hooks'
+import { useKudos } from '../app/kudos'
 import { useGroupLeague } from '../app/league'
 import { useSession } from '../app/session'
 import { useOrganizesSession } from '../app/sharedRoulette'
 import { Avatar } from '../components/Avatar'
+import { KudosSheet } from '../components/KudosSheet'
 import { ShareCardSheet } from '../components/ShareCardSheet'
 import { Sheet } from '../components/Sheet'
 import { sideNames } from '../components/GameOverCard'
+import { eligibleKudosRecipients } from '../domain/kudos'
 import { buildMatchCard, type ShareCardPayload } from '../domain/shareCard'
 import { Button, Chip, PageHeader } from '../ui'
 import { useOnline } from '../lib/useOnline'
@@ -26,7 +29,9 @@ export function MatchDetailPage() {
   const online = useOnline()
   const navigate = useNavigate()
   const [finalOpen, setFinalOpen] = useState(false)
+  const [kudosOpen, setKudosOpen] = useState(false)
   const [shareCard, setShareCard] = useState<ShareCardPayload | null>(null)
+  const { givenFor } = useKudos()
   const [takeError, setTakeError] = useState<string | null>(null)
   const [taking, setTaking] = useState(false)
   const isLive = !!view && view.state.status !== 'completed'
@@ -91,31 +96,42 @@ export function MatchDetailPage() {
         })}
       </div>
 
-      {!live && state.winner && (
-        <div className="mt-5">
-          <Button
-            variant="quiet"
-            className="w-full"
-            icon={Share2}
-            onClick={() =>
-              setShareCard(
-                buildMatchCard({
-                  completed: true,
-                  format: match.format,
-                  finishedAt: match.finished_at,
-                  winner: state.winner,
-                  teamA: state.teams.A.map((pid) => players.get(pid)?.display_name ?? 'Unknown'),
-                  teamB: state.teams.B.map((pid) => players.get(pid)?.display_name ?? 'Unknown'),
-                  scoreA: state.score.A,
-                  scoreB: state.score.B,
-                }),
-              )
-            }
-          >
-            Share result
-          </Button>
-        </div>
-      )}
+      {!live && state.winner && (() => {
+        const recipients = playerId && (state.teams.A.includes(playerId) || state.teams.B.includes(playerId))
+          ? eligibleKudosRecipients(playerId, [...state.teams.A, ...state.teams.B])
+          : []
+        const givenCount = playerId ? Object.values(givenFor(id, playerId)).reduce((s, arr) => s + arr.length, 0) : 0
+        return (
+          <div className="mt-5 flex flex-col gap-2">
+            {recipients.length > 0 && (
+              <Button icon={Heart} onClick={() => setKudosOpen(true)}>
+                {givenCount > 0 ? `Edit kudos (${givenCount})` : 'Give kudos'}
+              </Button>
+            )}
+            <Button
+              variant="quiet"
+              className="w-full"
+              icon={Share2}
+              onClick={() =>
+                setShareCard(
+                  buildMatchCard({
+                    completed: true,
+                    format: match.format,
+                    finishedAt: match.finished_at,
+                    winner: state.winner,
+                    teamA: state.teams.A.map((pid) => players.get(pid)?.display_name ?? 'Unknown'),
+                    teamB: state.teams.B.map((pid) => players.get(pid)?.display_name ?? 'Unknown'),
+                    scoreA: state.score.A,
+                    scoreB: state.score.B,
+                  }),
+                )
+              }
+            >
+              Share result
+            </Button>
+          </div>
+        )
+      })()}
 
       {live && match.scorer_id === playerId && (
         <div className="mt-6 flex flex-col gap-2">
@@ -167,6 +183,16 @@ export function MatchDetailPage() {
         {rejected > 0 && ` · ${rejected} rejected`}
       </p>
       <ShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
+      {!live && playerId && (
+        <KudosSheet
+          open={kudosOpen}
+          onClose={() => setKudosOpen(false)}
+          matchId={id}
+          fromId={playerId}
+          recipientIds={eligibleKudosRecipients(playerId, [...state.teams.A, ...state.teams.B])}
+          players={players}
+        />
+      )}
     </div>
   )
 }
