@@ -8,10 +8,13 @@ import {
   filterGames, longestWinStreak, monthly, ratingAfter, rollingWinRate, UNLOCK_GAMES, type Game, type MonthRow,
 } from '../domain/analytics'
 import { averageMargin, byFormat, closeRecord, partnerRecords, rivals, type DetailGame, type PersonRecord, type WL } from '../domain/breakdown'
-import { headToHead, type ProfileMatch } from '../domain/profile'
+import { rivalrySummary, type RivalryMatch } from '../domain/rivalry'
+import { buildHeadToHeadCard, type ShareCardPayload } from '../domain/shareCard'
 import type { MatchFormat, TeamId } from '../domain/types'
 import { Segmented } from '../ui'
 import { LineChart } from './LineChart'
+import { RivalryPanel } from './RivalryPanel'
+import { ShareCardSheet } from './ShareCardSheet'
 
 type FormatFilter = 'all' | MatchFormat
 const pct = (r: number | null) => (r === null ? '—' : `${Math.round(r * 100)}%`)
@@ -30,6 +33,7 @@ export function PlayerStats({ playerId, name }: { playerId: string; name: string
   const [groupId, setGroupId] = useState('')
   const [format, setFormat] = useState<FormatFilter>('all')
   const [otherId, setOtherId] = useState('')
+  const [shareCard, setShareCard] = useState<ShareCardPayload | null>(null)
   const other = usePlayerGames(otherId || undefined)
   // The rating within a group needs that group's matches, which are on this phone only if I'm in it.
   const inGroup = !!groupId && !!myGroups?.some((g) => g.id === groupId)
@@ -69,15 +73,20 @@ export function PlayerStats({ playerId, name }: { playerId: string; name: string
 
   const vs = useMemo(() => {
     if (!data || !otherId) return null
-    const ms: ProfileMatch[] = data.items
-      .filter((it) => !!it.match.winner && (!filters.groupId || it.match.group_id === filters.groupId) && (!filters.format || it.match.format === filters.format))
+    const ms: RivalryMatch[] = data.items
+      .filter((it) => !!it.match.winner && !!it.match.finished_at)
       .map((it) => ({
         id: it.match.id,
         finished_at: it.match.finished_at ?? '',
+        format: it.match.format,
+        groupId: it.match.group_id,
+        groupName: it.groupName,
+        score_a: it.match.score_a,
+        score_b: it.match.score_b,
         winner: it.match.winner as TeamId,
         teams: { A: it.roster.filter((r) => r.team === 'A').map((r) => r.player_id), B: it.roster.filter((r) => r.team === 'B').map((r) => r.player_id) },
       }))
-    return headToHead(playerId, otherId, ms)
+    return rivalrySummary(playerId, otherId, ms, filters)
   }, [data, otherId, playerId, filters.groupId, filters.format])
 
   return (
@@ -119,19 +128,26 @@ export function PlayerStats({ playerId, name }: { playerId: string; name: string
             </select>
           </label>
           {vs && otherName && (
-            <section aria-label={`${name} vs ${otherName}`} className="rounded-2xl bg-surface p-4">
-              <h3 className="font-extrabold">{name} vs {otherName}</h3>
-              <dl className="mt-2 grid grid-cols-2 gap-3">
-                <div>
-                  <dt className="text-xs font-semibold text-muted">Against each other</dt>
-                  <dd className="display numeric text-3xl">{vs.against.wins}–{vs.against.losses}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-semibold text-muted">As partners</dt>
-                  <dd className="display numeric text-3xl">{vs.with.wins}–{vs.with.losses}</dd>
-                </div>
-              </dl>
-            </section>
+            <RivalryPanel
+              meName={name}
+              themName={otherName}
+              themAvatar={board?.data?.find((e) => e.player.id === otherId)?.player.avatar}
+              summary={vs}
+              incomplete={!data.complete}
+              labels={{ against: 'Against each other', together: 'As partners' }}
+              onShare={() =>
+                setShareCard(
+                  buildHeadToHeadCard({
+                    playerA: name,
+                    playerB: otherName,
+                    winsA: vs.against.wins,
+                    winsB: vs.against.losses,
+                    label: vs.label,
+                    groupName: groupName,
+                  }),
+                )
+              }
+            />
           )}
 
           {games.length === 0 ? (
@@ -167,6 +183,7 @@ export function PlayerStats({ playerId, name }: { playerId: string; name: string
 
         </div>
       )}
+      <ShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
     </section>
   )
 }

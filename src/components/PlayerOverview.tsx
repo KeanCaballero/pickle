@@ -6,7 +6,9 @@ import { usePlayerGroups, usePlayerHistory, useOverall } from '../app/overallHoo
 import { useSession } from '../app/session'
 import { useTournamentMatchIds } from '../app/tournaments'
 import { db } from '../db/schema'
-import { bestPartners, headToHead, rivals, type ProfileMatch } from '../domain/profile'
+import { bestPartners, type ProfileMatch } from '../domain/profile'
+import { rivalHighlights, rivalOverviewList, rivalrySummary, type RivalryMatch } from '../domain/rivalry'
+import { buildHeadToHeadCard, type ShareCardPayload } from '../domain/shareCard'
 import type { Result } from '../domain/stats'
 import type { TeamId } from '../domain/types'
 import { HISTORY_PAGE, overall, type HistoryItem } from '../sync/overall'
@@ -14,6 +16,8 @@ import { Avatar, Card, FormStrip, List, ListRow } from '../ui'
 import { Achievements } from './Achievements'
 import { HistoryRow } from './HistoryRow'
 import { PlayerStats } from './PlayerStats'
+import { RivalryPanel } from './RivalryPanel'
+import { ShareCardSheet } from './ShareCardSheet'
 import { ChampionBadge } from './TournamentBits'
 
 type Who = { display_name: string; avatar: string }
@@ -26,6 +30,15 @@ const toProfileMatch = (item: HistoryItem): ProfileMatch => ({
     A: item.roster.filter((r) => r.team === 'A').map((r) => r.player_id),
     B: item.roster.filter((r) => r.team === 'B').map((r) => r.player_id),
   },
+})
+
+const toRivalryMatch = (item: HistoryItem): RivalryMatch => ({
+  ...toProfileMatch(item),
+  format: item.match.format,
+  groupId: item.match.group_id,
+  groupName: item.groupName,
+  score_a: item.match.score_a,
+  score_b: item.match.score_b,
 })
 
 const RECENT = 5
@@ -45,6 +58,7 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
   const myGroups = useMyGroups()
   const [older, setOlder] = useState<{ id: string; items: HistoryItem[]; done: boolean }>({ id, items: [], done: false })
   const [loading, setLoading] = useState(false)
+  const [shareCard, setShareCard] = useState<ShareCardPayload | null>(null)
   const localMatchIds = useLiveQuery(async () => new Set(await db.matches.toCollection().primaryKeys()), [], new Set<string>())
 
   if (local === null || !board || !history) return null
@@ -63,10 +77,12 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
 
   const nameOf = (pid: string) => names.get(pid)?.display_name ?? '?'
   const ms = items.filter((it) => it.match.winner).map(toProfileMatch)
-  const vs = !self && me && me !== id ? headToHead(me, id, ms) : null
-  const met = vs && vs.with.wins + vs.with.losses + vs.against.wins + vs.against.losses > 0
+  const rms = items.filter((it) => it.match.winner && it.match.finished_at).map(toRivalryMatch)
+  const vs = !self && me && me !== id ? rivalrySummary(me, id, rms) : null
+  const met = vs && vs.together.games + vs.against.games > 0
   const partners = bestPartners(id, ms)
-  const rivalList = rivals(id, ms).slice(0, 5)
+  const rivalOverview = rivalOverviewList(id, rms).slice(0, 5)
+  const highlights = rivalHighlights(id, rms)
   const lastPage = extra.items.length ? extra : { done: (history.data?.length ?? 0) < HISTORY_PAGE }
   const myGroupIds = new Set(myGroups?.map((g) => g.id))
   const streak = entry?.streak ?? 0
@@ -104,16 +120,29 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
       )}
 
       {met && vs && (
-        <section aria-label={`You vs ${who.display_name}`} className="mt-5 rounded-[1.375rem] bg-ball p-5 text-ink">
-          <h2 className="text-[1.25rem] font-semibold">You vs {who.display_name}</h2>
-          <dl className="mt-3 grid grid-cols-2 gap-3">
-            <VsStat label="Together" rec={vs.with} />
-            <VsStat label="Against" rec={vs.against} />
-          </dl>
-        </section>
+        <div className="mt-5">
+          <RivalryPanel
+            tone="ball"
+            meName="You"
+            themName={who.display_name}
+            summary={vs}
+            incomplete={!!history.stale}
+            onShare={() =>
+              setShareCard(
+                buildHeadToHeadCard({
+                  playerA: board.data?.find((e) => e.player.id === me)?.player.display_name ?? 'You',
+                  playerB: who.display_name,
+                  winsA: vs.against.wins,
+                  winsB: vs.against.losses,
+                  label: vs.label,
+                }),
+              )
+            }
+          />
+        </div>
       )}
 
-      <Achievements playerId={id} />
+      <Achievements playerId={id} playerName={who.display_name} />
 
       <section className="mt-6">
         <h2 className="mb-2 text-[0.9375rem] font-semibold">Groups</h2>
@@ -162,9 +191,75 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
 
       <PeopleList title={self ? 'Best partner' : 'Best partners'} empty="Play 3 games with the same partner to see this."
         rows={partners.slice(0, self ? 1 : undefined).map((p) => ({ id: p.partnerId, wins: p.wins, losses: p.losses }))} names={names} />
-      <PeopleList title={self ? 'Rival' : 'Rivals'} empty="No opponents yet."
-        rows={rivalList.slice(0, self ? 1 : undefined).map((r) => ({ id: r.opponentId, wins: r.wins, losses: r.losses }))} names={names} />
+      <RivalsSection
+        title={self ? 'Rival' : 'Rivals'}
+        rows={rivalOverview.slice(0, self ? 1 : undefined)}
+        highlights={self ? undefined : highlights}
+        names={names}
+        incomplete={!!history.stale}
+      />
+      <ShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
     </div>
+  )
+}
+
+function RivalsSection({
+  title,
+  rows,
+  highlights,
+  names,
+  incomplete,
+}: {
+  title: string
+  rows: ReturnType<typeof rivalOverviewList>
+  highlights?: ReturnType<typeof rivalHighlights>
+  names: Map<string, Who>
+  incomplete: boolean
+}) {
+  const badges = highlights
+    ? [
+        highlights.mostPlayed && { label: 'Most played', r: highlights.mostPlayed },
+        highlights.closest && highlights.closest.opponentId !== highlights.mostPlayed?.opponentId && { label: 'Closest', r: highlights.closest },
+        highlights.mostWins &&
+          highlights.mostWins.opponentId !== highlights.mostPlayed?.opponentId &&
+          highlights.mostWins.opponentId !== highlights.closest?.opponentId && { label: 'Most wins', r: highlights.mostWins },
+      ].filter((x): x is { label: string; r: NonNullable<typeof highlights.mostPlayed> } => !!x)
+    : []
+  return (
+    <section className="mt-6">
+      <h2 className="mb-2 text-[0.9375rem] font-semibold">{title}</h2>
+      {badges.length > 0 && (
+        <ul className="mb-2 flex flex-wrap gap-1.5">
+          {badges.map(({ label, r }) => (
+            <li key={label} className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-muted shadow-[var(--pk-shadow)]">
+              {label}: <span className="text-text">{names.get(r.opponentId)?.display_name ?? '?'}</span> ({r.wins}–{r.losses})
+            </li>
+          ))}
+        </ul>
+      )}
+      {rows.length === 0 ? (
+        <p className="text-[0.9375rem] text-muted">No opponents yet.</p>
+      ) : (
+        <List>
+          {rows.map((r) => (
+            <ListRow
+              key={r.opponentId}
+              to={`/players/${r.opponentId}`}
+              leading={<Avatar avatar={names.get(r.opponentId)?.avatar ?? '?'} size="sm" />}
+              title={names.get(r.opponentId)?.display_name ?? '?'}
+              trailing={
+                <span className="numeric text-[0.9375rem] font-semibold text-muted">
+                  {r.wins}–{r.losses} · {Math.round(r.winRate * 100)}%
+                </span>
+              }
+            />
+          ))}
+        </List>
+      )}
+      {incomplete && rows.length > 0 && (
+        <p className="mt-2 text-xs text-muted">Based on loaded matches. Connect to see all rivals.</p>
+      )}
+    </section>
   )
 }
 
@@ -183,15 +278,6 @@ function PeopleList({ title, empty, rows, names }: { title: string; empty: strin
         </List>
       )}
     </section>
-  )
-}
-
-function VsStat({ label, rec }: { label: string; rec: { wins: number; losses: number } }) {
-  return (
-    <div>
-      <dt className="text-[0.8125rem] font-semibold opacity-70">{label}</dt>
-      <dd className="numeric text-[2.25rem] leading-none font-semibold">{rec.wins}–{rec.losses}</dd>
-    </div>
   )
 }
 
