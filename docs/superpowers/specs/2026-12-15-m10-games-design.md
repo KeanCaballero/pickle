@@ -195,3 +195,5 @@ without typing anyone in.
 4. The "Games" alert switch is separate. The reminder reuses the existing reminder switch.
 5. Swaps happen only before a court's match starts.
 6. Players can sit themselves out. Only the organizer swaps or moves others.
+7. A game stores the posting phone's time zone (`tz`, for example `Asia/Manila`) so that alert text such as "Sun 7:00 pm" is right. The server doesn't know anyone's time zone otherwise.
+8. Games get a "Games" tab on the group page, next to Rankings. Rankings stays the tab that opens first.
