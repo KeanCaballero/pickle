@@ -201,13 +201,13 @@ describe('Group page', () => {
     expect(screen.queryByRole('heading', { name: 'Best duo' })).toBeNull()
   })
 
-  it('has Invite in the header, opening the code in a sheet, and four tabs with a panel', async () => {
+  it('has Invite in the header, opening the code in a sheet, and five tabs with a panel', async () => {
     const user = userEvent.setup()
     at(`/groups/${gid}`)
     await user.click(await screen.findByRole('button', { name: 'Invite' }))
     const sheet = await screen.findByRole('dialog', { name: 'Invite players' })
     expect(within(sheet).getByRole('button', { name: 'Show group code' })).toBeInTheDocument()
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Rankings', 'Matches', 'Tournaments', 'Members'])
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Rankings', 'Games', 'Matches', 'Tournaments', 'Members'])
     expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'group-rankings')
   })
 })
