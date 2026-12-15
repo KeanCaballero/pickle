@@ -112,7 +112,8 @@ export function ParticleFxSheet({
         >
         <Card
           aria-label={`Live preview: ${previewFx.name}`}
-          className="relative cursor-pointer overflow-hidden border border-line bg-surface p-4"
+          data-preview-rarity={previewFx.rarity}
+          className={`relative cursor-pointer overflow-hidden p-4 transition-shadow duration-300 pk-aura-${previewFx.rarity}`}
         >
           <ParticleOverlay
             id={previewFx.id}
@@ -121,13 +122,15 @@ export function ParticleFxSheet({
           />
           <div className="relative z-10 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-3">
-              <Avatar avatar={player.avatar} size="md" />
+              <span className={`shrink-0 pk-avatar-aura-${previewFx.rarity}`}>
+                <Avatar avatar={player.avatar} size="md" />
+              </span>
               <div className="min-w-0">
                 <p className="truncate font-bold">{player.display_name}</p>
                 <p className="numeric text-xs font-semibold text-muted">PickleRank {player.rating}</p>
               </div>
             </div>
-            <span className="shrink-0 text-xs font-bold text-accent">
+            <span className="shrink-0 rounded-full border border-line/70 bg-page/75 px-2.5 py-0.5 text-xs font-bold text-accent backdrop-blur-xs">
               {previewEquipped ? 'Active on profile' : previewStatus.unlocked ? 'Unlocked' : 'Preview · Locked'}
             </span>
           </div>

@@ -68,9 +68,12 @@ describe('M18 + M19 Kudos & Particle FX UI', { timeout: 90_000 }, () => {
     expect(within(dialog).getByText('Solar Embers')).toBeInTheDocument()
     expect(within(dialog).getByText('Void Aurora')).toBeInTheDocument()
 
-    // Preview a locked mythic FX live in the preview header
+    // Preview a locked mythic FX live in the preview header with its mythic aura frame
     await user.click(within(dialog).getByRole('button', { name: 'Preview Void Aurora' }))
-    expect(within(dialog).getByLabelText('Live preview: Void Aurora')).toBeInTheDocument()
+    const previewStage = within(dialog).getByLabelText('Live preview: Void Aurora')
+    expect(previewStage).toBeInTheDocument()
+    expect(previewStage).toHaveAttribute('data-preview-rarity', 'mythic')
+    expect(previewStage.className).toContain('pk-aura-mythic')
     expect(within(dialog).getByText('Preview · Locked')).toBeInTheDocument()
 
     // Kean earned Nail-biter (Rare, Level 3) so Frost Shards is equipped by default and Verdant Spores can be equipped
