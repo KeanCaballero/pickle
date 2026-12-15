@@ -11,6 +11,7 @@ import { SessionProvider, useSession } from './session'
 const AlertsGuidePage = lazy(() => import('../pages/AlertsGuidePage').then((m) => ({ default: m.AlertsGuidePage })))
 const CreateProfilePage = lazy(() => import('../pages/CreateProfilePage').then((m) => ({ default: m.CreateProfilePage })))
 const ActivityPage = lazy(() => import('../pages/ActivityPage').then((m) => ({ default: m.ActivityPage })))
+const InboxPage = lazy(() => import('../pages/InboxPage').then((m) => ({ default: m.InboxPage })))
 const HomePage = lazy(() => import('../pages/HomePage').then((m) => ({ default: m.HomePage })))
 const LoginPage = lazy(() => import('../pages/LoginPage').then((m) => ({ default: m.LoginPage })))
 const MatchDetailPage = lazy(() => import('../pages/MatchDetailPage').then((m) => ({ default: m.MatchDetailPage })))
@@ -88,6 +89,7 @@ export default function AppShell() {
               <Route path="/rankings" element={<RankingsPage />} />
               <Route path="/me" element={<ProfilePage />} />
               <Route path="/activity" element={<ActivityPage />} />
+              <Route path="/inbox" element={<InboxPage />} />
               <Route path="/profile" element={<MovedTo to="/me" />} />
               <Route path="/admin" element={<AdminPage />} />
             </Route>
