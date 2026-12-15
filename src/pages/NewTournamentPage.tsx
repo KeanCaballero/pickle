@@ -1,4 +1,4 @@
-import { PageHeader } from '../ui'
+import { Button, Field, PageHeader, Segmented } from '../ui'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -62,26 +62,19 @@ export function NewTournamentPage({ store = tournamentStore }: { store?: Tournam
     <form onSubmit={submit}>
       <PageHeader title="New tournament" back={{ to: `/groups/${groupId}`, label: group?.name ?? 'Group' }} />
 
-      <label htmlFor="t-name" className="label mt-6 mb-2 block">Name</label>
-      <input id="t-name" className="field w-full" maxLength={40} required placeholder="Winter Cup" value={name} onChange={(e) => setName(e.target.value)} />
+      <Field id="t-name" label="Name" className="mt-6" maxLength={40} required placeholder="Winter Cup" value={name} onChange={(e) => setName(e.target.value)} />
 
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <div>
-          <label htmlFor="t-date" className="label mb-2 block">Date</label>
-          <input id="t-date" type="date" className="field w-full" required value={date} onChange={(e) => setDate(e.target.value)} />
-        </div>
-        <div>
-          <label htmlFor="t-time" className="label mb-2 block">Start time</label>
-          <input id="t-time" type="time" className="field w-full" required value={time} onChange={(e) => setTime(e.target.value)} />
-        </div>
+        <Field id="t-date" label="Date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+        <Field id="t-time" label="Start time" type="time" required value={time} onChange={(e) => setTime(e.target.value)} />
       </div>
 
       <h2 className="label mt-6 mb-2">Format</h2>
       <div role="radiogroup" aria-label="Format" className="flex flex-col gap-2">
         {(Object.keys(FORMAT_LABEL) as TournamentFormat[]).map((f) => (
           <button key={f} type="button" role="radio" aria-checked={format === f} onClick={() => setFormat(f)}
-            className={`rounded-2xl px-4 py-3 text-left ${format === f ? 'bg-ball text-ink' : 'bg-surface'}`}>
-            <span className="block font-extrabold">{FORMAT_LABEL[f]}</span>
+            className={`pressable min-h-11 rounded-[1.375rem] px-4 py-3 text-left ${format === f ? 'bg-ball text-ink' : 'bg-surface shadow-[var(--pk-shadow)]'}`}>
+            <span className="block font-semibold">{FORMAT_LABEL[f]}</span>
             <span className={`block text-sm ${format === f ? 'opacity-80' : 'text-muted'}`}>{FORMAT_HELP[f]}</span>
           </button>
         ))}
@@ -106,7 +99,7 @@ export function NewTournamentPage({ store = tournamentStore }: { store?: Tournam
       )}
 
       {error && <p role="alert" className="mt-4 text-sm font-medium text-fault">{error}</p>}
-      <button className="btn btn-primary mt-8 w-full" disabled={busy || !name.trim()}>{busy ? 'Creating…' : 'Create tournament'}</button>
+      <Button type="submit" className="mt-8 w-full" loading={busy} disabled={busy || !name.trim()}>{busy ? 'Creating…' : 'Create tournament'}</Button>
       <p className="mt-3 text-center text-sm text-muted">You run it. Players sign up on the tournament page.</p>
     </form>
   )
@@ -118,14 +111,7 @@ function Choice<T extends string | number>({ label, value, onChange, options, no
   return (
     <div className="mt-6">
       <h2 className="label mb-2">{label}</h2>
-      <div role="radiogroup" aria-label={label} className={`grid gap-1 rounded-full bg-surface p-1`} style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
-        {options.map(([v, text]) => (
-          <button key={String(v)} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)}
-            className={`min-h-11 rounded-full text-sm font-extrabold ${value === v ? 'bg-chalk text-court' : 'text-muted'}`}>
-            {text}
-          </button>
-        ))}
-      </div>
+      <Segmented label={label} value={value} onChange={onChange} options={options} />
       {note && <p className="mt-2 text-sm text-muted">{note}</p>}
     </div>
   )

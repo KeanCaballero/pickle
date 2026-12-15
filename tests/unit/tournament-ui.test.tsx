@@ -10,7 +10,7 @@ import type { TournamentStore } from '../../src/app/tournamentStore'
 import { SessionProvider } from '../../src/app/session'
 import { createLocalGroup, createLocalPlayer, enterFinalScore, joinLocalGroup } from '../../src/db/repo'
 import { db } from '../../src/db/schema'
-import { newTournament, startTournament, type TournamentState } from '../../src/domain/tournament'
+import { newTournament, startTournament, withdraw, type TournamentState } from '../../src/domain/tournament'
 
 const id: Record<string, string> = {}
 const NAMES = ['Kean', 'Mariel', 'Mark', 'Jay', 'Sam']
@@ -31,6 +31,12 @@ const TournamentRoute = ({ store }: { store: TournamentStore }) => (
 
 const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>)
 
+function setStatus(tid: string, status: string) {
+  const all = JSON.parse(localStorage.getItem('pickle.tournaments')!)
+  all[tid] = { ...all[tid], status }
+  localStorage.setItem('pickle.tournaments', JSON.stringify(all))
+}
+
 async function seed(extra: Partial<TournamentState> = {}) {
   const state = { ...newTournament({ name: 'Winter Cup', startsAt: '2026-12-12T01:00:00.000Z', format: 'round_robin', matchFormat: 'singles', target: 11, courts: 2 }), ...extra }
   const r = await demoTournaments.create(groupId, state)
@@ -50,6 +56,17 @@ describe('Tournaments', () => {
     expect(await screen.findByRole('heading', { name: 'Winter Cup' })).toBeInTheDocument()
     expect(screen.getByText(/Single elimination · Doubles · to 11 · 2 courts/)).toBeInTheDocument()
     expect(await screen.findByText(/Run by Kean \(you\)/)).toBeInTheDocument()
+  })
+
+  it('the group lists its tournaments with a status chip (M9 Part 4)', async () => {
+    const user = userEvent.setup()
+    await seed({ name: 'Spring Open' })
+    open(`/groups/${groupId}`)
+    await user.click(await screen.findByRole('tab', { name: 'Tournaments' }))
+    const list = await screen.findByRole('list', { name: 'Tournaments' })
+    const row = within(list).getByRole('link', { name: /Spring Open/ })
+    expect(within(row).getByRole('img', { name: 'Sign-up open' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /New tournament/ })).toHaveAttribute('href', `/groups/${groupId}/tournaments/new`)
   })
 
   it('doubles: sign up as a pair with a partner, then leave', async () => {
@@ -99,12 +116,35 @@ describe('Tournaments', () => {
 
     const banner = await screen.findByRole('region', { name: 'Champions' }, { timeout: 3000 })
     expect(banner).toHaveTextContent(/[A-Z]/)
-    const table = screen.getByRole('region', { name: 'Standings' })
-    expect(within(table).getAllByRole('row')).toHaveLength(5)
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    const table = screen.getByRole('list', { name: 'Standings' })
+    expect(within(table).getAllByRole('listitem')).toHaveLength(4)
+    expect(within(table).getAllByRole('listitem')[0]).toHaveTextContent(/1.*3–0.*\+/)
     const saved = await demoTournaments.load(tid)
     expect(saved).toMatchObject({ status: 'done' })
     expect(saved && saved !== 'offline' && saved.championPlayers).toHaveLength(1)
     expect(await db.matches.count()).toBe(6)
+  })
+
+  it('a knockout bracket sits in its own scrollable, focusable box (M9 Part 4)', async () => {
+    const four = NAMES.slice(0, 4)
+    const tid = await seed(startTournament({ ...newTournament({ name: 'Cup', startsAt: '2026-12-12T01:00:00.000Z', format: 'single_elim', matchFormat: 'singles', target: 11, courts: 2 }), teams: four.map((n) => ({ id: id[n]!, players: [id[n]!] })) }))
+    setStatus(tid, 'live')
+    open(`/tournaments/${tid}`)
+    const bracket = await screen.findByRole('region', { name: 'Bracket' }, { timeout: 30_000 })
+    expect(bracket).toHaveAttribute('tabindex', '0')
+    expect(within(bracket).getByRole('heading', { name: 'Final' })).toBeInTheDocument()
+  })
+
+  it('a coin-flip tie is labelled, and the page has a kit header (M9 Part 4)', async () => {
+    const four = NAMES.slice(0, 4)
+    const started = startTournament({ ...newTournament({ name: 'Flip Cup', startsAt: '2026-12-12T01:00:00.000Z', format: 'round_robin', matchFormat: 'singles', target: 11, courts: 1 }), teams: four.map((n) => ({ id: id[n]!, players: [id[n]!] })) })
+    const tid = await seed(withdraw(withdraw(started, id.Jay!), id.Mark!))
+    setStatus(tid, 'live')
+    open(`/tournaments/${tid}`)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Flip Cup' }, { timeout: 30_000 })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Group' })).toHaveAttribute('href', `/groups/${groupId}`)
+    expect(within(screen.getByRole('list', { name: 'Standings' })).getAllByRole('img', { name: 'Placed by a coin flip' }).length).toBeGreaterThan(0)
   })
 
   it('if the organizer can’t save the court calls, no matches are created and it says why', async () => {

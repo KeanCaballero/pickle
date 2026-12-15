@@ -1,22 +1,16 @@
 /** Tournaments (M8) around the app: the group's list + champions, the Home card, the trophy badge. */
-import { ChevronRight, Plus, Trophy } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Plus, Trophy } from 'lucide-react'
 import { useMyTournaments, useTournaments } from '../app/tournaments'
 import type { Tournament } from '../app/tournamentStore'
 import { formatStart, settingsLine } from '../app/tournamentText'
+import { Button, Chip, EmptyState, List, ListRow } from '../ui'
 
 const STATUS: Record<Tournament['status'], string> = { upcoming: 'Sign-up open', live: 'Live now', done: 'Finished', cancelled: 'Cancelled' }
 
 function Row({ t }: { t: Tournament }) {
   return (
-    <Link to={`/tournaments/${t.id}`} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:bg-raised">
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-extrabold">{t.state.name}</span>
-        <span className="block truncate text-xs text-muted">{formatStart(t.state.startsAt)} · {settingsLine(t.state)}</span>
-      </span>
-      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${t.status === 'live' ? 'bg-ball text-ink' : 'bg-raised text-muted'}`}>{STATUS[t.status]}</span>
-      <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
-    </Link>
+    <ListRow to={`/tournaments/${t.id}`} title={t.state.name} subtitle={`${formatStart(t.state.startsAt)} · ${settingsLine(t.state)}`} chevron
+      trailing={<Chip tone={t.status === 'live' ? 'live' : 'neutral'} label={STATUS[t.status]}>{STATUS[t.status]}</Chip>} />
   )
 }
 
@@ -27,26 +21,21 @@ export function GroupTournaments({ groupId, nameOf }: { groupId: string; nameOf:
   const champs = list.filter((t) => t.status === 'done' && t.championPlayers.length)
   return (
     <section className="mt-4" aria-label="Tournaments">
-      <Link to={`/groups/${groupId}/tournaments/new`} className="btn btn-primary w-full">
-        <Plus className="size-5" aria-hidden /> New tournament
-      </Link>
+      <Button className="w-full" icon={Plus} to={`/groups/${groupId}/tournaments/new`}>New tournament</Button>
       {list.length === 0 ? (
-        <p className="mt-4 rounded-2xl border border-dashed border-line p-5 text-sm text-muted">No tournaments yet. Anyone in the group can start one.</p>
+        <EmptyState className="mt-4" icon={Trophy} title="No tournaments yet. Anyone in the group can start one." />
       ) : (
-        <ul className="mt-4 flex flex-col gap-2">{list.map((t) => <li key={t.id}><Row t={t} /></li>)}</ul>
+        <List label="Tournaments" className="mt-4">{list.map((t) => <Row key={t.id} t={t} />)}</List>
       )}
       {champs.length > 0 && (
         <section aria-label="Champions" className="mt-8">
-          <h2 className="mb-2 text-sm font-bold text-muted">Champions</h2>
-          <ol className="flex flex-col gap-2">
+          <h2 className="mb-2 text-sm font-semibold text-muted">Champions</h2>
+          <List>
             {champs.map((t) => (
-              <li key={t.id} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3">
-                <Trophy className="size-5 shrink-0 text-accent" aria-hidden />
-                <span className="min-w-0 flex-1 truncate font-bold">{t.championPlayers.map(nameOf).join(' & ')}</span>
-                <span className="truncate text-xs text-muted">{t.state.name}</span>
-              </li>
+              <ListRow key={t.id} leading={<Trophy className="size-5 text-accent" aria-hidden />}
+                title={t.championPlayers.map(nameOf).join(' & ')} subtitle={t.state.name} />
             ))}
-          </ol>
+          </List>
         </section>
       )}
     </section>
@@ -62,8 +51,8 @@ export function TournamentCards() {
   if (!soon.length) return null
   return (
     <section className="mt-6" aria-label="Tournaments">
-      <h2 className="mb-2 font-extrabold">Tournaments</h2>
-      <ul className="flex flex-col gap-2">{soon.slice(0, 3).map((t) => <li key={t.id}><Row t={t} /></li>)}</ul>
+      <h2 className="mb-2 font-semibold">Tournaments</h2>
+      <List>{soon.slice(0, 3).map((t) => <Row key={t.id} t={t} />)}</List>
     </section>
   )
 }

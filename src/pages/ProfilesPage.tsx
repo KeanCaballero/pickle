@@ -6,6 +6,7 @@ import { auth, type FoundPlayer } from '../app/auth'
 import { Avatar } from '../components/Avatar'
 import { Logo } from '../components/Logo'
 import { db } from '../db/schema'
+import { Button, Card, List, ListRow } from '../ui'
 
 /**
  * Who's signing in? Players already on this device show as tiles; anyone
@@ -66,20 +67,20 @@ export function ProfilesPage() {
         found.length === 0 ? (
           <p className="mt-6 text-muted">No one called "{q.trim()}" yet. New here? Create a profile below.</p>
         ) : (
-          <ul className="mt-4 grid gap-2">
+          <List label="Players found" className="mt-4">
             {found.map((p) => (
-              <li key={p.id}>
-                <Link to={`/login/${p.id}`} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 transition-colors hover:bg-raised">
-                  <Avatar avatar={p.avatar} size="md" />
-                  <span className="min-w-0">
-                    <span className="block truncate font-bold">{p.display_name}</span>
-                    <span className="block truncate text-sm text-muted">{p.groups.length ? p.groups.join(' · ') : 'No group yet'}</span>
-                  </span>
-                </Link>
-              </li>
+              <ListRow key={p.id} to={`/login/${p.id}`} leading={<Avatar avatar={p.avatar} size="md" />}
+                title={p.display_name} subtitle={p.groups.length ? p.groups.join(' · ') : 'No group yet'} chevron />
             ))}
-          </ul>
+          </List>
         )
+      ) : local?.length === 0 ? (
+        <Card as="section" aria-label="New to PICKLE?" className="mt-6 p-5">
+          <h2 className="text-lg font-bold">New to PICKLE?</h2>
+          <p className="mt-2 text-muted">PICKLE keeps score and rankings for your pickleball group.</p>
+          <p className="mt-1 text-muted">Your 6-digit PIN keeps others from playing as you.</p>
+          <Button className="mt-4 w-full" icon={Plus} to="/create-profile">Create a profile</Button>
+        </Card>
       ) : (
         !!local?.length && (
           <>
@@ -98,9 +99,7 @@ export function ProfilesPage() {
         )
       )}
 
-      <Link to="/create-profile" className="btn mt-8 border-2 border-dashed border-line text-chalk hover:border-accent">
-        <Plus className="size-5" aria-hidden /> New player
-      </Link>
+      {!!local?.length && <Button variant="quiet" className="mt-8 w-full" icon={Plus} to="/create-profile">New player</Button>}
     </div>
   )
 }

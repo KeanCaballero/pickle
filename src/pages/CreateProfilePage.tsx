@@ -1,9 +1,9 @@
-import { ArrowLeft } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { auth } from '../app/auth'
 import { useSession } from '../app/session'
 import { AVATARS } from '../components/Avatar'
+import { Button, PageHeader } from '../ui'
 
 export interface ProfileForm {
   name: string
@@ -48,10 +48,7 @@ export function CreateProfilePage() {
 
   return (
     <div className="mx-auto max-w-md px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-12">
-      <Link to="/profiles" className="inline-flex min-h-11 items-center gap-2 font-semibold text-muted">
-        <ArrowLeft className="size-5" aria-hidden /> Profiles
-      </Link>
-      <h1 className="display mt-6 text-[1.875rem]">Create your profile</h1>
+      <PageHeader title="Create your profile" back={{ to: '/profiles', label: 'Profiles' }} />
 
       <form noValidate onSubmit={submit} className="mt-8 flex flex-col gap-6">
         <Field id="name" label="Display name" error={errors.name}>
@@ -87,9 +84,9 @@ export function CreateProfilePage() {
             {formError}
           </p>
         )}
-        <button className="btn btn-primary mt-2 w-full" disabled={busy}>
+        <Button type="submit" className="mt-2 w-full" loading={busy} disabled={busy}>
           {busy ? 'Creating…' : 'Create profile'}
-        </button>
+        </Button>
       </form>
     </div>
   )

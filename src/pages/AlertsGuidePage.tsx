@@ -1,9 +1,7 @@
-import { ArrowLeft, Bell } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
 import { useSession } from '../app/session'
-import { Logo } from '../components/Logo'
 import { isIos } from '../lib/push'
+import { Button, Card, PageHeader } from '../ui'
 
 const ALERTS = [
   ['Head to Court 2', 'You’ve been put on a court, with who you’re playing with and against.'],
@@ -15,10 +13,10 @@ const ALERTS = [
 
 function Steps({ title, children, first }: { title: string; children: ReactNode; first?: boolean }) {
   return (
-    <section aria-label={title} className={`rounded-[var(--radius-panel)] bg-surface p-5 ${first ? 'ring-2 ring-accent' : ''}`}>
-      <h2 className="text-lg font-extrabold">{title}{first && <span className="ml-2 text-xs font-bold text-accent">This device</span>}</h2>
-      <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed">{children}</ol>
-    </section>
+    <Card as="section" aria-label={title} className={`p-5 ${first ? 'ring-2 ring-accent' : ''}`}>
+      <h2 className="text-lg font-bold">{title}{first && <span className="ml-2 text-xs font-semibold text-accent">This device</span>}</h2>
+      <ol className="mt-3 list-decimal space-y-2 pl-5 leading-relaxed">{children}</ol>
+    </Card>
   )
 }
 
@@ -31,7 +29,7 @@ export function AlertsGuidePage() {
       <li>Open PICKLE in <strong>Safari</strong> (iOS 16.4 or newer).</li>
       <li>Tap the <strong>Share</strong> button, then <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
       <li>Open PICKLE from the new <strong>Home Screen icon</strong>, not from Safari. Alerts only work from the icon.</li>
-      <li>Go to <strong>Profile → Turn alerts</strong> and switch it on.</li>
+      <li>Go to <strong>Me → Turn alerts</strong> and switch it on.</li>
       <li>Tap <strong>Allow</strong> when your iPhone asks.</li>
       <li>Tap <strong>Send me a test alert</strong> to check.</li>
     </Steps>
@@ -39,28 +37,21 @@ export function AlertsGuidePage() {
   const android = (
     <Steps key="android" title="On Android" first={!ios && /Android/.test(navigator.userAgent)}>
       <li>Open PICKLE in <strong>Chrome</strong>. Installing it (menu → <strong>Add to Home screen</strong>) is optional but handy.</li>
-      <li>Go to <strong>Profile → Turn alerts</strong> and switch it on.</li>
+      <li>Go to <strong>Me → Turn alerts</strong> and switch it on.</li>
       <li>Tap <strong>Allow</strong> when Chrome asks.</li>
       <li>Tap <strong>Send me a test alert</strong> to check.</li>
     </Steps>
   )
 
   return (
-    <div className="mx-auto min-h-dvh max-w-2xl px-5 pt-4 pb-16">
-      <header className="flex items-center justify-between">
-        <Logo />
-        <Link to={playerId ? '/me' : '/'} className="btn btn-ghost min-h-10 px-3 text-xs">
-          <ArrowLeft className="size-4" aria-hidden /> Back
-        </Link>
-      </header>
-
-      <h1 className="display mt-8 flex items-center gap-3 text-[1.875rem]"><Bell className="size-9 text-accent" aria-hidden /> Turn alerts</h1>
-      <p className="mt-3 text-muted">
+    <div className="mx-auto min-h-dvh max-w-2xl px-5 pb-16">
+      <PageHeader title="Turn alerts" back={playerId ? { to: '/me', label: 'Me' } : { to: '/', label: 'PICKLE' }} />
+      <p className="mt-1 text-muted">
         PICKLE can ping your phone when it&rsquo;s your turn, so you can sit, chat or grab water without watching the board.
         Alerts are off until you turn them on, and you choose which ones you get.
       </p>
 
-      <h2 className="mt-8 text-xl font-extrabold">What you&rsquo;ll get</h2>
+      <h2 className="mt-8 text-xl font-bold">What you&rsquo;ll get</h2>
       <ul className="mt-3 flex flex-col gap-2">
         {ALERTS.map(([title, text]) => (
           <li key={title} className="rounded-xl bg-raised px-4 py-3">
@@ -70,15 +61,15 @@ export function AlertsGuidePage() {
         ))}
       </ul>
 
-      <h2 className="mt-8 text-xl font-extrabold">Turn them on</h2>
+      <h2 className="mt-8 text-xl font-bold">Turn them on</h2>
       <div className="mt-3 flex flex-col gap-3">
         {ios ? [iphone, android] : [android, iphone]}
         <Steps title="On a computer">
-          <li>Chrome, Edge and Firefox work while the browser is open. Use <strong>Profile → Turn alerts</strong>.</li>
+          <li>Chrome, Edge and Firefox work while the browser is open. Use <strong>Me → Turn alerts</strong>.</li>
         </Steps>
       </div>
 
-      <h2 className="mt-8 text-xl font-extrabold">Not getting alerts?</h2>
+      <h2 className="mt-8 text-xl font-bold">Not getting alerts?</h2>
       <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed">
         <li>Check <strong>Focus / Do Not Disturb</strong> is off, and the sound or vibration is on.</li>
         <li>
@@ -91,7 +82,7 @@ export function AlertsGuidePage() {
         <li>Still nothing? Tap <strong>Send me a test alert</strong> on your profile. If that doesn&rsquo;t arrive, switch alerts off and on again.</li>
       </ul>
 
-      <h2 className="mt-8 text-xl font-extrabold">Good to know</h2>
+      <h2 className="mt-8 text-xl font-bold">Good to know</h2>
       <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed">
         <li>Alerts come during a live session on the board or a tournament, plus the tournament reminder.</li>
         <li>You don&rsquo;t get an alert for a change you made yourself.</li>
@@ -101,7 +92,7 @@ export function AlertsGuidePage() {
       </ul>
 
       {playerId && (
-        <Link to="/profile#alerts" className="btn btn-primary mt-10 w-full">Go to my alerts</Link>
+        <Button className="mt-10 w-full" to="/me">Go to my alerts</Button>
       )}
     </div>
   )

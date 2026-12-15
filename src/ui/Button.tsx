@@ -22,12 +22,14 @@ type Props = {
   loading?: boolean
   icon?: LucideIcon
   to?: string
+  /** A plain link on this page (e.g. "#how") or another site. */
+  href?: string
   children?: ReactNode
   ref?: Ref<HTMLButtonElement>
 } & ButtonHTMLAttributes<HTMLButtonElement>
 
 /** The one button. `to` makes it a link; `loading` makes it busy and disabled. */
-export function Button({ variant = 'primary', size = 'lg', loading, icon: Icon, to, children, className = '', disabled, type = 'button', ...rest }: Props) {
+export function Button({ variant = 'primary', size = 'lg', loading, icon: Icon, to, href, children, className = '', disabled, type = 'button', ...rest }: Props) {
   const cls = buttonClass(variant, size, className)
   const inner = (
     <>
@@ -36,6 +38,7 @@ export function Button({ variant = 'primary', size = 'lg', loading, icon: Icon, 
     </>
   )
   if (to && !disabled) return <Link to={to} viewTransition className={cls}>{inner}</Link>
+  if (href && !disabled) return <a href={href} className={cls}>{inner}</a>
   return (
     <button type={type} className={cls} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
       {inner}

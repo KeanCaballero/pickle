@@ -21,10 +21,12 @@ interface RowProps {
   subtitle?: ReactNode
   trailing?: ReactNode
   chevron?: boolean
+  /** The row for the page that's open beside the list (tablet). */
+  current?: boolean
 }
 
 /** One row: the whole row is the tap target when it links or acts. */
-export function ListRow({ to, href, onClick, leading, title, subtitle, trailing, chevron }: RowProps) {
+export function ListRow({ to, href, onClick, leading, title, subtitle, trailing, chevron, current }: RowProps) {
   const body = (
     <>
       {leading && <span className="shrink-0">{leading}</span>}
@@ -42,7 +44,7 @@ export function ListRow({ to, href, onClick, leading, title, subtitle, trailing,
       {href ? (
         <a href={href} target="_blank" rel="noreferrer" className={`${cls} hover:bg-raised`}>{body}</a>
       ) : to ? (
-        <Link to={to} viewTransition className={`${cls} hover:bg-raised`}>{body}</Link>
+        <Link to={to} viewTransition aria-current={current ? 'page' : undefined} className={`${cls} ${current ? 'bg-raised' : 'hover:bg-raised'}`}>{body}</Link>
       ) : onClick ? (
         <button type="button" onClick={onClick} className={`${cls} hover:bg-raised`}>{body}</button>
       ) : (

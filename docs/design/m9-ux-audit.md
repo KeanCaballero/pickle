@@ -88,13 +88,18 @@ Nothing on this list is still open when M9 ends.
 
 ## Tournaments, sign-in, landing
 
-36. **Who's playing: the search field and a "New player" button sit over an empty screen** on first run, with no explanation of what PICKLE is or what a PIN is for. — P4
-37. **Create profile: the avatar grid's radio inputs have no visible focus state.** Keyboard users can't see where they are. — P4
-38. **Tournament pages: emoji medals and the coin, plain tables**, and the bracket doesn't fit a phone width. — P4
-39. **The landing page's demo banner and hero use their own styles**, which don't match the app. — P4
+36. ✅ **Who's playing: the search field and a "New player" button sit over an empty screen** on first run, with no explanation of what PICKLE is or what a PIN is for. — P4
+   *Fixed in Part 4:* A fresh device shows a "New to PICKLE?" card: what PICKLE does, what the 6-digit PIN is for, and Create a profile. Players already on the device still show as tiles.
+37. ✅ **Create profile: the avatar grid's radio inputs have no visible focus state.** Keyboard users can't see where they are. — P4
+   *Fixed in Part 4:* The avatar picker's focus ring is checked in the screenshot run (Tab into the grid; the outline must be at least 2px).
+38. ✅ **Tournament pages: emoji medals and the coin, plain tables**, and the bracket doesn't fit a phone width. — P4
+   *Fixed in Part 4:* Tournament pages use icons and the kit: standings are rows, not a table; the bracket scrolls sideways inside its own box on phones and sits beside the standings on tablets.
+39. ✅ **The landing page's demo banner and hero use their own styles**, which don't match the app. — P4
+   *Fixed in Part 4:* The landing page and demo banner use the app's tokens and buttons in both themes, in sentence case; the condensed capitals stay only on the hero headline, the wordmark and big numbers.
 
 ## Checks that passed
 
+- No screen scrolls sideways as a whole at 390px or 820px (checked on every screen in the screenshot run).
 - No sideways scrolling on any screen at 375px.
 - Every text box is at least 16px, so the iPhone doesn't zoom in.
 - The viewport is set for the notch (`viewport-fit=cover`), and the tab bar respects the home bar.
