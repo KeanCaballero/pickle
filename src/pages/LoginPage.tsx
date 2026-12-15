@@ -1,14 +1,29 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, HelpCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { auth } from '../app/auth'
 import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
-import { Button } from '../ui'
+import { Logo } from '../components/Logo'
 import { PinPad } from '../components/PinPad'
-import { auth } from '../app/auth'
 import { db } from '../db/schema'
+import { Button } from '../ui'
 
+const PIN_LENGTH = 6
+
+function ForgotPin({ className = '' }: { className?: string }) {
+  return (
+    <p className={`items-center gap-2 rounded-2xl border border-line bg-surface px-4 py-2 text-[0.8125rem] text-muted ${className}`}>
+      <HelpCircle className="size-4 shrink-0" aria-hidden /> Forgot your PIN? Ask an admin to reset it.
+    </p>
+  )
+}
+
+/**
+ * PIN sign-in. Phone: one column, the keypad in thumb reach. Wide screens:
+ * who you are on the left, the keypad in a card on the right.
+ */
 export function LoginPage() {
   const { playerId = '' } = useParams()
   const player = useLiveQuery(async () => (await db.players.get(playerId)) ?? null, [playerId])
@@ -16,9 +31,10 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const { signIn } = useSession()
   const navigate = useNavigate()
+  const verifying = pin.length === PIN_LENGTH && !error
 
   useEffect(() => {
-    if (pin.length !== 6) return
+    if (pin.length !== PIN_LENGTH) return
     let cancelled = false
     auth.signIn(playerId, pin).then((r) => {
       if (cancelled) return
@@ -47,32 +63,51 @@ export function LoginPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-8">
-      <Link to="/profiles" className="pressable -ml-2 inline-flex min-h-11 items-center gap-1 self-start rounded-full pr-3 pl-1 font-semibold text-muted hover:text-text">
-        <ChevronLeft className="size-5" aria-hidden /> Not you?
-      </Link>
-      {player && (
-        <div className="mt-6 flex flex-col items-center text-center">
-          <Avatar avatar={player.avatar} size="xl" />
-          <p className="mt-5 text-sm font-semibold text-muted">Welcome back</p>
-          <h1 className="display mt-1 text-[1.875rem]">{player.display_name}</h1>
-        </div>
-      )}
-      <div className="mt-8 flex flex-1 flex-col items-center">
-        <p className={`mb-5 text-sm ${error ? 'font-semibold text-fault' : 'text-muted'}`} aria-live="polite" role={error ? 'alert' : undefined}>
-          {error ?? 'Enter your 6-digit PIN'}
-        </p>
-        <PinPad
-          label="PIN"
-          value={pin}
-          error={error !== null}
-          onChange={(v) => {
-            setError(null)
-            setPin(v)
-          }}
-        />
-      </div>
-      <p className="mt-8 text-center text-sm text-muted">Forgot your PIN? Ask a PICKLE admin to reset it.</p>
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-6 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] md:max-w-4xl md:px-10 md:pt-8">
+      <header className="flex items-center justify-between gap-3 md:flex-row-reverse">
+        <Link to="/profiles" aria-disabled={verifying || undefined}
+          className={`pressable inline-flex min-h-11 items-center gap-1 rounded-full border border-line bg-surface pr-4 pl-2.5 text-[0.875rem] font-semibold text-muted hover:text-text ${verifying ? 'pointer-events-none opacity-40' : ''}`}>
+          <ChevronLeft className="size-[1.125rem]" aria-hidden /> Not you?
+        </Link>
+        <Logo />
+      </header>
+
+      <main className="my-auto grid w-full items-center gap-6 py-5 md:grid-cols-2 md:gap-14 md:py-8">
+        <section aria-label="Returning player" className="flex flex-col items-center text-center md:items-start md:text-left">
+          {player && (
+            <>
+              <span className={`rounded-full border-2 p-1 transition-colors ${verifying ? 'border-accent' : 'border-line'}`}>
+                <Avatar avatar={player.avatar} size="lg" />
+              </span>
+              <p className="mt-3 text-[0.875rem] font-semibold text-muted">Welcome back</p>
+              <h1 className="display mt-0.5 text-[2rem] leading-tight md:text-[2.75rem]">{player.display_name}</h1>
+              <p className="mt-3 hidden max-w-xs text-[0.9375rem] text-muted md:block">
+                Enter your PIN to score games, check your PickleRank and see your group.
+              </p>
+              <ForgotPin className="mt-6 hidden md:inline-flex" />
+            </>
+          )}
+        </section>
+
+        <section aria-label="PIN entry" className="flex flex-col items-center md:rounded-[1.75rem] md:border md:border-line md:bg-surface md:px-8 md:py-9">
+          <p className="mb-3 text-[0.9375rem] text-muted md:mb-4 md:text-text">Enter your 6-digit PIN</p>
+          <PinPad
+            label="PIN"
+            length={PIN_LENGTH}
+            value={pin}
+            state={verifying ? 'verifying' : error ? 'error' : 'idle'}
+            message={error}
+            onChange={(v) => {
+              setError(null)
+              setPin(v)
+            }}
+          />
+        </section>
+      </main>
+
+      <footer className="flex justify-center md:hidden">
+        <ForgotPin className="inline-flex" />
+      </footer>
     </div>
   )
 }

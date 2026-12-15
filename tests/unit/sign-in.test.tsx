@@ -45,6 +45,22 @@ describe('Sign-in (M9 Part 4)', { timeout: 60_000 }, () => {
     expect(screen.getByRole('link', { name: 'Not you?' })).toHaveAttribute('href', '/profiles')
   })
 
+  it('a wrong PIN shows why, clears the dots and lets you try again right away', async () => {
+    const user = userEvent.setup()
+    const p = await createLocalPlayer(db, { display_name: 'Jay', avatar: '🐯', pin: '123456' })
+    at(`/login/${p.id}`)
+    await screen.findByRole('heading', { name: 'Jay' }, WAIT)
+    for (const d of '000000') await user.click(screen.getByRole('button', { name: d }))
+    expect(await screen.findByRole('alert', {}, WAIT)).toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'PIN: 0 of 6 digits entered' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '1' })).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: '1' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('status', { name: 'PIN: 1 of 6 digits entered' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Delete last digit' }))
+    expect(screen.getByRole('status', { name: 'PIN: 0 of 6 digits entered' })).toBeInTheDocument()
+  })
+
   it('create profile has a kit header with a way back', async () => {
     at('/create-profile')
     expect(await screen.findByRole('heading', { name: 'Create your profile' }, WAIT)).toBeInTheDocument()
