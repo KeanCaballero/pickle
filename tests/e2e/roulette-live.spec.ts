@@ -63,7 +63,7 @@ test('the group shares one Roulette board', async ({ browser }) => {
     await a.goto('/matches/new')
     await a.getByRole('button', { name: new RegExp(`${nameX}$`) }).click({ timeout: 3_000 })
     await a.getByRole('button', { name: new RegExp(`${nameA}$`) }).click({ timeout: 3_000 })
-    await expect(a.getByText('2 picked')).toBeVisible({ timeout: 2_000 })
+    await expect(a.getByText('2 picked', { exact: true })).toBeVisible({ timeout: 2_000 })
   }).toPass({ timeout: 45_000 })
   await a.getByRole('radio', { name: 'Singles' }).click()
   await a.getByRole('button', { name: 'Spin' }).click()
