@@ -1,6 +1,6 @@
-import { Button, PageHeader, Tabs } from '../ui'
+import { Button, IconButton, PageHeader, Tabs } from '../ui'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, UserPlus } from 'lucide-react'
+import { ArrowLeft, Share2, UserPlus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { auth } from '../app/auth'
@@ -11,10 +11,12 @@ import { useGroupLeague } from '../app/league'
 import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
 import { MatchCard } from '../components/MatchCard'
+import { ShareCardSheet } from '../components/ShareCardSheet'
 import { Sheet } from '../components/Sheet'
 import { GroupTournaments } from '../components/TournamentBits'
 import { db } from '../db/schema'
 import { bestDuos } from '../domain/profile'
+import { buildBestDuoCard, type ShareCardPayload } from '../domain/shareCard'
 import { GroupBoard } from './RankingsPage'
 
 type TabId = 'rankings' | 'games' | 'matches' | 'tournaments' | 'members'
@@ -99,7 +101,7 @@ export function GroupPage() {
 
       <div role="tabpanel" id={`group-panel-${tab}`} aria-labelledby={`group-${tab}`}>
       {tab === 'rankings' && <GroupBoard groupId={id} />}
-      {tab === 'rankings' && <BestDuos duos={bestDuos(league.completed.map((c) => c.rated))} nameOf={nameOf} />}
+      {tab === 'rankings' && <BestDuos duos={bestDuos(league.completed.map((c) => c.rated))} nameOf={nameOf} groupName={group.name} />}
       {tab === 'matches' && <GroupMatches groupId={id} />}
       {tab === 'games' && <GroupGames groupId={id} />}
       {tab === 'tournaments' && <GroupTournaments groupId={id} nameOf={nameOf} />}
@@ -149,7 +151,8 @@ export function GroupPage() {
 }
 
 /** Pairs with 3+ games together in this group, best win rate first (M6). */
-function BestDuos({ duos, nameOf }: { duos: ReturnType<typeof bestDuos>; nameOf: (id: string) => string }) {
+function BestDuos({ duos, nameOf, groupName }: { duos: ReturnType<typeof bestDuos>; nameOf: (id: string) => string; groupName: string }) {
+  const [shareCard, setShareCard] = useState<ShareCardPayload | null>(null)
   return (
     <section aria-label="Best duos" className="mt-8">
       <h2 className="mb-2 text-sm font-bold text-muted">Best duos</h2>
@@ -157,16 +160,35 @@ function BestDuos({ duos, nameOf }: { duos: ReturnType<typeof bestDuos>; nameOf:
         <p className="text-sm text-muted">Pairs show up here after 3 games together.</p>
       ) : (
         <ol className="flex flex-col gap-2">
-          {duos.map((d, i) => (
-            <li key={d.players.join('|')} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3">
-              <span className="numeric w-6 text-sm font-bold text-muted">{i + 1}</span>
-              <span className="min-w-0 flex-1 truncate font-bold">{d.players.map(nameOf).sort((a, b) => a.localeCompare(b)).join(' + ')}</span>
-              <span className="numeric text-sm text-muted">{Math.round((d.wins / d.played) * 100)}%</span>
-              <span className="numeric w-12 text-right font-extrabold">{d.wins}–{d.losses}</span>
-            </li>
-          ))}
+          {duos.map((d, i) => {
+            const pair = d.players.map(nameOf).sort((a, b) => a.localeCompare(b))
+            return (
+              <li key={d.players.join('|')} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3">
+                <span className="numeric w-6 text-sm font-bold text-muted">{i + 1}</span>
+                <span className="min-w-0 flex-1 truncate font-bold">{pair.join(' + ')}</span>
+                <span className="numeric text-sm text-muted">{Math.round((d.wins / d.played) * 100)}%</span>
+                <span className="numeric w-12 text-right font-extrabold">{d.wins}–{d.losses}</span>
+                <IconButton
+                  icon={Share2}
+                  label={`Share ${pair.join(' and ')} duo`}
+                  onClick={() =>
+                    setShareCard(
+                      buildBestDuoCard({
+                        playerA: pair[0] ?? '?',
+                        playerB: pair[1] ?? '?',
+                        wins: d.wins,
+                        losses: d.losses,
+                        groupName,
+                      }),
+                    )
+                  }
+                />
+              </li>
+            )
+          })}
         </ol>
       )}
+      <ShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
     </section>
   )
 }

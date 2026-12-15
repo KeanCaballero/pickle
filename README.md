@@ -34,8 +34,13 @@ Every profile has a **Stats** section once a player has 5 finished games: a
 PickleRank chart (game by game), win rate over the last 10 games, longest win
 streak, best month, and the last 6 months in a table. Filter by group (the
 chart then shows the rating within that group) or by singles/doubles, and
-**Compare with** any player to see both rating lines and your record against
-each other and as partners. Each group's Rankings tab lists its **Best duos**.
+**Compare with** any player to see both rating lines, singles vs doubles splits,
+recent head-to-head results, and your record against each other and as partners.
+Profiles also highlight your most-played, closest, and most-beaten rivals.
+Each group's Rankings tab lists its **Best duos**. Completed matches, rivalries,
+past season champions, best duos, and earned achievements can be exported as
+branded PICKLE PNG **Share cards** (portrait or square) or shared via the
+browser's native share sheet.
 
 **Turn alerts** (Profile → Turn alerts, off by default) ping your phone when
 you're put on a court, when you're up next, when someone in your group opens a

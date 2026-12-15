@@ -1,3 +1,4 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useSearchParams } from 'react-router-dom'
 import { FindGroupCard, useMyGroups } from '../app/groups'
 import { useGroupLeague, useGroupSeasons, type League } from '../app/league'
@@ -5,11 +6,14 @@ import { timeAgo, useOverall } from '../app/overallHooks'
 import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
 import { PlayerOverview } from '../components/PlayerOverview'
+import { ShareCardSheet } from '../components/ShareCardSheet'
 import { useWide } from '../lib/useWide'
 import { useState, type ReactNode } from 'react'
-import { Crown } from 'lucide-react'
+import { Crown, Share2 } from 'lucide-react'
 import { CHAMPION_MIN_MATCHES, seasonLabel, seasonRange } from '../domain/seasons'
-import { Chip, FormStrip, PageHeader, Tabs } from '../ui'
+import { buildSeasonChampionCard, type ShareCardPayload } from '../domain/shareCard'
+import { Button, Chip, FormStrip, PageHeader, Tabs } from '../ui'
+import { db } from '../db/schema'
 import type { PlayerRow } from '../db/schema'
 import type { Result } from '../domain/stats'
 
@@ -91,6 +95,7 @@ function OverallBoard({ pick, wide }: { pick: BoardPick; wide: boolean }) {
 
 /** A group's board: this season by default, all time, or a past season with its champion. */
 export function GroupBoard({ groupId, pick, wide = false }: { groupId: string; pick?: BoardPick; wide?: boolean }) {
+  const group = useLiveQuery(() => db.groups.get(groupId), [groupId])
   const all = useGroupLeague(groupId)
   const seasons = useGroupSeasons(groupId)
   const [choice, setChoice] = useState<string>('current')
@@ -117,7 +122,7 @@ export function GroupBoard({ groupId, pick, wide = false }: { groupId: string; p
         </select>
         <p className="text-[0.8125rem] text-muted">{note}</p>
       </div>
-      {past && <ChampionCard season={past} />}
+      {past && <ChampionCard season={past} groupName={group?.name ?? 'Group'} />}
       {league.ranked.length > 0 && <p className="mt-4 text-sm font-semibold text-muted">{league.ranked.length} ranked</p>}
       {league.ranked.length === 0 ? (season === 'current' ? <NoSeasonYet id={seasons.current.id} /> : <NoOneYet />) : (
         <ol className="mt-2 flex flex-col gap-2">
@@ -163,11 +168,36 @@ export function GroupBoard({ groupId, pick, wide = false }: { groupId: string; p
   )
 }
 
-function ChampionCard({ season }: { season: { id: string; champion: League['ranked'][number] | null } }) {
+function ChampionCard({ season, groupName }: { season: { id: string; champion: League['ranked'][number] | null }; groupName: string }) {
   const c = season.champion
+  const [shareCard, setShareCard] = useState<ShareCardPayload | null>(null)
   return (
     <section aria-labelledby="season-champion" data-champion className="mt-4 rounded-[var(--radius-panel)] bg-ball p-4 text-ink">
-      <h2 id="season-champion" className="flex items-center gap-2 text-sm font-bold"><Crown aria-hidden className="size-4" /> Champion, {seasonLabel(season.id)}</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="season-champion" className="flex items-center gap-2 text-sm font-bold"><Crown aria-hidden className="size-4" /> Champion, {seasonLabel(season.id)}</h2>
+        {c && (
+          <Button
+            variant="quiet"
+            size="md"
+            icon={Share2}
+            aria-label="Share season champion"
+            onClick={() =>
+              setShareCard(
+                buildSeasonChampionCard({
+                  groupName,
+                  seasonName: seasonLabel(season.id),
+                  championName: c.player.display_name,
+                  rating: c.rating,
+                  wins: c.record.wins,
+                  losses: c.record.losses,
+                }),
+              )
+            }
+          >
+            Share
+          </Button>
+        )}
+      </div>
       {c ? (
         <div className="mt-2 flex items-center gap-3">
           <Avatar avatar={c.player.avatar} size="lg" />
@@ -179,6 +209,7 @@ function ChampionCard({ season }: { season: { id: string; champion: League['rank
       ) : (
         <p className="mt-1 text-[0.9375rem]">No champion: no one played {CHAMPION_MIN_MATCHES} matches.</p>
       )}
+      <ShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
     </section>
   )
 }

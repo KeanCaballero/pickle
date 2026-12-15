@@ -1,4 +1,4 @@
-import { Trophy } from 'lucide-react'
+import { Share2, Trophy } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { auth } from '../app/auth'
@@ -7,8 +7,10 @@ import { useGroupLeague } from '../app/league'
 import { useSession } from '../app/session'
 import { useOrganizesSession } from '../app/sharedRoulette'
 import { Avatar } from '../components/Avatar'
+import { ShareCardSheet } from '../components/ShareCardSheet'
 import { Sheet } from '../components/Sheet'
 import { sideNames } from '../components/GameOverCard'
+import { buildMatchCard, type ShareCardPayload } from '../domain/shareCard'
 import { Button, Chip, PageHeader } from '../ui'
 import { useOnline } from '../lib/useOnline'
 import { enterFinalScore, isFinalScore } from '../db/repo'
@@ -24,6 +26,7 @@ export function MatchDetailPage() {
   const online = useOnline()
   const navigate = useNavigate()
   const [finalOpen, setFinalOpen] = useState(false)
+  const [shareCard, setShareCard] = useState<ShareCardPayload | null>(null)
   const [takeError, setTakeError] = useState<string | null>(null)
   const [taking, setTaking] = useState(false)
   const isLive = !!view && view.state.status !== 'completed'
@@ -88,6 +91,32 @@ export function MatchDetailPage() {
         })}
       </div>
 
+      {!live && state.winner && (
+        <div className="mt-5">
+          <Button
+            variant="quiet"
+            className="w-full"
+            icon={Share2}
+            onClick={() =>
+              setShareCard(
+                buildMatchCard({
+                  completed: true,
+                  format: match.format,
+                  finishedAt: match.finished_at,
+                  winner: state.winner,
+                  teamA: state.teams.A.map((pid) => players.get(pid)?.display_name ?? 'Unknown'),
+                  teamB: state.teams.B.map((pid) => players.get(pid)?.display_name ?? 'Unknown'),
+                  scoreA: state.score.A,
+                  scoreB: state.score.B,
+                }),
+              )
+            }
+          >
+            Share result
+          </Button>
+        </div>
+      )}
+
       {live && match.scorer_id === playerId && (
         <div className="mt-6 flex flex-col gap-2">
           <Button to={`/matches/${id}/score`} className="w-full">Continue scoring</Button>
@@ -137,6 +166,7 @@ export function MatchDetailPage() {
         {!isDemoMode && pending > 0 && ` · ${pending} waiting to sync`}
         {rejected > 0 && ` · ${rejected} rejected`}
       </p>
+      <ShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
     </div>
   )
 }
