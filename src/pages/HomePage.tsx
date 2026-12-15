@@ -14,6 +14,7 @@ import { HistoryRow } from '../components/HistoryRow'
 import { NextGameCard } from '../components/GameBits'
 import { LiveGameCard } from '../components/LiveGameCard'
 import { LiveSessionCard } from '../components/LiveSessionCard'
+import { BrandIcon } from '../components/Logo'
 import { TournamentCards } from '../components/TournamentBits'
 import { listMatches } from '../db/repo'
 import { db } from '../db/schema'
@@ -76,6 +77,7 @@ export function HomePage() {
         title={`${greeting()}, ${player?.display_name ?? ''}`}
         status={
           <span className="flex items-center gap-2">
+            <BrandIcon className="size-7" />
             <span className="text-[0.8125rem] font-semibold text-muted">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
             {playerId && <ActivityBell />}
           </span>
