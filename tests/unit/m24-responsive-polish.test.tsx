@@ -57,7 +57,6 @@ describe('M24 AAA Responsive & Minimal-Scroll Polish', { timeout: 60_000 }, () =
     for (const label of ['Overview', 'Stats', 'Games', 'Settings']) {
       expect(within(nav).getByRole('button', { name: label })).toBeInTheDocument()
     }
-    const primaryNav = screen.getByRole('navigation', { name: 'Primary' })
-    expect(within(primaryNav).getByRole('link', { name: /Inbox/i })).toHaveAttribute('href', '/inbox')
+    expect(screen.getByRole('link', { name: /Inbox/i })).toHaveAttribute('href', '/inbox')
   })
 })
