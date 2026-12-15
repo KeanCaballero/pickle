@@ -196,6 +196,11 @@ pages couldn't load, it says some games aren't loaded yet.
 - **Inbox (`src/domain/inbox.ts`, `src/app/inbox.ts`).** `buildInbox` derives personal, actionable items (live matches, called tournament courts, unanswered upcoming games, cancelled games you answered, earned badges, personal results, and tournament wins) from existing local/synced data with zero new database tables. Per-player read and dismissed sets are persisted in `localStorage` (`pickle.inbox.v1.<playerId>`).
 - **UI (`src/pages/InboxPage.tsx`).** Mounted at `/inbox` and linked from `ActivityPage` with an unread counter. Supports `All` / `Unread` filtering, mark-read on click or button, mark-all-read, and dismiss.
 
+## Profile Auras, Particle FX & Kudos (M18)
+
+- **Profile Auras & Particle FX (`src/domain/achievements.ts`, `src/domain/particleFx.ts`, `src/app/particleFx.ts`).** `profileAura` derives tier (`common`, `rare`, `epic`, `mythic`), XP, and level from earned badges, styling the profile hero card and avatar halo in `PlayerOverview`. Six unlockable SVG particle overlays (`Solar Embers`, `Plasma Arcs`, `Frost Shards`, `Verdant Spores`, `Prism Nova`, `Tidal Mist`) can be previewed and equipped in `ParticleFxSheet` (`pickle.fx.v1.<playerId>`), with `prefers-reduced-motion` respected.
+- **Post-game Kudos (`src/domain/kudos.ts`, `src/app/kudos.ts`).** 21 Reclub-style tags across On-court skills (11) and Community & mindset (10). Players can award up to 3 tags per teammate/opponent on completed matches in `MatchDetailPage` (`KudosSheet`), and received counts appear on each player's profile (`ProfileKudos`), persisted in `localStorage` (`pickle.kudos.v1`) with zero database changes.
+
 ## Security headers
 
 `vercel.json` sends a CSP (`default-src 'self'`; `connect-src` only the app and
