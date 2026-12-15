@@ -172,6 +172,14 @@ pages couldn't load, it says some games aren't loaded yet.
 - **Unread:** the Home bell shows a dot when a For-you item is newer than `pickle.activity.seen.<playerId>`, which is stamped when Activity loads. Read state is per phone.
 - **Limit:** game items exist only while the game is upcoming, because the games list only fetches games that haven't happened yet.
 
+## Seasons (M13)
+
+- **Group rankings are seasonal.** Seasons are calendar quarters in the phone's local time, with ids like `2026-Q4` (`src/domain/seasons.ts`). No server table is needed: every phone works out the same windows.
+- **How a season is scored.** `buildGroupSeasons` (`src/app/league.ts`) runs the normal `buildGroupLeague` on only the matches finished in each window. Everyone starts the season at 1000.
+- **What is not seasonal.** `rating.ts`, all-time PickleRank, player pages, match rating changes and the server-computed Overall board are unchanged.
+- **Champion.** The best-ranked player with at least `CHAMPION_MIN_MATCHES` (5) matches that season. If no one has 5, there is no champion.
+- **The board.** `GroupBoard` has a Season picker (This season / All time / past seasons), a champion card for past seasons, and a Past seasons list. The choice is kept on screen only, not in the URL.
+
 ## Security headers
 
 `vercel.json` sends a CSP (`default-src 'self'`; `connect-src` only the app and

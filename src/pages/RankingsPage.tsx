@@ -1,12 +1,14 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { FindGroupCard, useMyGroups } from '../app/groups'
-import { useGroupLeague } from '../app/league'
+import { useGroupLeague, useGroupSeasons, type League } from '../app/league'
 import { timeAgo, useOverall } from '../app/overallHooks'
 import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
 import { PlayerOverview } from '../components/PlayerOverview'
 import { useWide } from '../lib/useWide'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Crown } from 'lucide-react'
+import { CHAMPION_MIN_MATCHES, seasonLabel, seasonRange } from '../domain/seasons'
 import { Chip, FormStrip, PageHeader, Tabs } from '../ui'
 import type { PlayerRow } from '../db/schema'
 import type { Result } from '../domain/stats'
@@ -30,7 +32,7 @@ export function RankingsPage() {
         onChange={(t) => setParams(t === 'overall' ? {} : { group: t }, { replace: true })}
         tabs={[{ id: 'overall', label: 'Overall' }, ...(groups ?? []).map((g) => ({ id: g.id, label: g.name }))]} />
       <div role="tabpanel" id={`rank-panel-${groupId ?? 'overall'}`} aria-labelledby={`rank-${groupId ?? 'overall'}`}>
-        {groupId ? <GroupBoard groupId={groupId} pick={pick} wide={wide} /> : <OverallBoard pick={pick} wide={wide} />}
+        {groupId ? <GroupBoard key={groupId} groupId={groupId} pick={pick} wide={wide} /> : <OverallBoard pick={pick} wide={wide} />}
       </div>
       <FindGroupCard reason="Join or start a group to play and get ranked." />
     </div>
@@ -70,7 +72,8 @@ function OverallBoard({ pick, wide }: { pick: BoardPick; wide: boolean }) {
   const rows = cached.data
   return (
     <WithPlayer wide={wide} pick={pick} people={rows.map((r) => r.player)}>
-      <p className="mt-4 flex justify-between text-sm font-semibold text-muted">
+      <p className="mt-4 text-[0.8125rem] text-muted">All-time PickleRank across every group.</p>
+      <p className="mt-1 flex justify-between text-sm font-semibold text-muted">
         <span>{rows.length} ranked</span>
         {cached.stale && cached.updatedAt && <span>Updated {timeAgo(cached.updatedAt)}</span>}
       </p>
@@ -86,16 +89,37 @@ function OverallBoard({ pick, wide }: { pick: BoardPick; wide: boolean }) {
   )
 }
 
+/** A group's board: this season by default, all time, or a past season with its champion. */
 export function GroupBoard({ groupId, pick, wide = false }: { groupId: string; pick?: BoardPick; wide?: boolean }) {
-  const data = useGroupLeague(groupId)
+  const all = useGroupLeague(groupId)
+  const seasons = useGroupSeasons(groupId)
+  const [choice, setChoice] = useState<string>('current')
   const { playerId } = useSession()
-  if (!data) return null
-  const { league, unranked } = data
+  if (!all || !seasons) return null
+  const past = seasons.past.find((s) => s.id === choice)
+  const season = choice === 'all' ? 'all' : past ? past.id : 'current'
+  const view: { league: League; unranked: PlayerRow[] } =
+    season === 'all' ? all : past ? { league: past.league, unranked: [] } : seasons.current
+  const { league, unranked } = view
   const top = league.ranked[0]?.player.id
+  const note =
+    season === 'all' ? 'All-time PickleRank in this group.'
+    : past ? 'Final standings. Season PickleRank.'
+    : 'Season PickleRank. Everyone starts at 1000 each season.'
   return (
     <WithPlayer wide={wide && !!pick} pick={pick ?? { selected: null, link: (p) => `/players/${p}` }} people={league.ranked.map((r) => r.player)}>
-      <p className="mt-4 text-sm font-semibold text-muted">{league.ranked.length} ranked</p>
-      {league.ranked.length === 0 ? <NoOneYet /> : (
+      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <select aria-label="Season" value={season} onChange={(e) => setChoice(e.target.value)}
+          className="min-h-11 rounded-full border border-line bg-surface px-4 text-[0.9375rem] font-semibold">
+          <option value="current">This season ({seasonLabel(seasons.current.id)})</option>
+          <option value="all">All time</option>
+          {seasons.past.map((s) => <option key={s.id} value={s.id}>{seasonLabel(s.id)}</option>)}
+        </select>
+        <p className="text-[0.8125rem] text-muted">{note}</p>
+      </div>
+      {past && <ChampionCard season={past} />}
+      {league.ranked.length > 0 && <p className="mt-4 text-sm font-semibold text-muted">{league.ranked.length} ranked</p>}
+      {league.ranked.length === 0 ? (season === 'current' ? <NoSeasonYet id={seasons.current.id} /> : <NoOneYet />) : (
         <ol className="mt-2 flex flex-col gap-2">
           {league.ranked.map(({ player, rating, record }, i) => (
             <RankRow key={player.id} rank={i + 1} player={player} rating={rating} wins={record.wins} losses={record.losses}
@@ -117,7 +141,55 @@ export function GroupBoard({ groupId, pick, wide = false }: { groupId: string; p
           </ul>
         </section>
       )}
+      {seasons.past.length > 0 && (
+        <section aria-label="Past seasons" className="mt-8">
+          <h2 className="mb-2 text-sm font-bold text-muted">Past seasons</h2>
+          <ul className="flex flex-col gap-2">
+            {seasons.past.map((s) => (
+              <li key={s.id}>
+                <button type="button" aria-pressed={season === s.id} onClick={() => setChoice(s.id)}
+                  className={`flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-2 text-left ${season === s.id ? 'bg-raised ring-2 ring-accent' : 'bg-surface hover:bg-raised'}`}>
+                  <span className="font-semibold">{seasonLabel(s.id)}</span>
+                  <span className="ml-auto flex min-w-0 items-center gap-2 text-sm text-muted">
+                    {s.champion ? <><Crown aria-hidden className="size-4 shrink-0 text-accent" /><span className="truncate font-semibold text-text">{s.champion.player.display_name}</span></> : 'No champion'}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </WithPlayer>
+  )
+}
+
+function ChampionCard({ season }: { season: { id: string; champion: League['ranked'][number] | null } }) {
+  const c = season.champion
+  return (
+    <section aria-labelledby="season-champion" data-champion className="mt-4 rounded-[var(--radius-panel)] bg-ball p-4 text-ink">
+      <h2 id="season-champion" className="flex items-center gap-2 text-sm font-bold"><Crown aria-hidden className="size-4" /> Champion, {seasonLabel(season.id)}</h2>
+      {c ? (
+        <div className="mt-2 flex items-center gap-3">
+          <Avatar avatar={c.player.avatar} size="lg" />
+          <div className="min-w-0">
+            <p className="truncate text-xl font-semibold">{c.player.display_name}</p>
+            <p className="numeric text-sm opacity-75">{c.record.wins}–{c.record.losses}, Season PickleRank {c.rating}</p>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-1 text-[0.9375rem]">No champion: no one played {CHAMPION_MIN_MATCHES} matches.</p>
+      )}
+    </section>
+  )
+}
+
+function NoSeasonYet({ id }: { id: string }) {
+  return (
+    <div className="mt-4 rounded-[var(--radius-panel)] border border-dashed border-line p-6">
+      <p className="font-semibold">No matches this season yet.</p>
+      <p className="mt-1 text-sm text-muted">It runs {seasonRange(id)}, and everyone starts at 1000.</p>
+      <Link to="/play" className="btn btn-light mt-4">Start a match</Link>
+    </div>
   )
 }
 
