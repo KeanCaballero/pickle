@@ -299,3 +299,58 @@ describe('Roulette with two groups (M9 Part 2)', { timeout: 60_000 }, () => {
     expect(screen.getByRole('combobox', { name: 'Which group?' })).toBeInTheDocument()
   })
 })
+
+describe('Roulette controls (M10 Part 2)', { timeout: 60_000 }, () => {
+  const line = () => screen.getByRole('region', { name: /sitting out/i })
+  /** Names in the waiting line, front first. */
+  const lineOrder = () => within(line()).getAllByRole('listitem').map((li) => NAMES.find((n) => li.textContent?.includes(n))!)
+
+  it('the organizer swaps a player on an unstarted court for someone waiting', async () => {
+    const user = userEvent.setup()
+    const court = await spin(user)
+    const out = namesIn(court)[0]!
+    const [first] = lineOrder()
+    await user.click(within(court).getByRole('button', { name: `Swap ${out}` }))
+    const sheet = await screen.findByRole('dialog', { name: `Swap ${out} for…` })
+    await user.click(within(sheet).getByRole('button', { name: first! }))
+    await waitFor(() => expect(namesIn(screen.getByRole('region', { name: 'Court 1' }))).toContain(first))
+    expect(lineOrder()[0]).toBe(out)
+  })
+
+  it('the organizer moves a waiting player; the ends have no button past them', async () => {
+    const user = userEvent.setup()
+    await spin(user)
+    const [a, b] = lineOrder()
+    expect(within(line()).queryByRole('button', { name: `Move ${a} up` })).toBeNull()
+    expect(within(line()).queryByRole('button', { name: `Move ${b} down` })).toBeNull()
+    await user.click(within(line()).getByRole('button', { name: `Move ${a} down` }))
+    await waitFor(() => expect(lineOrder()).toEqual([b, a]))
+  })
+
+  it('no swaps once a court has started', async () => {
+    const user = userEvent.setup()
+    const court = await spin(user)
+    await user.click(within(court).getByRole('button', { name: /start/i }))
+    await within(court).findByText(/live/i)
+    expect(within(court).queryByRole('button', { name: /^swap /i })).toBeNull()
+  })
+
+  it('a waiting member sits out a round and goes to the back; they see no swap or move buttons', async () => {
+    const user = userEvent.setup()
+    await spin(user)
+    // Put a member (not Kean) at the front of the line.
+    const member = lineOrder().find((n) => n !== 'Kean')!
+    if (lineOrder()[0] !== member) await user.click(within(line()).getByRole('button', { name: `Move ${member} up` }))
+    await waitFor(() => expect(lineOrder()[0]).toBe(member))
+
+    document.body.innerHTML = ''
+    localStorage.setItem(SESSION_KEY, ids[member]!)
+    at('/play')
+    const court = await courtWithNames()
+    expect(within(court).queryByRole('button', { name: /^swap /i })).toBeNull()
+    expect(within(line()).queryByRole('button', { name: /^move /i })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Sit out a round' }))
+    await waitFor(() => expect(lineOrder().at(-1)).toBe(member))
+    expect(screen.queryByRole('button', { name: 'Sit out a round' })).toBeNull()
+  })
+})
