@@ -47,6 +47,29 @@ describe('demo game store', () => {
   })
 })
 
+describe('what the activity feed needs (M12)', () => {
+  it('a game knows when it was posted and last changed', async () => {
+    const r = await demoGames.post(input())
+    if (!r.ok) throw new Error(r.error)
+    const [g] = await demoGames.list(['g1']) as Exclude<Awaited<ReturnType<GameStore['list']>>, 'offline'>
+    expect(g!.createdAt).toBeTruthy()
+    expect(g!.updatedAt).toBe(g!.createdAt)
+    await new Promise((res) => setTimeout(res, 5))
+    await demoGames.cancel(r.id)
+    const [c] = await demoGames.list(['g1']) as Exclude<Awaited<ReturnType<GameStore['list']>>, 'offline'>
+    expect(c!.updatedAt! > c!.createdAt!).toBe(true)
+  })
+
+  it('myAnswers returns only my answers for the games asked about', async () => {
+    const a = await demoGames.post(input()), b = await demoGames.post(input())
+    if (!a.ok || !b.ok) throw new Error('post failed')
+    await demoGames.answer(a.id, 'maybe')
+    localStorage.setItem('pickle.session.player_id', 'someone-else')
+    await demoGames.answer(b.id, 'going')
+    expect(await demoGames.myAnswers(ME, [a.id, b.id])).toEqual({ [a.id]: 'maybe' })
+  })
+})
+
 describe('answers tapped offline', () => {
   it('answerGame offline queues the answer and reports ok', async () => {
     const r = await demoGames.post(input())

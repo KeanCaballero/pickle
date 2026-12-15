@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Plus, Trophy } from 'lucide-react'
+import { Bell, Plus, Trophy } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useUnread } from '../app/activity'
 import { FindGroupCard, GroupChoiceSheet, useMyGroups } from '../app/groups'
 import { usePlayersById } from '../app/hooks'
 import { buildGroupLeague } from '../app/league'
@@ -71,7 +72,12 @@ export function HomePage() {
     <div>
       <PageHeader
         title={`${greeting()}, ${player?.display_name ?? ''}`}
-        status={<span className="text-[0.8125rem] font-semibold text-muted">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</span>}
+        status={
+          <span className="flex items-center gap-2">
+            <span className="text-[0.8125rem] font-semibold text-muted">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
+            {playerId && <ActivityBell />}
+          </span>
+        }
         action={<Button size="md" icon={Plus} to="/play" className="shrink-0 px-4">New match</Button>}
       />
 
@@ -133,5 +139,16 @@ export function HomePage() {
         </section>
       )}
     </div>
+  )
+}
+
+function ActivityBell() {
+  const unread = useUnread()
+  return (
+    <Link to="/activity" viewTransition aria-label={unread ? 'Activity, new' : 'Activity'}
+      className="pressable relative grid size-11 place-items-center rounded-full text-muted hover:bg-raised hover:text-text">
+      <Bell className="size-5" aria-hidden />
+      {unread && <span aria-hidden className="absolute top-2.5 right-2.5 size-2.5 rounded-full border-2 border-page bg-accent" />}
+    </Link>
   )
 }

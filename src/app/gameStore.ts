@@ -21,6 +21,9 @@ export interface Game {
   note: string
   cap: number | null
   status: GameStatus
+  /** When it was posted and last changed (older cached copies may not have them). */
+  createdAt?: string
+  updatedAt?: string
 }
 
 export interface GameInput {
@@ -42,6 +45,8 @@ export interface GameStore {
   edit(id: string, input: Omit<GameInput, 'groupId'>): Promise<ActResult>
   cancel(id: string): Promise<ActResult>
   answer(id: string, a: Answer): Promise<ActResult | 'offline'>
+  /** This player's answers to these games, by game id. */
+  myAnswers(playerId: string, gameIds: readonly string[]): Promise<Record<string, Answer> | 'offline'>
   watch(onChange: () => void): () => void
 }
 
@@ -92,7 +97,8 @@ export const demoGames: GameStore = {
     if (!validTime(input.startsAt)) return { ok: false, error: BAD_TIME }
     const d = readAll()
     const id = crypto.randomUUID()
-    d.games[id] = { id, hostId: host, status: 'upcoming', ...input, place: input.place.trim(), note: input.note.trim() }
+    const now = new Date().toISOString()
+    d.games[id] = { id, hostId: host, status: 'upcoming', ...input, place: input.place.trim(), note: input.note.trim(), createdAt: now, updatedAt: now }
     writeAll(d)
     return { ok: true, id }
   },
@@ -100,14 +106,14 @@ export const demoGames: GameStore = {
     const d = readAll()
     if (!open(d.games[id])) return { ok: false, error: OVER }
     if (!validTime(input.startsAt)) return { ok: false, error: BAD_TIME }
-    d.games[id] = { ...d.games[id], ...input, place: input.place.trim(), note: input.note.trim() }
+    d.games[id] = { ...d.games[id], ...input, place: input.place.trim(), note: input.note.trim(), updatedAt: new Date().toISOString() }
     writeAll(d)
     return { ok: true }
   },
   async cancel(id) {
     const d = readAll()
     if (!open(d.games[id])) return { ok: false, error: OVER }
-    d.games[id] = { ...d.games[id], status: 'cancelled' }
+    d.games[id] = { ...d.games[id], status: 'cancelled', updatedAt: new Date().toISOString() }
     writeAll(d)
     return { ok: true }
   },
@@ -121,6 +127,15 @@ export const demoGames: GameStore = {
     d.rsvps[id] = [...list.filter((r) => r.playerId !== who), answerAfter(prev, who, a, new Date().toISOString())]
     writeAll(d)
     return { ok: true }
+  },
+  async myAnswers(playerId, gameIds) {
+    const d = readAll()
+    const out: Record<string, Answer> = {}
+    for (const g of gameIds) {
+      const a = d.rsvps[g]?.find((r) => r.playerId === playerId)?.answer
+      if (a) out[g] = a
+    }
+    return out
   },
   watch(onChange) {
     listeners.add(onChange)
@@ -137,12 +152,14 @@ export const demoGames: GameStore = {
 interface GameRow {
   id: string; group_id: string; host_id: string; starts_at: string; tz: string
   place: string; note: string; cap: number | null; status: GameStatus
+  created_at: string; updated_at: string
 }
 interface RsvpRow { player_id: string; answer: Answer; going_since: string | null }
-const COLUMNS = 'id, group_id, host_id, starts_at, tz, place, note, cap, status'
+const COLUMNS = 'id, group_id, host_id, starts_at, tz, place, note, cap, status, created_at, updated_at'
 const fromRow = (r: GameRow): Game => ({
   id: r.id, groupId: r.group_id, hostId: r.host_id, startsAt: new Date(r.starts_at).toISOString(), tz: r.tz,
   place: r.place, note: r.note, cap: r.cap, status: r.status,
+  createdAt: new Date(r.created_at).toISOString(), updatedAt: new Date(r.updated_at).toISOString(),
 })
 const message = (code: string | undefined, denied: string, fallback: string) =>
   code === '22023' ? OVER : code === '42501' ? denied : fallback
@@ -198,6 +215,13 @@ function liveGames(): GameStore {
       if (!error) return { ok: true }
       if (error.code === '22023' || error.code === '42501') return { ok: false, error: message(error.code, NOT_MEMBER, '') }
       return 'offline'
+    },
+    async myAnswers(playerId, gameIds) {
+      if (!gameIds.length) return {}
+      if (!navigator.onLine) return 'offline'
+      const { data, error } = await sb.from('game_rsvps').select('game_id, answer').eq('player_id', playerId).in('game_id', [...gameIds])
+      if (error) return 'offline'
+      return Object.fromEntries((data as { game_id: string; answer: Answer }[]).map((r) => [r.game_id, r.answer]))
     },
     watch(onChange) {
       const channel = sb

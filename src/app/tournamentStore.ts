@@ -19,6 +19,8 @@ export interface Tournament {
   status: TournamentStatus
   state: TournamentState
   championPlayers: string[]
+  /** When it last changed (older cached copies may not have it). */
+  updatedAt?: string
 }
 
 export type SaveResult = 'ok' | 'conflict' | 'denied' | 'offline'
@@ -69,7 +71,7 @@ export const demoTournaments: TournamentStore = {
     const organizerId = me()
     if (!organizerId) return { ok: false, error: 'Sign in first.' }
     const id = crypto.randomUUID()
-    writeAll({ ...readAll(), [id]: { id, groupId, organizerId, version: 1, status: 'upcoming', state, championPlayers: [] } })
+    writeAll({ ...readAll(), [id]: { id, groupId, organizerId, version: 1, status: 'upcoming', state, championPlayers: [], updatedAt: new Date().toISOString() } })
     return { ok: true, id }
   },
   async save(t, state, status, champions = []) {
@@ -77,7 +79,7 @@ export const demoTournaments: TournamentStore = {
     const cur = all[t.id]
     if (!cur || cur.organizerId !== me() || cur.status === 'done' || cur.status === 'cancelled') return 'denied'
     if (cur.version !== t.version) return 'conflict'
-    all[t.id] = { ...cur, state, status, version: cur.version + 1, championPlayers: status === 'done' ? champions : [] }
+    all[t.id] = { ...cur, state, status, version: cur.version + 1, championPlayers: status === 'done' ? champions : [], updatedAt: new Date().toISOString() }
     writeAll(all)
     return 'ok'
   },
@@ -139,10 +141,12 @@ interface Row {
   status: TournamentStatus
   state: TournamentState
   champion_players: string[]
+  updated_at: string
 }
-const COLUMNS = 'id, group_id, organizer_id, version, status, state, champion_players'
+const COLUMNS = 'id, group_id, organizer_id, version, status, state, champion_players, updated_at'
 const fromRow = (r: Row): Tournament => ({
   id: r.id, groupId: r.group_id, organizerId: r.organizer_id, version: r.version, status: r.status, state: r.state, championPlayers: r.champion_players ?? [],
+  updatedAt: new Date(r.updated_at).toISOString(),
 })
 
 function liveTournaments(): TournamentStore {
