@@ -75,8 +75,10 @@ describe('Tablet list + detail (M9 Part 4)', { timeout: 90_000 }, () => {
   it('wide /rankings: the top player shows beside the list; tapping another shows them', async () => {
     screenWidth(true)
     at(`/rankings?group=${groupId}`)
-    const pane = await screen.findByRole('region', { name: 'Player' }, WAIT)
-    expect(within(pane).getByRole('heading', { level: 2 })).toBeInTheDocument()
+    // The pane re-mounts when the group's board replaces the Overall one, so look it up fresh each try.
+    await waitFor(() => {
+      expect(within(screen.getByRole('region', { name: 'Player' })).getByRole('heading', { level: 2 })).toBeInTheDocument()
+    }, WAIT)
     // Wait for the group's board (the Overall board shows while your groups load).
     const jayRow = await waitFor(() => {
       const row = within(screen.getByRole('tabpanel')).getAllByRole('link').find((a) => a.getAttribute('href') === `/rankings?group=${groupId}&player=${id.Jay}`)
