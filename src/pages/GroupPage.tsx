@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { auth } from '../app/auth'
 import { GroupCodeCard } from '../app/groups'
+import { GroupGames } from '../components/GameBits'
 import { usePlayersById } from '../app/hooks'
 import { useGroupLeague } from '../app/league'
 import { useSession } from '../app/session'
@@ -16,7 +17,7 @@ import { db } from '../db/schema'
 import { bestDuos } from '../domain/profile'
 import { GroupBoard } from './RankingsPage'
 
-type TabId = 'rankings' | 'matches' | 'tournaments' | 'members'
+type TabId = 'rankings' | 'games' | 'matches' | 'tournaments' | 'members'
 type Confirm =
   | { kind: 'leave' }
   | { kind: 'remove' | 'make_host'; playerId: string; name: string }
@@ -93,13 +94,14 @@ export function GroupPage() {
 
       <div className="mt-5">
         <Tabs label="Group" idPrefix="group" value={tab} onChange={(t) => setTab(t as TabId)}
-          tabs={[{ id: 'rankings', label: 'Rankings' }, { id: 'matches', label: 'Matches' }, { id: 'tournaments', label: 'Tournaments' }, { id: 'members', label: 'Members' }]} />
+          tabs={[{ id: 'rankings', label: 'Rankings' }, { id: 'games', label: 'Games' }, { id: 'matches', label: 'Matches' }, { id: 'tournaments', label: 'Tournaments' }, { id: 'members', label: 'Members' }]} />
       </div>
 
       <div role="tabpanel" id={`group-panel-${tab}`} aria-labelledby={`group-${tab}`}>
       {tab === 'rankings' && <GroupBoard groupId={id} />}
       {tab === 'rankings' && <BestDuos duos={bestDuos(league.completed.map((c) => c.rated))} nameOf={nameOf} />}
       {tab === 'matches' && <GroupMatches groupId={id} />}
+      {tab === 'games' && <GroupGames groupId={id} />}
       {tab === 'tournaments' && <GroupTournaments groupId={id} nameOf={nameOf} />}
       {tab === 'members' && (
         <section className="mt-4">
