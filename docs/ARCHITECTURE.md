@@ -86,9 +86,14 @@ Offline, the screen says *Reconnecting…* over the last known score.
 ## Admin
 
 `/admin` is for players in `app_admins` (link on Profile; everyone else is sent
-Home). Search by name, open a profile, reset a PIN (`reset-pin`), edit a name
-or avatar (`admin-edit-player`). In demo mode the first profile on the phone is
-the admin.
+Home). Includes Players (search, open profile, edit name/avatar via `admin-edit-player`,
+reset PIN via `reset-pin`, view/unlock `pin_attempts` lockouts, grant/revoke admin
+roles with last-admin protection), Overview (metrics strip, manual `recompute-ratings`
+trigger, QA Sandbox reset), Groups moderation (search by name/code, rename, rotate
+code, promote host, remove member), Matches inspector (`match_events` stream viewer
+and match voiding with rating recompute), and an `admin_audit_logs` timeline via the
+`admin-ops` Edge Function. In demo mode, the first profile on the phone (plus any
+local-granted admins) acts as admin.
 
 ## PWA
 
@@ -196,10 +201,10 @@ pages couldn't load, it says some games aren't loaded yet.
 - **Inbox (`src/domain/inbox.ts`, `src/app/inbox.ts`).** `buildInbox` derives personal, actionable items (live matches, called tournament courts, unanswered upcoming games, cancelled games you answered, earned badges, personal results, and tournament wins) from existing local/synced data with zero new database tables. Per-player read and dismissed sets are persisted in `localStorage` (`pickle.inbox.v1.<playerId>`).
 - **UI (`src/pages/InboxPage.tsx`).** Mounted at `/inbox` and linked from `ActivityPage` with an unread counter. Supports `All` / `Unread` filtering, mark-read on click or button, mark-all-read, and dismiss.
 
-## Profile Auras, Particle FX & Kudos (M18)
+## Profile Auras, Particle FX & Kudos (M18 + M19)
 
-- **Profile Auras & Particle FX (`src/domain/achievements.ts`, `src/domain/particleFx.ts`, `src/app/particleFx.ts`).** `profileAura` derives tier (`common`, `rare`, `epic`, `mythic`), XP, and level from earned badges, styling the profile hero card and avatar halo in `PlayerOverview`. Six unlockable SVG particle overlays (`Solar Embers`, `Plasma Arcs`, `Frost Shards`, `Verdant Spores`, `Prism Nova`, `Tidal Mist`) can be previewed and equipped in `ParticleFxSheet` (`pickle.fx.v1.<playerId>`), with `prefers-reduced-motion` respected.
-- **Post-game Kudos (`src/domain/kudos.ts`, `src/app/kudos.ts`).** 21 Reclub-style tags across On-court skills (11) and Community & mindset (10). Players can award up to 3 tags per teammate/opponent on completed matches in `MatchDetailPage` (`KudosSheet`), and received counts appear on each player's profile (`ProfileKudos`), persisted in `localStorage` (`pickle.kudos.v1`) with zero database changes.
+- **Profile Auras & Particle FX (`src/domain/achievements.ts`, `src/domain/particleFx.ts`, `src/app/particleFx.ts`).** `profileAura` derives tier (`common`, `rare`, `epic`, `mythic`), XP, and level from earned badges, styling the profile hero card and avatar halo in `PlayerOverview`. Twelve animated SVG particle overlays (`Solar Embers`, `Plasma Arcs`, `Frost Shards`, `Verdant Spores`, `Prism Nova`, `Tidal Mist`, `Court Sparks`, `Fan Favorite`, `Rivalry Clash`, `Hot Streak`, `Crown Fall`, `Void Aurora`) unlock across Aura/XP levels, Kudos, Rivalries, Win Streaks, and Season Championships (`fxProgress`), and can be live-previewed (even before unlocking) and equipped in `ParticleFxSheet`. Equipped FX syncs via `players.equipped_fx` (with `pickle.fx.v1.<playerId>` offline cache), tints subtle avatar rings on `RankingsPage` and `ActivityPage`, and accents non-match `ShareCard` graphics, while keeping `ScorePage` clean and respecting `prefers-reduced-motion`.
+- **Post-game Kudos (`src/domain/kudos.ts`, `src/app/kudos.ts`).** 21 Reclub-style tags across On-court skills (11) and Community & mindset (10). Players can award up to 3 tags per teammate/opponent on completed matches in `MatchDetailPage` (`KudosSheet`), and received counts appear on each player's profile (`ProfileKudos`), cached in `localStorage` (`pickle.kudos.v1`) and synced to `public.player_kudos`.
 
 ## Security headers
 
