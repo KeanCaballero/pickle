@@ -54,8 +54,7 @@ export function AppLayout() {
           </LoadError>
         </main>
       </div>
-      <nav
-        aria-label="Primary"
+      <div
         className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-page/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:inset-x-auto md:top-0 md:left-0 md:flex md:w-[5.75rem] md:flex-col md:border-t-0 md:border-r md:px-2 md:pt-[max(1.25rem,env(safe-area-inset-top))] md:pb-5"
       >
         <Link
@@ -68,26 +67,28 @@ export function AppLayout() {
             P<span className="text-accent">.</span>
           </span>
         </Link>
-        <ul className="mx-auto grid max-w-[560px] grid-cols-5 md:flex md:max-w-none md:flex-1 md:flex-col md:gap-1.5">
-          {TABS.map(({ to, label, icon: Icon }) => {
-            const on = current === to
-            return (
-              <li key={to}>
-                <Link
-                  to={to}
-                  viewTransition
-                  aria-current={on ? 'page' : undefined}
-                  className={`pressable flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors md:min-h-14 md:rounded-2xl ${
-                    on ? 'text-text md:bg-raised md:shadow-[var(--pk-shadow)]' : 'text-muted hover:text-text md:hover:bg-surface'
-                  }`}
-                >
-                  <Icon className={`size-6 ${on ? 'text-accent' : ''}`} aria-hidden />
-                  {label}
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
+        <nav aria-label="Primary" className="md:flex md:flex-1 md:flex-col">
+          <ul className="mx-auto grid max-w-[560px] grid-cols-5 md:flex md:max-w-none md:flex-1 md:flex-col md:gap-1.5">
+            {TABS.map(({ to, label, icon: Icon }) => {
+              const on = current === to
+              return (
+                <li key={to}>
+                  <Link
+                    to={to}
+                    viewTransition
+                    aria-current={on ? 'page' : undefined}
+                    className={`pressable flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors md:min-h-14 md:rounded-2xl ${
+                      on ? 'text-text md:bg-raised md:shadow-[var(--pk-shadow)]' : 'text-muted hover:text-text md:hover:bg-surface'
+                    }`}
+                  >
+                    <Icon className={`size-6 ${on ? 'text-accent' : ''}`} aria-hidden />
+                    {label}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
         <Link
           to="/inbox"
           viewTransition
@@ -105,7 +106,7 @@ export function AppLayout() {
           </span>
           Inbox
         </Link>
-      </nav>
+      </div>
     </div>
   )
 }
