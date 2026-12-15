@@ -94,8 +94,10 @@ const demoAuth: Auth = {
     await joinLocalGroup(db, g.id, me)
     return { ok: true, value: { groupId: g.id, name: g.name } }
   },
-  async groupCode() {
-    return { ok: false, error: 'Demo groups have no code. Friends join with the group name.' }
+  async groupCode(groupId) {
+    // Demo codes are group names (see createGroup and joinGroup).
+    const g = await db.groups.get(groupId)
+    return g ? { ok: true, value: g.name } : { ok: false, error: 'This group no longer exists.' }
   },
   async manageGroup(groupId, action, extra) {
     const me = currentPlayer()

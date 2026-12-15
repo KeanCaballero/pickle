@@ -1,4 +1,4 @@
-import { AppSkeleton } from '../ui'
+import { AppSkeleton, ToastProvider } from '../ui'
 import { lazy } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { SyncProvider } from '../sync/SyncProvider'
@@ -25,6 +25,9 @@ const ProfilePage = lazy(() => import('../pages/ProfilePage').then((m) => ({ def
 const ProfilesPage = lazy(() => import('../pages/ProfilesPage').then((m) => ({ default: m.ProfilesPage })))
 const RankingsPage = lazy(() => import('../pages/RankingsPage').then((m) => ({ default: m.RankingsPage })))
 const NewTournamentPage = lazy(() => import('../pages/NewTournamentPage').then((m) => ({ default: m.NewTournamentPage })))
+const JoinPage = lazy(() => import('../pages/JoinPage').then((m) => ({ default: m.JoinPage })))
+const GamePage = lazy(() => import('../pages/GamePage').then((m) => ({ default: m.GamePage })))
+const GameFormPage = lazy(() => import('../pages/GameFormPage').then((m) => ({ default: m.GameFormPage })))
 const TournamentPage = lazy(() => import('../pages/TournamentPage').then((m) => ({ default: m.TournamentPage })))
 const ScorePage = lazy(() => import('../pages/ScorePage').then((m) => ({ default: m.ScorePage })))
 
@@ -53,11 +56,13 @@ export default function AppShell() {
   return (
     <SessionProvider>
       <SyncProvider>
+        <ToastProvider>
         <Routes>
           <Route path="/profiles" element={<ProfilesPage />} />
           <Route path="/alerts" element={<AlertsGuidePage />} />
           <Route path="/create-profile" element={<CreateProfilePage />} />
           <Route path="/login/:playerId" element={<LoginPage />} />
+          <Route path="/join/:code" element={<JoinPage />} />
           <Route element={<RequireSession />}>
             <Route path="/matches/:id/score" element={<ScorePage />} />
             <Route element={<AppLayout />}>
@@ -75,6 +80,9 @@ export default function AppShell() {
               <Route path="/players" element={<MovedTo to="/groups" />} />
               <Route path="/groups/:id/tournaments/new" element={<NewTournamentPage />} />
               <Route path="/tournaments/:id" element={<TournamentPage />} />
+              <Route path="/groups/:id/games/new" element={<GameFormPage mode="new" />} />
+              <Route path="/games/:id" element={<GamePage />} />
+              <Route path="/games/:id/edit" element={<GameFormPage mode="edit" />} />
               <Route path="/players/:id" element={<OwnProfileToMe />} />
               <Route path="/rankings" element={<RankingsPage />} />
               <Route path="/me" element={<ProfilePage />} />
@@ -84,6 +92,7 @@ export default function AppShell() {
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </ToastProvider>
       </SyncProvider>
     </SessionProvider>
   )

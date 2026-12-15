@@ -121,6 +121,25 @@ for everyone. Functions: `create-group`, `join-group` (10 wrong codes an hour),
 can't leave while others remain), `find-players` (sign-in search by name with
 group names), `reset-pin` and `admin-edit-player` (admins).
 
+## Games (M10)
+
+Hosts post a game (when, where, optional note, optional player limit 4–64);
+members answer Going, Maybe or Can't. Tables `games` and `game_rsvps`: members
+of the group can read them, and all writes go through RPCs (`game_post`,
+`game_edit`, `game_cancel`, `game_rsvp`); a game is over 6 hours after it
+starts, and from then (or once cancelled) it takes no answers or edits. The lineup (`src/domain/games.ts`): the first `cap`
+people to say Going are in, in the order they said it (`going_since`), and the
+rest wait in that order. When someone leaves, the first on the waitlist moves
+in and gets a "You're in" alert. Other alerts: new game and cancelled (the
+Games switch), and an hour-before reminder (the Reminders switch, from the
+`game-reminders` cron job every 5 minutes).
+
+Answers tapped with no signal wait on the phone (`pickle.gameAnswers`) and are
+sent when it's back online, the latest answer per game; one the server refuses
+is shown on the game page. Join links: `/join/<code>` (also in the invite QR)
+works signed out: the code waits in this tab (`pickle.pendingJoin`) until
+someone signs in, then the join resumes once.
+
 ## Security headers
 
 `vercel.json` sends a CSP (`default-src 'self'`; `connect-src` only the app and

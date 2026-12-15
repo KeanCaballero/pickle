@@ -6,7 +6,8 @@
 // Design: docs/superpowers/specs/2026-12-05-m7-alerts-design.md
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import {
-  computeAlerts, computeTournamentAlerts, type Alert, type AlertKind, type BoardEvent, type BoardState, type TournamentAlertState,
+  computeAlerts, computeGameAlerts, computeTournamentAlerts, type Alert, type AlertKind, type BoardEvent, type BoardState,
+  type GameAlertState, type TournamentAlertState,
 } from '../_shared/alerts.ts'
 import { callerId } from '../_shared/groups.ts'
 import { corsHeaders, json } from '../_shared/http.ts'
@@ -16,16 +17,19 @@ const SUBJECT = 'https://pickle-hq.vercel.app'
 
 type Sub = {
   endpoint: string; player_id: string; p256dh: string; auth: string
-  alert_court: boolean; alert_next: boolean; alert_session: boolean; alert_organizer: boolean; alert_reminder: boolean
+  alert_court: boolean; alert_next: boolean; alert_session: boolean; alert_organizer: boolean; alert_reminder: boolean; alert_games: boolean
 }
 type EventRow = {
-  id: number; session_id: string; group_id: string; kind: 'opened' | 'changed' | 'tournament' | 'reminder'
+  id: number; session_id: string; group_id: string; kind: 'opened' | 'changed' | 'tournament' | 'reminder' | 'game'
   old_state: BoardState | null; new_state: BoardState
   old_organizer: string | null; new_organizer: string; actor: string | null
 }
 
 const wants = (s: Sub, k: AlertKind) =>
-  ({ court: s.alert_court, next: s.alert_next, session: s.alert_session, organizer: s.alert_organizer, reminder: s.alert_reminder })[k]
+  ({
+    court: s.alert_court, next: s.alert_next, session: s.alert_session, organizer: s.alert_organizer,
+    reminder: s.alert_reminder, games: s.alert_games ?? true, in: true,
+  })[k]
 
 
 
@@ -52,6 +56,10 @@ async function dispatch(admin: SupabaseClient, jwk: JsonWebKey): Promise<number>
 
   const alerts: Alert[] = []
   for (const e of events as EventRow[]) {
+    if (e.kind === 'game') {
+      alerts.push(...computeGameAlerts(e.session_id, e.new_state as unknown as GameAlertState, e.actor))
+      continue
+    }
     if (e.kind === 'tournament' || e.kind === 'reminder') {
       const t = e.new_state as unknown as TournamentAlertState
       const ids = [...t.teams.flatMap((x) => x.players), ...t.solo]

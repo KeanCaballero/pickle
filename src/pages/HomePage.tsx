@@ -9,6 +9,7 @@ import { useOverall } from '../app/overallHooks'
 import { useSession } from '../app/session'
 import { useTournamentMatchIds } from '../app/tournaments'
 import { HistoryRow } from '../components/HistoryRow'
+import { NextGameCard } from '../components/GameBits'
 import { LiveGameCard } from '../components/LiveGameCard'
 import { LiveSessionCard } from '../components/LiveSessionCard'
 import { TournamentCards } from '../components/TournamentBits'
@@ -77,6 +78,7 @@ export function HomePage() {
       <GroupChoiceSheet />
       <FindGroupCard />
 
+      {playerId && <NextGameCard />}
       {playerId && groups?.map((g) => <LiveSessionCard key={g.id} group={g} me={playerId} players={players} />)}
       <TournamentCards />
 

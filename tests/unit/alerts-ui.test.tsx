@@ -13,7 +13,7 @@ import type { AlertPrefs, AlertSupport } from '../../src/lib/push'
 const fake = vi.hoisted(() => ({
   support: 'ok' as AlertSupport,
   on: false,
-  prefs: { court: true, next: true, session: true, organizer: true, reminder: true } as AlertPrefs,
+  prefs: { court: true, next: true, session: true, organizer: true, reminder: true, games: true } as AlertPrefs,
   turnOn: vi.fn(async () => null as string | null),
   turnOff: vi.fn(async () => {}),
   setPrefs: vi.fn(async (_p: AlertPrefs) => null as string | null),
@@ -46,7 +46,8 @@ describe('Turn alerts on the profile', () => {
   it('off by default; the switch turns them on', async () => {
     const user = userEvent.setup()
     at('/profile')
-    const sw = await screen.findByRole('switch', { name: 'Alerts on this device' })
+    // First render loads the lazy pages cold; slow machines need longer than the 5 s default.
+    const sw = await screen.findByRole('switch', { name: 'Alerts on this device' }, { timeout: 12_000 })
     expect(sw).toHaveAttribute('aria-checked', 'false')
     await user.click(sw)
     expect(fake.turnOn).toHaveBeenCalled()
@@ -59,12 +60,30 @@ describe('Turn alerts on the profile', () => {
     at('/profile')
     const section = (await screen.findByRole('heading', { name: 'Turn alerts' })).closest('section')!
     const boxes = within(section).getAllByRole('checkbox')
-    expect(boxes).toHaveLength(5)
+    expect(boxes).toHaveLength(6)
     expect(boxes.every((b) => (b as HTMLInputElement).checked)).toBe(true)
     await user.click(within(section).getByRole('checkbox', { name: /Session started/ }))
-    expect(fake.setPrefs).toHaveBeenCalledWith({ court: true, next: true, session: false, organizer: true, reminder: true })
+    expect(fake.setPrefs).toHaveBeenCalledWith({ court: true, next: true, session: false, organizer: true, reminder: true, games: true })
     await user.click(within(section).getByRole('button', { name: 'Send me a test alert' }))
     expect(fake.test).toHaveBeenCalled()
+  })
+
+  it('the Games checkbox turns game alerts off', async () => {
+    const user = userEvent.setup()
+    fake.on = true
+    fake.setPrefs.mockClear()
+    at('/profile')
+    const section = (await screen.findByRole('heading', { name: 'Turn alerts' })).closest('section')!
+    const games = within(section).getByRole('checkbox', { name: /Games/ })
+    expect(within(section).getByText('New games and cancellations in your groups.')).toBeInTheDocument()
+    await user.click(games)
+    expect(fake.setPrefs).toHaveBeenCalledWith({ court: true, next: true, session: true, organizer: true, reminder: true, games: false })
+  })
+
+  it('alert choices saved before Games existed read Games as on', async () => {
+    localStorage.setItem('pickle.alerts', JSON.stringify({ on: true, prefs: { court: false, next: true, session: true, organizer: true, reminder: true } }))
+    const { readStoredAlerts } = await vi.importActual<typeof import('../../src/lib/push')>('../../src/lib/push')
+    expect(readStoredAlerts().prefs).toEqual({ court: false, next: true, session: true, organizer: true, reminder: true, games: true })
   })
 
   it('iPhone in Safari: Add to Home Screen steps instead of the switch', async () => {

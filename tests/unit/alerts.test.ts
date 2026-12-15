@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeAlerts, computeTournamentAlerts, type BoardEvent, type BoardState } from '../../supabase/functions/_shared/alerts'
+import { computeAlerts, computeGameAlerts, computeTournamentAlerts, gameWhen, type BoardEvent, type BoardState, type GameAlertState } from '../../supabase/functions/_shared/alerts'
 
 const NAMES: Record<string, string> = { k: 'Kean', m: 'Mariel', j: 'Jay', a: 'Alex', b: 'Bea', c: 'Cy', d: 'Dee', e: 'Eli', o: 'Org' }
 type CourtIn = [string[], string[], string | null] | null
@@ -107,5 +107,42 @@ describe('tournament alerts', () => {
     const r = computeTournamentAlerts({ kind: 'reminder', tournamentId: 't1', oldState: null, newState: T({}), actor: null }, { nameOf: () => 'P' })
     expect(r.map((a) => a.playerId).sort()).toEqual(['a', 'c', 'd', 'j', 'k', 'm'])
     expect(r[0]).toMatchObject({ kind: 'reminder', title: 'Starts in 30 minutes', body: 'Winter Cup starts soon. Head to the courts.' })
+  })
+})
+
+describe('game alerts', () => {
+  const base: GameAlertState = {
+    event: 'posted', players: ['k', 'm'], startsAt: '2026-12-20T11:00:00Z', tz: 'Asia/Manila', place: 'Rizal courts', groupName: 'Sunday Crew',
+  }
+  const one = (s: Partial<GameAlertState>, actor: string | null = null) => computeGameAlerts('g1', { ...base, ...s }, actor)
+
+  it('gameWhen formats in the game time zone', () => {
+    expect(gameWhen('2026-12-20T11:00:00Z', 'Asia/Manila')).toBe('Sun 7:00 pm')
+    expect(gameWhen('2026-12-20T11:00:00Z', 'America/New_York')).toBe('Sun 6:00 am')
+    expect(gameWhen('2026-12-20T11:00:00Z', 'Not/AZone')).toBe('Sun 11:00 am')
+  })
+
+  it('new game goes to every listed player', () => {
+    const a = one({})
+    expect(a.map((x) => x.playerId)).toEqual(['k', 'm'])
+    expect(a[0]).toEqual({
+      playerId: 'k', kind: 'games', title: 'New game: Sun 7:00 pm', body: 'Sunday Crew at Rizal courts. Are you in?', url: '/games/g1', tag: 'game-posted-g1',
+    })
+  })
+
+  it('reminder says starts in 1 hour', () => {
+    expect(one({ event: 'reminder' })[0]).toMatchObject({ kind: 'reminder', title: 'Starts in 1 hour', body: 'Rizal courts at 7:00 pm. See you on court.', tag: 'game-reminder-g1' })
+  })
+
+  it("you're in", () => {
+    expect(one({ event: 'in' })[0]).toMatchObject({ kind: 'in', title: "You're in", body: 'A spot opened for Sun 7:00 pm at Rizal courts.' })
+  })
+
+  it('cancelled', () => {
+    expect(one({ event: 'cancelled' })[0]).toMatchObject({ kind: 'games', title: 'Game cancelled', body: 'Sunday Crew: Sun 7:00 pm at Rizal courts is off.' })
+  })
+
+  it('the actor gets nothing', () => {
+    expect(one({ event: 'cancelled' }, 'k').map((x) => x.playerId)).toEqual(['m'])
   })
 })

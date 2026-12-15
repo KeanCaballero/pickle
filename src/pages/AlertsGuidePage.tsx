@@ -84,7 +84,7 @@ export function AlertsGuidePage() {
 
       <h2 className="mt-8 text-xl font-bold">Good to know</h2>
       <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed">
-        <li>Alerts come during a live session on the board or a tournament, plus the tournament reminder.</li>
+        <li>Alerts come during a live session on the board or a tournament, for games in your groups, and before things start.</li>
         <li>You don&rsquo;t get an alert for a change you made yourself.</li>
         <li>If PICKLE is open on your screen, a banner shows at the top instead of a phone alert (on iPhone you get the phone alert).</li>
         <li>Each device has its own switch. <strong>Switch player</strong> turns alerts off on that device.</li>
