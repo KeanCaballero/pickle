@@ -42,12 +42,7 @@ past season champions, best duos, and earned achievements can be exported as
 branded PICKLE PNG **Share cards** (portrait or square) or shared via the
 browser's native share sheet.
 
-**Turn alerts** (Profile → Turn alerts, off by default) ping your phone when
-you're put on a court, when you're up next, when someone in your group opens a
-board, and when the board is handed to you. Choose which ones per device, and
-tap **Send me a test alert** to check. On iPhone, add PICKLE to the Home Screen
-first. The guide at **/alerts** walks through iPhone, Android and what to check
-when alerts don't arrive.
+**Turn alerts & Inbox** (Profile → Turn alerts, off by default; Activity → **Inbox**) ping your phone when you're put on a court, when you're up next, when someone in your group opens a board, and when the board is handed to you. The **Inbox** (`/inbox`) collects your unanswered game invites, live court calls, earned badges, and recent personal results with read/unread tracking and dismiss controls. Choose which alerts to receive per device, and tap **Send me a test alert** to check. On iPhone, add PICKLE to the Home Screen first. The guide at **/alerts** walks through iPhone, Android and what to check when alerts don't arrive.
 
 Whoever starts a court scores it. A player on that court can tap **Score this
 match** to score it on their own phone instead. With no signal on court, the
