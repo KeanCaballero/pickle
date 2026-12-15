@@ -28,14 +28,20 @@ const ctx = (overrides: Partial<FxUnlockContext> = {}): FxUnlockContext => ({
 })
 
 describe('particleFx domain (M18–M22 Cosmetic Families)', () => {
-  it('defines all 17 cosmetics (5 new signature + 12 upgraded classics) across 4 families', () => {
-    expect(PARTICLE_FX).toHaveLength(17)
+  it('defines all 23 cosmetics (11 new family skins + 12 upgraded classics) across 4 families', () => {
+    expect(PARTICLE_FX).toHaveLength(23)
     expect(PARTICLE_FX.map((f) => f.id)).toEqual([
       'neon-court',
       'champions-arrival',
       'rally-velocity',
       'emerald-prestige',
       'bounce-theory',
+      'carbon-elite',
+      'holo-signature',
+      'impact-frame',
+      'rank-override',
+      'stadium-spotlight',
+      'sunset-arena',
       'solar-embers',
       'plasma-arcs',
       'frost-shards',

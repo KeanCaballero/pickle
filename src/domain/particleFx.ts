@@ -11,6 +11,13 @@ export type ParticleFxId =
   | 'rally-velocity'
   | 'emerald-prestige'
   | 'bounce-theory'
+  // Cosmetic Family Expansion (M22 Part 2)
+  | 'carbon-elite'
+  | 'holo-signature'
+  | 'impact-frame'
+  | 'rank-override'
+  | 'stadium-spotlight'
+  | 'sunset-arena'
   // Upgraded classics (M18 + M19)
   | 'solar-embers'
   | 'plasma-arcs'
@@ -125,6 +132,80 @@ export const PARTICLE_FX: readonly ParticleFxDef[] = [
     track: 'kudos',
     goal: 8,
     requirementText: 'Receive 8 kudos or reach Epic aura (Lvl 8)',
+    isNew: true,
+  },
+
+  // --- Cosmetic Family Expansion (M22 Part 2) --------------------------------
+  {
+    id: 'carbon-elite',
+    name: 'Carbon Elite',
+    family: 'prestige',
+    rarity: 'rare',
+    minLevel: 5,
+    description: 'Woven diagonal carbon-fiber weave with subtle metallic sheen.',
+    track: 'aura',
+    goal: 5,
+    requirementText: 'Unlock Rare aura or reach Level 5',
+    isNew: true,
+  },
+  {
+    id: 'holo-signature',
+    name: 'Holo Signature',
+    family: 'prestige',
+    rarity: 'mythic',
+    minLevel: 16,
+    description: 'Prismatic foil light ribbons sweeping across a collector finish.',
+    track: 'aura',
+    goal: 16,
+    requirementText: 'Unlock Mythic aura or reach Level 16',
+    isNew: true,
+  },
+  {
+    id: 'impact-frame',
+    name: 'Impact Frame',
+    family: 'champion',
+    rarity: 'epic',
+    minLevel: 8,
+    description: 'Sharp radial kinetic speed lines flashing from a match-point strike.',
+    track: 'streak',
+    goal: 4,
+    requirementText: 'Reach a 4-game win streak or Epic aura (Lvl 8)',
+    isNew: true,
+  },
+  {
+    id: 'rank-override',
+    name: 'Rank Override',
+    family: 'champion',
+    rarity: 'mythic',
+    minLevel: 14,
+    description: 'Ascending golden rank chevrons and crisp broadcast scanlines.',
+    track: 'rivalry',
+    goal: 8,
+    requirementText: 'Play 8 games vs 1 rival or reach Mythic aura',
+    isNew: true,
+  },
+  {
+    id: 'stadium-spotlight',
+    name: 'Stadium Spotlight',
+    family: 'motion',
+    rarity: 'rare',
+    minLevel: 4,
+    description: 'Sweeping night-court floodlight cones with drifting air motes.',
+    track: 'kudos',
+    goal: 3,
+    requirementText: 'Receive 3 kudos or reach Rare aura (Lvl 4)',
+    isNew: true,
+  },
+  {
+    id: 'sunset-arena',
+    name: 'Sunset Arena',
+    family: 'motion',
+    rarity: 'epic',
+    minLevel: 6,
+    description: 'Golden-hour court horizon waves in warm amber and coral dusk.',
+    track: 'kudos',
+    goal: 10,
+    requirementText: 'Receive 10 kudos or reach Epic aura (Lvl 6)',
     isNew: true,
   },
 

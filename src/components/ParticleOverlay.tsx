@@ -629,5 +629,124 @@ function drawFx(
       }
       break
     }
+
+    case 'carbon-elite': {
+      const step = mini ? 10 : 14
+      const sheenX = ((t * 0.06) % (w + 160)) - 80
+      for (let x = leftEdge; x < w + step; x += step) {
+        const hi = Math.max(0, 1 - Math.abs(x - sheenX) / (mini ? 40 : 72))
+        ctx.beginPath()
+        ctx.moveTo(x, 0)
+        ctx.lineTo(x - h * 0.45, h)
+        ctx.strokeStyle = `rgba(244, 241, 232, ${0.06 + hi * 0.24})`
+        ctx.lineWidth = mini ? 2 : 3
+        ctx.stroke()
+      }
+      break
+    }
+
+    case 'holo-signature': {
+      const shift = ((t * 0.055) % (w + 180)) - 90
+      const colors = ['rgba(207, 242, 107, 0.24)', 'rgba(56, 189, 248, 0.22)', 'rgba(192, 132, 252, 0.22)', 'rgba(250, 204, 21, 0.24)']
+      for (let i = 0; i < colors.length; i++) {
+        const x = leftEdge * 0.7 + shift + i * (mini ? 16 : 28)
+        ctx.beginPath()
+        ctx.moveTo(x, 0)
+        ctx.lineTo(x - h * 0.55, h)
+        ctx.strokeStyle = colors[i]!
+        ctx.lineWidth = mini ? 10 : 18
+        ctx.stroke()
+      }
+      break
+    }
+
+    case 'impact-frame': {
+      const cx = w * (mini ? 0.56 : 0.8) + px * 0.4
+      const cy = h * 0.5 + py * 0.4
+      const rays = mini ? 10 : 16
+      const pulse = 0.55 + 0.45 * Math.sin(t * 0.006)
+      for (let i = 0; i < rays; i++) {
+        const a = (Math.PI * 2 * i) / rays + t * 0.0003
+        const inner = (mini ? 10 : 20) + (i % 2) * (mini ? 4 : 8)
+        const outer = (mini ? 30 : 68) + (i % 3) * (mini ? 6 : 14)
+        ctx.beginPath()
+        ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner)
+        ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer)
+        ctx.strokeStyle = i % 3 === 0 ? `rgba(255, 122, 47, ${0.75 * pulse})` : `rgba(207, 242, 107, ${0.65 * pulse})`
+        ctx.lineWidth = mini ? 1.3 : 2
+        ctx.lineCap = 'round'
+        ctx.stroke()
+      }
+      break
+    }
+
+    case 'rank-override': {
+      const cols = mini ? 3 : 5
+      for (let c = 0; c < cols; c++) {
+        const cx = leftEdge + ((c + 0.5) / cols) * (w - leftEdge)
+        const cy = h - (((t * 0.04) + c * 32) % (h + 24))
+        const sz = mini ? 5 : 9
+        ctx.beginPath()
+        ctx.moveTo(cx - sz, cy + sz * 0.6)
+        ctx.lineTo(cx, cy - sz * 0.5)
+        ctx.lineTo(cx + sz, cy + sz * 0.6)
+        ctx.strokeStyle = c % 2 === 0 ? 'rgba(250, 204, 21, 0.82)' : 'rgba(207, 242, 107, 0.72)'
+        ctx.lineWidth = mini ? 1.5 : 2.2
+        ctx.lineCap = 'round'
+        ctx.lineJoin = 'round'
+        ctx.stroke()
+      }
+      break
+    }
+
+    case 'stadium-spotlight': {
+      const sway = Math.sin(t * 0.0012) * (mini ? 12 : 28)
+      const bx = w * (mini ? 0.55 : 0.8) + px * 0.5
+      const grad = ctx.createLinearGradient(bx, 0, bx + sway, h)
+      grad.addColorStop(0, 'rgba(244, 241, 232, 0.28)')
+      grad.addColorStop(0.55, 'rgba(207, 242, 107, 0.12)')
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      ctx.fillStyle = grad
+      ctx.beginPath()
+      ctx.moveTo(bx - 6, 0)
+      ctx.lineTo(bx + 6, 0)
+      ctx.lineTo(bx + (mini ? 28 : 66) + sway, h)
+      ctx.lineTo(bx - (mini ? 28 : 66) + sway, h)
+      ctx.closePath()
+      ctx.fill()
+      for (const p of pts.slice(0, mini ? 5 : 14)) {
+        p.y += p.vy * 0.28
+        if (p.y < -4) {
+          p.y = h + 4
+          p.x = leftEdge + Math.random() * (w - leftEdge)
+        }
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, p.r * 0.85, 0, Math.PI * 2)
+        ctx.fillStyle = 'rgba(244, 241, 232, 0.65)'
+        ctx.fill()
+      }
+      break
+    }
+
+    case 'sunset-arena': {
+      const g = ctx.createLinearGradient(0, h, 0, 0)
+      g.addColorStop(0, 'rgba(255, 122, 47, 0.28)')
+      g.addColorStop(0.55, 'rgba(251, 113, 133, 0.14)')
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, w, h)
+      for (let l = 0; l < 2; l++) {
+        ctx.beginPath()
+        for (let x = leftEdge * 0.6; x <= w; x += 10) {
+          const y = h * (0.52 + l * 0.18) + Math.sin(x * 0.02 + t * 0.0018 + l * 2) * (mini ? 6 : 12)
+          if (x === leftEdge * 0.6) ctx.moveTo(x, y)
+          else ctx.lineTo(x, y)
+        }
+        ctx.strokeStyle = l ? 'rgba(250, 204, 21, 0.78)' : 'rgba(255, 122, 47, 0.8)'
+        ctx.lineWidth = mini ? 1.6 : 2.4
+        ctx.stroke()
+      }
+      break
+    }
   }
 }

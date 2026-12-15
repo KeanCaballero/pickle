@@ -432,6 +432,50 @@ const AURA_HEX: Record<BadgeRarity, string> = {
   mythic: '#facc15',
 }
 
+function renderFxMotif(fx: ParticleFxId, accent: string, secondary: string, width: number, height: number): string {
+  switch (fx) {
+    case 'neon-court':
+      return `<g opacity="0.34" stroke="#cff26b" stroke-width="2" fill="none">
+        <line x1="${width * 0.68}" y1="160" x2="${width * 0.42}" y2="${height - 100}" />
+        <line x1="${width * 0.8}" y1="160" x2="${width * 0.72}" y2="${height - 100}" />
+        <line x1="${width * 0.92}" y1="160" x2="${width}" y2="${height - 100}" />
+        <line x1="${width * 0.45}" y1="${height * 0.46}" x2="${width}" y2="${height * 0.46}" stroke-width="3" />
+      </g>`
+    case 'champions-arrival':
+    case 'stadium-spotlight':
+      return `<g opacity="0.22">
+        <polygon points="${width * 0.72},0 ${width * 0.76},0 ${width * 0.96},${height} ${width * 0.56},${height}" fill="${accent}" />
+        <polygon points="${width * 0.88},0 ${width * 0.92},0 ${width},${height * 0.8} ${width * 0.74},${height}" fill="${secondary}" />
+      </g>`
+    case 'rally-velocity':
+    case 'court-sparks':
+      return `<g opacity="0.55" fill="none" stroke="#cff26b" stroke-width="3" stroke-linecap="round">
+        <path d="M${width * 0.52} ${height * 0.34} Q${width * 0.76} ${height * 0.16} ${width - 96} ${height * 0.28}" />
+        <circle cx="${width - 96}" cy="${height * 0.28}" r="9" fill="#cff26b" stroke="none" />
+      </g>`
+    case 'emerald-prestige':
+    case 'carbon-elite':
+    case 'holo-signature':
+      return `<g opacity="0.28" fill="none" stroke="${accent}" stroke-width="2">
+        <polygon points="${width - 140},220 ${width - 96},246 ${width - 96},298 ${width - 140},324 ${width - 184},298 ${width - 184},246" />
+        <polygon points="${width - 96},298 ${width - 52},324 ${width - 52},376 ${width - 96},402 ${width - 140},376 ${width - 140},324" />
+      </g>`
+    case 'bounce-theory':
+      return `<g opacity="0.45" fill="none" stroke="#cff26b" stroke-width="2.5">
+        <circle cx="${width - 148}" cy="285" r="24" />
+        <circle cx="${width - 148}" cy="285" r="52" stroke-opacity="0.55" />
+        <circle cx="${width - 148}" cy="285" r="10" fill="#cff26b" stroke="none" />
+      </g>`
+    default:
+      return `<g opacity="0.55">
+        <circle cx="${width - 130}" cy="220" r="6" fill="${accent}" />
+        <circle cx="${width - 190}" cy="265" r="4" fill="${secondary}" />
+        <path d="M${width - 110} 280 L${width - 104} 296 L${width - 88} 302 L${width - 104} 308 L${width - 110} 324 L${width - 116} 308 L${width - 132} 302 L${width - 116} 296 Z" fill="${accent}" />
+        <circle cx="120" cy="${height - 155}" r="5" fill="${secondary}" />
+      </g>`
+  }
+}
+
 function renderCardVfxAccent(card: ShareCardPayload, width: number, height: number): string {
   if (card.kind === 'match') return ''
   const tier = card.auraTier
@@ -449,12 +493,7 @@ function renderCardVfxAccent(card: ShareCardPayload, width: number, height: numb
   </defs>
   <rect width="${width}" height="${height}" fill="url(#sc-aura-glow)" />
   <rect x="24" y="24" width="${width - 48}" height="${height - 48}" rx="42" fill="none" stroke="${accent}" stroke-opacity="0.35" stroke-width="3" />
-  ${fx ? `<g opacity="0.55">
-    <circle cx="${width - 130}" cy="220" r="6" fill="${accent}" />
-    <circle cx="${width - 190}" cy="265" r="4" fill="${secondary}" />
-    <path d="M${width - 110} 280 L${width - 104} 296 L${width - 88} 302 L${width - 104} 308 L${width - 110} 324 L${width - 116} 308 L${width - 132} 302 L${width - 116} 296 Z" fill="${accent}" />
-    <circle cx="120" cy="${height - 155}" r="5" fill="${secondary}" />
-  </g>` : ''}
+  ${fx ? renderFxMotif(fx, accent, secondary, width, height) : ''}
   `
 }
 

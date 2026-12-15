@@ -162,6 +162,7 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
   const winRate = entry && entry.wins + entry.losses > 0 ? entry.wins / (entry.wins + entry.losses) : 0
   const ratingValue = entry?.rating ?? 1000
   const onStreak = streak >= 2
+  const milestoneSweep = streak >= 3 || ratingValue >= 1100
 
   return (
     <div>
@@ -180,7 +181,7 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
       >
       <Card
         data-aura={displayTier}
-        className={`relative flex items-center gap-4 overflow-hidden p-4 ${auraCard} ${onStreak ? 'pk-victory-pulse' : ''}`}
+        className={`relative flex items-center gap-4 overflow-hidden p-4 ${auraCard} ${onStreak ? 'pk-victory-pulse' : ''} ${milestoneSweep ? 'pk-rally-sweep' : ''}`}
       >
         {activeFx && (
           <ParticleOverlay

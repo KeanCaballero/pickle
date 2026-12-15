@@ -391,10 +391,28 @@
   0%, 100% { transform: translateX(0) scale(1); }
   50% { transform: translateX(-4px) scale(1.16); }
 }
+@keyframes pk-badge-burst {
+  0% { opacity: 0.95; transform: scale(0.72); }
+  100% { opacity: 0; transform: scale(1.22); }
+}
+@keyframes pk-rally-sweep {
+  0%, 62% { transform: translateX(-140%) skewX(-18deg); }
+  100% { transform: translateX(260%) skewX(-18deg); }
+}
 @media (prefers-reduced-motion: no-preference) {
   .pk-victory-pulse { animation: pk-victory-pulse 3.2s ease-in-out infinite; }
   .pk-duo-orb-a { animation: pk-duo-a 2.2s ease-in-out infinite; }
   .pk-duo-orb-b { animation: pk-duo-b 2.2s ease-in-out infinite; }
+  .pk-badge-burst { animation: pk-badge-burst 480ms var(--ease-snap) forwards; }
+  .pk-rally-sweep::after {
+    content: '';
+    position: absolute;
+    inset: -20% auto -20% 0;
+    width: 36%;
+    background: linear-gradient(105deg, transparent 20%, rgb(207 242 107 / 0.14) 50%, transparent 80%);
+    pointer-events: none;
+    animation: pk-rally-sweep 4.6s ease-in-out infinite;
+  }
 }
 
 .pk-avatar-aura-common {
