@@ -140,6 +140,15 @@ is shown on the game page. Join links: `/join/<code>` (also in the invite QR)
 works signed out: the code waits in this tab (`pickle.pendingJoin`) until
 someone signs in, then the join resumes once.
 
+Roulette from a game (Part 2): "Start Roulette" opens `/play?group=<g>&game=<id>`,
+and setup ticks the game's Going players who are in (not the waitlist). On the
+board the organizer can `swap` a player on a court that hasn't started for
+someone waiting, and `move` people in the line (`src/domain/rouletteActions.ts`,
+no-ops once they no longer apply). "Sit out a round" puts you at the back of the
+line: a member's phone sends it as leave + arrive, because the server (M5
+rules) lets only the organizer reorder the line. The saved session shape is
+unchanged.
+
 ## Security headers
 
 `vercel.json` sends a CSP (`default-src 'self'`; `connect-src` only the app and

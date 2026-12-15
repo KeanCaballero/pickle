@@ -359,9 +359,10 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
                         )
                         return !c.matchId && session.queue.length > 0 && can({ type: 'swap', court: i, out: id, in: '' }) ? (
                           <button key={id} aria-label={`Swap ${name(id)}`} onClick={() => setSwapping({ court: i, out: id })}
-                            className={`pressable flex min-h-11 max-w-full items-center gap-2 rounded-full font-bold ${k === 1 ? 'flex-row-reverse pl-2' : 'pr-2'}`}>
+                            className={`pressable flex min-h-11 max-w-full items-center gap-2 rounded-full font-bold ${k === 1 ? 'pl-2' : 'pr-2'}`}>
+                            {k === 1 && <ArrowLeftRight className="size-4 shrink-0 text-muted" aria-hidden />}
                             {body}
-                            <ArrowLeftRight className="size-4 shrink-0 text-muted" aria-hidden />
+                            {k === 0 && <ArrowLeftRight className="size-4 shrink-0 text-muted" aria-hidden />}
                           </button>
                         ) : (
                           <span key={id} className="flex items-center gap-2 font-bold">{body}</span>
