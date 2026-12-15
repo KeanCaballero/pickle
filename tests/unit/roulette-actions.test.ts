@@ -92,3 +92,49 @@ describe('allowed', () => {
     expect(allowed({ type: 'reshuffle', seed: 1 }, ctx(player))).toBe(false)
   })
 })
+
+describe('swap and move (M10 Part 2)', () => {
+  const org: Omit<ActionContext, 'session'> = { me: 'boss', organizerId: 'boss' }
+
+  it('swap puts the waiting player in the exact slot and the swapped-out player in their place in line', () => {
+    const s = fresh(6)
+    const out = s.courts[0]!.teams!.A[1]!
+    const inn = s.queue[1]!
+    const next = applyAction(s, { type: 'swap', court: 0, out, in: inn }, base)!
+    expect(next.courts[0]!.teams!.A[1]).toBe(inn)
+    expect(next.courts[0]!.teams!.A[0]).toBe(s.courts[0]!.teams!.A[0])
+    expect(next.courts[0]!.teams!.B).toEqual(s.courts[0]!.teams!.B)
+    expect(next.queue).toEqual([s.queue[0], out])
+    expect(sessionPlayers(next).sort()).toEqual(sessionPlayers(s).sort())
+  })
+
+  it('swap is a no-op on a started court, or when either player is no longer where they were', () => {
+    const s = fresh(6)
+    const out = onCourt(s, 0)[0]!
+    const inn = s.queue[0]!
+    expect(applyAction(attachMatch(s, 0, 'm1'), { type: 'swap', court: 0, out, in: inn }, base)).toBeNull()
+    expect(applyAction(s, { type: 'swap', court: 0, out: inn, in: out }, base)).toBeNull()
+    expect(applyAction(s, { type: 'swap', court: 3, out, in: inn }, base)).toBeNull()
+  })
+
+  it('move reorders the line, clamps the place, and is a no-op where the player already is', () => {
+    const s = fresh(8) // 4 on court, 4 waiting
+    const [a, b, c, d] = s.queue
+    expect(applyAction(s, { type: 'move', playerId: a!, toIndex: 2 }, base)!.queue).toEqual([b, c, a, d])
+    expect(applyAction(s, { type: 'move', playerId: d!, toIndex: -5 }, base)!.queue).toEqual([d, a, b, c])
+    expect(applyAction(s, { type: 'move', playerId: a!, toIndex: 99 }, base)!.queue).toEqual([b, c, d, a])
+    expect(applyAction(s, { type: 'move', playerId: b!, toIndex: 1 }, base)).toBeNull()
+    expect(applyAction(s, { type: 'move', playerId: onCourt(s, 0)[0]!, toIndex: 0 }, base)).toBeNull()
+  })
+
+  it('only the organizer may swap or move', () => {
+    const s = fresh(6)
+    const swap: RouletteAction = { type: 'swap', court: 0, out: onCourt(s, 0)[0]!, in: s.queue[0]! }
+    const move: RouletteAction = { type: 'move', playerId: s.queue[0]!, toIndex: 1 }
+    expect(allowed(swap, { ...org, session: s })).toBe(true)
+    expect(allowed(move, { ...org, session: s })).toBe(true)
+    const member = { me: s.queue[0]!, organizerId: 'boss', session: s }
+    expect(allowed(swap, member)).toBe(false)
+    expect(allowed(move, member)).toBe(false)
+  })
+})

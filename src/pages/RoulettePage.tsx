@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Minus, Plus, Shuffle, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { ArrowLeftRight, ChevronDown, ChevronUp, Minus, Plus, Shuffle, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { useGame } from '../app/games'
 import { FindGroupCard, useMyGroups } from '../app/groups'
 import { useGroupLeague } from '../app/league'
 import type { SharedState } from '../app/rouletteStore'
@@ -11,6 +12,7 @@ import { Avatar } from '../components/Avatar'
 import { Sheet } from '../components/Sheet'
 import { startMatch } from '../db/repo'
 import { db, type MatchRow, type PlayerRow } from '../db/schema'
+import { lineup } from '../domain/games'
 import { courtSize, pairKey, sessionPlayers, startSession, type RouletteMode } from '../domain/roulette'
 import { allowed, newSeed, type BaseOptions, type RouletteAction } from '../domain/rouletteActions'
 import type { MatchFormat, Teams } from '../domain/types'
@@ -116,6 +118,15 @@ function Setup({ groupId, onSpin }: { groupId: string; onSpin: (s: SharedState) 
   const [target, setTarget] = useState(11)
   const [courts, setCourts] = useState(1)
   const [mode, setMode] = useState<RouletteMode>('random')
+  // From a game's "Start Roulette": tick its Going players once (not the waitlist).
+  const gameId = new URLSearchParams(useLocation().search).get('game')
+  const prefilled = useRef(false)
+  const prefill = (going: string[]) => {
+    if (prefilled.current || players.length === 0) return
+    prefilled.current = true
+    const inGroup = new Set(players.map((p) => p.id))
+    setHere(new Set(going.filter((id) => inGroup.has(id)).slice(0, MAX_PLAYERS)))
+  }
 
   const size = courtSize(format)
   const present = players.filter((p) => here.has(p.id)).map((p) => p.id)
@@ -142,6 +153,7 @@ function Setup({ groupId, onSpin }: { groupId: string; onSpin: (s: SharedState) 
       <PageHeader title="Roulette" />
       <p className="text-[0.9375rem] text-muted">Pick who's here, then spin. Everyone in the group sees the courts.</p>
 
+      {gameId && players.length > 0 && <GoingFromGame gameId={gameId} groupId={groupId} onGoing={prefill} />}
       <Card as="section" aria-label="Who's here" className="mt-5 p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-[0.9375rem] font-semibold">Who's here? <span className="font-normal text-muted">{present.length} picked</span></h2>
@@ -200,6 +212,15 @@ function Setup({ groupId, onSpin }: { groupId: string; onSpin: (s: SharedState) 
 }
 
 /** One labelled setting in the Game card. */
+/** Loads a game and reports its Going players (in order), if it belongs to this group. */
+function GoingFromGame({ gameId, groupId, onGoing }: { gameId: string; groupId: string; onGoing: (ids: string[]) => void }) {
+  const data = useGame(gameId)
+  useEffect(() => {
+    if (data && data.game.groupId === groupId) onGoing(lineup(data.rsvps, data.game.cap).in)
+  }, [data, groupId, onGoing])
+  return null
+}
+
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div>
@@ -229,6 +250,8 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
     new Map<string, MatchRow>(),
   )
   const [sheet, setSheet] = useState<null | 'end' | 'add' | 'organizer'>(null)
+  /** The court player the organizer is swapping out. */
+  const [swapping, setSwapping] = useState<{ court: number; out: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const name = (id: string) => byId.get(id)?.display_name ?? 'Player'
@@ -237,6 +260,14 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
   const canReshuffle = isOrganizer && session.courts.some((c) => c.teams && !c.matchId)
   const myCourt = session.courts.findIndex((c) => c.teams && [...c.teams.A, ...c.teams.B].includes(me))
   const myPlace = session.queue.indexOf(me)
+  const canSitOut = myPlace >= 0 && myPlace < session.queue.length - 1
+
+  /** To the back of the line. A member sends leave + arrive: the server lets only the organizer reorder the line. */
+  function sitOut() {
+    if (isOrganizer) return r.dispatch({ type: 'move', playerId: me, toIndex: session.queue.length - 1 })
+    r.dispatch({ type: 'remove', playerId: me, seed: newSeed() })
+    r.dispatch({ type: 'add', playerId: me, seed: newSeed() })
+  }
 
   async function start(i: number, teams: Teams) {
     if (!playerId) return
@@ -318,13 +349,25 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
                 <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                   {(['A', 'B'] as const).map((t, k) => (
                     <div key={t} className={`flex flex-col gap-1 ${k === 1 ? 'order-3 items-end text-right' : ''}`}>
-                      {c.teams![t].map((id) => (
-                        <span key={id} className="flex items-center gap-2 font-bold">
-                          {k === 0 && <Avatar avatar={byId.get(id)?.avatar ?? '?'} size="sm" />}
-                          <span className="truncate">{name(id)}</span>
-                          {k === 1 && <Avatar avatar={byId.get(id)?.avatar ?? '?'} size="sm" />}
-                        </span>
-                      ))}
+                      {c.teams![t].map((id) => {
+                        const body = (
+                          <>
+                            {k === 0 && <Avatar avatar={byId.get(id)?.avatar ?? '?'} size="sm" />}
+                            <span className="truncate">{name(id)}</span>
+                            {k === 1 && <Avatar avatar={byId.get(id)?.avatar ?? '?'} size="sm" />}
+                          </>
+                        )
+                        return !c.matchId && session.queue.length > 0 && can({ type: 'swap', court: i, out: id, in: '' }) ? (
+                          <button key={id} aria-label={`Swap ${name(id)}`} onClick={() => setSwapping({ court: i, out: id })}
+                            className={`pressable flex min-h-11 max-w-full items-center gap-2 rounded-full font-bold ${k === 1 ? 'pl-2' : 'pr-2'}`}>
+                            {k === 1 && <ArrowLeftRight className="size-4 shrink-0 text-muted" aria-hidden />}
+                            {body}
+                            {k === 0 && <ArrowLeftRight className="size-4 shrink-0 text-muted" aria-hidden />}
+                          </button>
+                        ) : (
+                          <span key={id} className="flex items-center gap-2 font-bold">{body}</span>
+                        )
+                      })}
                       {match && <span className="numeric text-5xl leading-none font-semibold">{t === 'A' ? match.score_a : match.score_b}</span>}
                     </div>
                   ))}
@@ -377,6 +420,18 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
                 <span className="w-5 text-sm font-bold text-muted">{k + 1}</span>
                 <Avatar avatar={byId.get(id)?.avatar ?? '?'} size="sm" />
                 <span className="flex-1 truncate font-bold">{name(id)}</span>
+                {isOrganizer && k > 0 && (
+                  <button aria-label={`Move ${name(id)} up`} className="grid size-11 place-items-center rounded-full hover:bg-white/10"
+                    onClick={() => r.dispatch({ type: 'move', playerId: id, toIndex: k - 1 })}>
+                    <ChevronUp className="size-5" aria-hidden />
+                  </button>
+                )}
+                {isOrganizer && k < session.queue.length - 1 && (
+                  <button aria-label={`Move ${name(id)} down`} className="grid size-11 place-items-center rounded-full hover:bg-white/10"
+                    onClick={() => r.dispatch({ type: 'move', playerId: id, toIndex: k + 1 })}>
+                    <ChevronDown className="size-5" aria-hidden />
+                  </button>
+                )}
                 {isOrganizer && id !== me && (
                   <button aria-label={`${name(id)} left`} className="grid size-11 place-items-center rounded-full hover:bg-white/10"
                     onClick={() => r.dispatch({ type: 'remove', playerId: id, seed: newSeed() })}>
@@ -386,6 +441,9 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
               </li>
             ))}
           </ol>
+        )}
+        {canSitOut && (
+          <button className="btn btn-ghost mt-3 w-full" onClick={sitOut}>Sit out a round</button>
         )}
         {session.leaving.length > 0 && (
           <p className="mt-2 text-sm text-muted">Leaving after this game: {session.leaving.map(name).join(', ')}</p>
@@ -410,6 +468,22 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
           ))}
         </ul>
       </Sheet>
+
+      {isOrganizer && (
+      <Sheet open={!!swapping} onClose={() => setSwapping(null)} title={swapping ? `Swap ${name(swapping.out)} for…` : ''}>
+        <p className="mb-4 text-sm text-muted">They take this spot on Court {(swapping?.court ?? 0) + 1}. {swapping ? name(swapping.out) : ''} takes their place in the line.</p>
+        <ul className="flex flex-col gap-2">
+          {session.queue.map((id) => (
+            <li key={id}>
+              <button aria-label={name(id)} className="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface px-3 font-bold"
+                onClick={() => { if (swapping) r.dispatch({ type: 'swap', court: swapping.court, out: swapping.out, in: id }); setSwapping(null) }}>
+                <Avatar avatar={byId.get(id)?.avatar ?? '?'} size="sm" /> {name(id)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
+      )}
 
       <Sheet open={sheet === 'organizer'} onClose={() => setSheet(null)} title="Who organizes now?">
         <p className="mb-4 text-sm text-muted">They can re-shuffle, add people and end the session. You stay a player.</p>

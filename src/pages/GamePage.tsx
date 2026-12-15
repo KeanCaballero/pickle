@@ -1,3 +1,4 @@
+import { Shuffle } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
@@ -95,6 +96,9 @@ function GameView({ game, rsvps, store }: { game: Game; rsvps: Rsvp[]; store: Ga
       {section("Can't", l.no)}
       {rsvps.length === 0 && <p className="mt-6 text-muted">No answers yet.</p>}
 
+      {open && (
+        <Button variant="ghost" icon={Shuffle} className="mt-6 w-full" to={`/play?group=${game.groupId}&game=${game.id}`}>Start Roulette</Button>
+      )}
       {isHost && open && (
         <section aria-label="Host" className="mt-8 grid gap-2">
           <Button variant="ghost" to={`/games/${game.id}/edit`}>Edit</Button>

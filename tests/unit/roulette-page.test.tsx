@@ -3,12 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from '../../src/app/App'
+import { demoGames } from '../../src/app/gameStore'
 import { createLocalGroup, createLocalPlayer, enterFinalScore, joinLocalGroup } from '../../src/db/repo'
 import { db } from '../../src/db/schema'
 
 const SESSION_KEY = 'pickle.session.player_id'
 const NAMES = ['Kean', 'Alex', 'Mark', 'Jay', 'Sam', 'Lea']
 let ids: Record<string, string> = {}
+let gid = ''
 
 async function seed() {
   await Promise.all(db.tables.map((t) => t.clear()))
@@ -17,6 +19,7 @@ async function seed() {
   for (const name of NAMES) ids[name] = (await createLocalPlayer(db, { display_name: name, avatar: '🥒', pin: '123456' })).id
   const g = await createLocalGroup(db, { name: 'Crew', created_by: ids.Kean! })
   for (const n of NAMES.slice(1)) await joinLocalGroup(db, g.id, ids[n]!)
+  gid = g.id
   localStorage.setItem(SESSION_KEY, ids.Kean!)
 }
 
@@ -297,5 +300,87 @@ describe('Roulette with two groups (M9 Part 2)', { timeout: 60_000 }, () => {
     await createLocalGroup(db, { name: 'Tuesday', created_by: ids.Kean! })
     await spin(user)
     expect(screen.getByRole('combobox', { name: 'Which group?' })).toBeInTheDocument()
+  })
+})
+
+describe('Roulette controls (M10 Part 2)', { timeout: 60_000 }, () => {
+  const line = () => screen.getByRole('region', { name: /sitting out/i })
+  /** Names in the waiting line, front first. */
+  const lineOrder = () => within(line()).getAllByRole('listitem').map((li) => NAMES.find((n) => li.textContent?.includes(n))!)
+
+  it('the organizer swaps a player on an unstarted court for someone waiting', async () => {
+    const user = userEvent.setup()
+    const court = await spin(user)
+    const out = namesIn(court)[0]!
+    const [first] = lineOrder()
+    await user.click(within(court).getByRole('button', { name: `Swap ${out}` }))
+    const sheet = await screen.findByRole('dialog', { name: `Swap ${out} for…` })
+    await user.click(within(sheet).getByRole('button', { name: first! }))
+    await waitFor(() => expect(namesIn(screen.getByRole('region', { name: 'Court 1' }))).toContain(first))
+    expect(lineOrder()[0]).toBe(out)
+  })
+
+  it('the organizer moves a waiting player; the ends have no button past them', async () => {
+    const user = userEvent.setup()
+    await spin(user)
+    const [a, b] = lineOrder()
+    expect(within(line()).queryByRole('button', { name: `Move ${a} up` })).toBeNull()
+    expect(within(line()).queryByRole('button', { name: `Move ${b} down` })).toBeNull()
+    await user.click(within(line()).getByRole('button', { name: `Move ${a} down` }))
+    await waitFor(() => expect(lineOrder()).toEqual([b, a]))
+  })
+
+  it('no swaps once a court has started', async () => {
+    const user = userEvent.setup()
+    const court = await spin(user)
+    await user.click(within(court).getByRole('button', { name: /start/i }))
+    await within(court).findByText(/live/i)
+    expect(within(court).queryByRole('button', { name: /^swap /i })).toBeNull()
+  })
+
+  it('a waiting member sits out a round and goes to the back; they see no swap or move buttons', async () => {
+    const user = userEvent.setup()
+    await spin(user)
+    // Put a member (not Kean) at the front of the line.
+    const member = lineOrder().find((n) => n !== 'Kean')!
+    if (lineOrder()[0] !== member) await user.click(within(line()).getByRole('button', { name: `Move ${member} up` }))
+    await waitFor(() => expect(lineOrder()[0]).toBe(member))
+
+    document.body.innerHTML = ''
+    localStorage.setItem(SESSION_KEY, ids[member]!)
+    at('/play')
+    const court = await courtWithNames()
+    expect(within(court).queryByRole('button', { name: /^swap /i })).toBeNull()
+    expect(within(line()).queryByRole('button', { name: /^move /i })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Sit out a round' }))
+    await waitFor(() => expect(lineOrder().at(-1)).toBe(member))
+    expect(screen.queryByRole('button', { name: 'Sit out a round' })).toBeNull()
+  })
+})
+
+describe('Roulette from a game (M10 Part 2)', { timeout: 60_000 }, () => {
+  const picked = async () => {
+    const section = await screen.findByRole('region', { name: "Who's here" }, SLOW)
+    await waitFor(() => expect(within(section).getAllByRole('button', { pressed: false }).length + within(section).queryAllByRole('button', { pressed: true }).length).toBeGreaterThanOrEqual(NAMES.length), SLOW)
+    return within(section).queryAllByRole('button', { pressed: true }).map((b) => b.textContent?.replace('🥒', '').trim())
+  }
+
+  it("ticks the game's Going players only: not the waitlist, maybe or no answer", async () => {
+    const r = await demoGames.post({ groupId: gid, startsAt: new Date(Date.now() + 3_600_000).toISOString(), tz: 'Asia/Manila', place: 'Rizal', note: '', cap: 3 })
+    if (!r.ok) throw new Error(r.error)
+    const answers: [string, 'going' | 'maybe'][] = [['Kean', 'going'], ['Alex', 'going'], ['Mark', 'going'], ['Jay', 'going'], ['Sam', 'maybe']]
+    for (const [n, a] of answers) {
+      localStorage.setItem(SESSION_KEY, ids[n]!)
+      await demoGames.answer(r.id, a)
+      await new Promise((done) => setTimeout(done, 5)) // distinct answer times: the order is who said going first
+    }
+    localStorage.setItem(SESSION_KEY, ids.Kean!)
+    at(`/play?group=${gid}&game=${r.id}`)
+    await waitFor(async () => expect((await picked()).sort()).toEqual(['Alex', 'Kean', 'Mark']), SLOW)
+  })
+
+  it('a game that does not load leaves setup empty', async () => {
+    at(`/play?group=${gid}&game=nope`)
+    expect(await picked()).toEqual([])
   })
 })

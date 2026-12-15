@@ -216,3 +216,21 @@ describe('Home next game card', () => {
     expect(within(card).getByRole('button', { name: 'Going' })).toBeInTheDocument()
   })
 })
+
+describe('Start Roulette (M10 Part 2)', () => {
+  it('an upcoming game links to Roulette with its group and game', async () => {
+    const user = userEvent.setup()
+    const gid = await post()
+    renderAt(`/games/${gid}`)
+    await user.click(await screen.findByRole('link', { name: 'Start Roulette' }))
+    expect(screen.getByTestId('where')).toHaveTextContent(`/play?group=${groupId}&game=${gid}`)
+  })
+
+  it('a cancelled game has no Start Roulette', async () => {
+    const gid = await post()
+    await demoGames.cancel(gid)
+    renderAt(`/games/${gid}`)
+    await screen.findByText(/cancelled/i)
+    expect(screen.queryByRole('link', { name: 'Start Roulette' })).toBeNull()
+  })
+})
