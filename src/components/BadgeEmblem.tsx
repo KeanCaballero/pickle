@@ -43,6 +43,21 @@ export function BadgeEmblem({ id, earned, size = 'md' }: Props) {
           <stop offset="50%" stopColor="#f97316" />
           <stop offset="100%" stopColor="#fde047" />
         </linearGradient>
+        <linearGradient id="pk-ice" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#e0f2fe" />
+          <stop offset="50%" stopColor="#38bdf8" />
+          <stop offset="100%" stopColor="#1d4ed8" />
+        </linearGradient>
+        <linearGradient id="pk-obsidian" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#3b0764" />
+          <stop offset="50%" stopColor="#1e1b4b" />
+          <stop offset="100%" stopColor="#09090b" />
+        </linearGradient>
+        <linearGradient id="pk-duo" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#38bdf8" />
+          <stop offset="55%" stopColor="#2dd4bf" />
+          <stop offset="100%" stopColor="#cff26b" />
+        </linearGradient>
       </defs>
       {artwork(id)}
     </svg>
@@ -195,6 +210,102 @@ function artwork(id: string) {
           {/* Clasped shield */}
           <circle cx="32" cy="35" r="13" fill="#422006" stroke="url(#pk-gold)" strokeWidth="2.4" />
           <path d="M24 35 L29 40 L40 30" fill="none" stroke="#cff26b" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      )
+
+    case 'deuce-master':
+      return (
+        <g>
+          {/* Faceted ice crystal octagon */}
+          <polygon points="32,5 52,16 56,37 44,55 20,55 8,37 12,16" fill="url(#pk-ice)" stroke="#e0f2fe" strokeWidth="2" />
+          <polygon points="32,10 47,19 50,35 41,49 23,49 14,35 17,19" fill="#0f172a" opacity="0.82" />
+          <path d="M32 13 V50 M16 24 L48 40 M48 24 L16 40" stroke="#7dd3fc" strokeWidth="1.2" opacity="0.45" />
+          <text x="32" y="37" textAnchor="middle" fill="#e0f2fe" fontSize="13.5" fontWeight="900">+2</text>
+          <polygon points="32,12 34,16 38,16 35,19 36,23 32,20.5 28,23 29,19 26,16 30,16" fill="#fef08a" />
+        </g>
+      )
+
+    case 'blowout-5':
+      return (
+        <g>
+          {/* Kinetic smash shield */}
+          <path d="M32 6 L54 15 L49 42 L32 58 L15 42 L10 15 Z" fill="#18181b" stroke="url(#pk-fire)" strokeWidth="2.4" />
+          <path d="M24 14 L38 14 L31 30 L42 30 L24 50 L29 33 L19 33 Z" fill="url(#pk-fire)" stroke="#fef08a" strokeWidth="1.1" strokeLinejoin="round" />
+        </g>
+      )
+
+    case 'singles-10':
+      return (
+        <g>
+          {/* Crest */}
+          <path d="M32 7 L51 16 V36 C51 46 43 52 32 57 C21 52 13 46 13 36 V16 Z" fill="#0f172a" stroke="#38bdf8" strokeWidth="2.2" />
+          {/* Wolf/apex chevron fangs */}
+          <path d="M20 26 L32 16 L44 26 L40 34 L32 26 L24 34 Z" fill="url(#pk-ice)" />
+          <circle cx="32" cy="40" r="7" fill="url(#pk-silver)" stroke="#e0f2fe" strokeWidth="1.2" />
+          <text x="32" y="44" textAnchor="middle" fill="#0f172a" fontSize="10" fontWeight="900">1v1</text>
+        </g>
+      )
+
+    case 'streak-10':
+      return (
+        <g>
+          {/* Twin blazing phoenix wings */}
+          <path d="M18 32 C6 26 4 14 14 9 C14 17 18 22 25 24 Z" fill="url(#pk-fire)" />
+          <path d="M46 32 C58 26 60 14 50 9 C50 17 46 22 39 24 Z" fill="url(#pk-fire)" />
+          {/* Radiant flame shield */}
+          <path d="M32 6 C44 16 50 28 46 44 C43 52 37 56 32 58 C27 56 21 52 18 44 C14 28 20 16 32 6 Z" fill="url(#pk-fire)" stroke="#fef08a" strokeWidth="1.8" />
+          <circle cx="32" cy="35" r="11" fill="#18181b" stroke="#facc15" strokeWidth="1.8" />
+          <text x="32" y="39.5" textAnchor="middle" fill="#fef08a" fontSize="13.5" fontWeight="900">10</text>
+        </g>
+      )
+
+    case 'shutout-3':
+      return (
+        <g>
+          {/* Triple mythic aura flames */}
+          <path d="M18 22 C18 11 26 5 32 3 C38 5 46 11 46 22 Z" fill="#cff26b" opacity="0.88" />
+          {/* Golden wings */}
+          <path d="M17 28 L3 19 L8 31 L4 41 L19 45 Z" fill="url(#pk-mythic)" />
+          <path d="M47 28 L61 19 L56 31 L60 41 L45 45 Z" fill="url(#pk-mythic)" />
+          {/* Triple-star crown */}
+          <path d="M21 19 L25 10 L32 15 L39 10 L43 19 Z" fill="#fef08a" stroke="#a16207" strokeWidth="1.3" />
+          {/* 24k Golden Pickleball */}
+          <circle cx="32" cy="36" r="14.5" fill="url(#pk-mythic)" stroke="#713f12" strokeWidth="1.8" />
+          <circle cx="27" cy="32" r="2" fill="#713f12" opacity="0.65" />
+          <circle cx="37" cy="32" r="2" fill="#713f12" opacity="0.65" />
+          <circle cx="32" cy="37" r="2" fill="#713f12" opacity="0.65" />
+          <circle cx="28" cy="42" r="1.8" fill="#713f12" opacity="0.65" />
+          <circle cx="36" cy="42" r="1.8" fill="#713f12" opacity="0.65" />
+          <rect x="20" y="48" width="24" height="9" rx="4" fill="#111311" stroke="#facc15" strokeWidth="1.4" />
+          <text x="32" y="54.8" textAnchor="middle" fill="#fef08a" fontSize="7.5" fontWeight="900">×3 ZERO</text>
+        </g>
+      )
+
+    case 'partner-15':
+      return (
+        <g>
+          {/* Twin orbital ring */}
+          <ellipse cx="32" cy="32" rx="24" ry="13" transform="rotate(-24 32 32)" fill="none" stroke="url(#pk-duo)" strokeWidth="2.5" />
+          <ellipse cx="32" cy="32" rx="24" ry="13" transform="rotate(24 32 32)" fill="none" stroke="#c084fc" strokeWidth="2" opacity="0.85" />
+          {/* Dual partner orbs */}
+          <circle cx="22" cy="24" r="7" fill="#38bdf8" stroke="#e0f2fe" strokeWidth="1.6" />
+          <circle cx="42" cy="40" r="7" fill="#cff26b" stroke="#f7fee7" strokeWidth="1.6" />
+          {/* Center diamond core */}
+          <polygon points="32,20 42,32 32,44 22,32" fill="#18181b" stroke="url(#pk-duo)" strokeWidth="2" />
+          <text x="32" y="36" textAnchor="middle" fill="#f8fafc" fontSize="11.5" fontWeight="900">15</text>
+        </g>
+      )
+
+    case 'wins-100':
+      return (
+        <g>
+          {/* Obsidian & 24k Gold Royal Crest */}
+          <path d="M16 49 C7 39 7 22 17 13 M48 49 C57 39 57 22 47 13" fill="none" stroke="url(#pk-gold)" strokeWidth="3.4" strokeLinecap="round" />
+          <path d="M32 6 L50 15 V36 C50 47 42 54 32 59 C22 54 14 47 14 36 V15 Z" fill="url(#pk-obsidian)" stroke="url(#pk-gold)" strokeWidth="2.6" />
+          <path d="M22 21 L26 12 L32 17 L38 12 L42 21 Z" fill="url(#pk-gold)" stroke="#fef08a" strokeWidth="1" />
+          <text x="32" y="39" textAnchor="middle" fill="#fef08a" fontSize="14" fontWeight="900">100</text>
+          <rect x="19" y="44" width="26" height="8.5" rx="3" fill="url(#pk-gold)" />
+          <text x="32" y="50.5" textAnchor="middle" fill="#1c1917" fontSize="6.5" fontWeight="900">CENTURION</text>
         </g>
       )
 

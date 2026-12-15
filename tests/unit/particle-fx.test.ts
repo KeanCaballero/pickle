@@ -29,9 +29,13 @@ const ctx = (overrides: Partial<FxUnlockContext> = {}): FxUnlockContext => ({
 })
 
 describe('particleFx domain (M18–M22 Cosmetic Families)', () => {
-  it('defines all 23 cosmetics (11 new family skins + 12 upgraded classics) across 4 families', () => {
-    expect(PARTICLE_FX).toHaveLength(23)
+  it('defines all 27 cosmetics (4 achievement-unlocked signatures + 11 family skins + 12 upgraded classics) across 4 families', () => {
+    expect(PARTICLE_FX).toHaveLength(27)
     expect(PARTICLE_FX.map((f) => f.id)).toEqual([
+      'phoenix-overdrive',
+      'golden-pickle',
+      'duo-resonance',
+      'obsidian-crown',
       'neon-court',
       'champions-arrival',
       'rally-velocity',
@@ -142,6 +146,13 @@ describe('particleFx domain (M18–M22 Cosmetic Families)', () => {
     expect(resolveEquippedFx('prism-nova', aura('rare', 4))?.id).toBe('frost-shards')
     expect(resolveEquippedFx('fan-favorite', ctx({ kudosReceived: 5 }))?.id).toBe('fan-favorite')
     expect(resolveEquippedFx('none', aura('mythic', 12))).toBeNull()
+  })
+
+  it('automatically unlocks signature VFX when their linked hard achievement is earned', () => {
+    const phoenix = PARTICLE_FX.find((f) => f.id === 'phoenix-overdrive')!
+    expect(isFxUnlocked(phoenix, ctx({ aura: aura('epic', 10) }))).toBe(false)
+    expect(isFxUnlocked(phoenix, ctx({ aura: aura('common', 1), earnedBadgeIds: new Set(['streak-10']) }))).toBe(true)
+    expect(fxProgress(phoenix, ctx({ earnedBadgeIds: new Set(['streak-10']) })).unlocked).toBe(true)
   })
 
   it('defines a themed interactive burst palette for every one of the 23 cosmetics', () => {

@@ -24,7 +24,7 @@ describe('achievements', () => {
   it('returns every badge, in BADGES order, locked with no games', () => {
     const all = achievements([], ME)
     expect(all.map((b) => b.id)).toEqual(BADGES.map((b) => b.id))
-    expect(all).toHaveLength(11)
+    expect(all).toHaveLength(18)
     for (const b of all) expect(b).toMatchObject({ progress: 0, earnedAt: null })
   })
 
@@ -85,5 +85,41 @@ describe('achievements', () => {
     expect(profileAura(achievements([game(1, true, { a: 11, b: 5 })], 'me'))).toMatchObject({ tier: 'common', label: 'Starter aura', badgeTitle: 'First win', xp: 100 })
     expect(profileAura(achievements([game(1, true, { a: 11, b: 9 })], 'me'))).toMatchObject({ tier: 'rare', label: 'Rare aura', badgeTitle: 'Nail-biter', xp: 500 })
     expect(profileAura(achievements([game(1, true, { a: 11, b: 0 })], 'me'))).toMatchObject({ tier: 'mythic', label: 'Mythic aura', badgeTitle: 'Shutout', xp: 2600 })
+  })
+
+  it('tracks M25 prestige achievements (Deuce Ice, Dominator, Lone Wolf, Unstoppable, Golden Pickle, Dynamic Duo, Centurion)', () => {
+    // 3 overtime wins (>= 12 and both >= 10) earn Deuce Ice
+    const deuceGames = [
+      game(1, true, { a: 12, b: 10 }),
+      game(2, true, { a: 14, b: 12 }),
+      game(3, true, { a: 11, b: 9 }), // not overtime
+      game(4, true, { a: 13, b: 11 }),
+    ]
+    expect(get(deuceGames, 'deuce-master')).toMatchObject({ progress: 3, goal: 3 })
+    expect(dayOf(get(deuceGames, 'deuce-master').earnedAt)).toBe(4)
+
+    // 5 wins by 6+ points earn Dominator
+    const blowouts = Array.from({ length: 5 }, (_, i) => game(i + 1, true, { a: 11, b: 4 }))
+    expect(get(blowouts, 'blowout-5').earnedAt).not.toBeNull()
+
+    // 10 singles wins earn Lone Wolf and 10-win streak earns Unstoppable (unlocks phoenix-overdrive)
+    const tenSingles = Array.from({ length: 10 }, (_, i) => game(i + 1, true, { a: 11, b: 6 }))
+    expect(get(tenSingles, 'singles-10').earnedAt).not.toBeNull()
+    expect(get(tenSingles, 'streak-10')).toMatchObject({ progress: 10, goal: 10, unlocksFxId: 'phoenix-overdrive' })
+    expect(get(tenSingles, 'streak-10').earnedAt).not.toBeNull()
+
+    // 3 shutouts earn Golden Pickle (unlocks golden-pickle)
+    const shutouts = [game(1, true, { a: 11, b: 0 }), game(2, true, { a: 11, b: 0 }), game(3, true, { a: 11, b: 0 })]
+    expect(get(shutouts, 'shutout-3')).toMatchObject({ progress: 3, goal: 3, unlocksFxId: 'golden-pickle' })
+    expect(get(shutouts, 'shutout-3').earnedAt).not.toBeNull()
+
+    // 15 partner wins earn Dynamic Duo (unlocks duo-resonance)
+    const duo15 = Array.from({ length: 15 }, (_, i) => game(i + 1, true, { partner: 'p1' }))
+    expect(get(duo15, 'partner-15')).toMatchObject({ progress: 15, goal: 15, unlocksFxId: 'duo-resonance' })
+    expect(get(duo15, 'partner-15').earnedAt).not.toBeNull()
+
+    // Centurion definition links obsidian-crown
+    const centurion = BADGES.find((b) => b.id === 'wins-100')!
+    expect(centurion.unlocksFxId).toBe('obsidian-crown')
   })
 })

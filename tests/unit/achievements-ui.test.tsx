@@ -33,7 +33,7 @@ describe('Achievements (M11)', { timeout: 90_000 }, () => {
   it('Me shows how many are earned and the earned badges, newest first', async () => {
     at('/me')
     const s = await achievements()
-    expect(await within(s).findByText('2 of 11', {}, WAIT)).toBeInTheDocument()
+    expect(await within(s).findByText('2 of 18', {}, WAIT)).toBeInTheDocument()
     expect(tiles(s).map((t) => t.textContent)).toEqual(['Nail-biter', 'First win'])
   })
 
@@ -41,22 +41,23 @@ describe('Achievements (M11)', { timeout: 90_000 }, () => {
     const user = userEvent.setup()
     at('/me')
     const s = await achievements()
-    await within(s).findByText('2 of 11', {}, WAIT)
+    await within(s).findByText('2 of 18', {}, WAIT)
     await user.click(within(s).getByRole('button', { name: 'See all' }))
     const sheet = await screen.findByRole('dialog', { name: 'Achievements' })
     const rows = within(sheet).getAllByRole('listitem')
-    expect(rows).toHaveLength(11)
+    expect(rows).toHaveLength(18)
     const row = (title: string) => rows.find((r) => within(r).queryByText(title))!
     expect(row('First win')).toHaveTextContent(/earned/i)
     expect(row('Perfect partner')).toHaveTextContent('3/5')
     expect(row('10 games')).toHaveTextContent('4/10')
+    expect(row('Unstoppable')).toHaveTextContent(/Phoenix Overdrive/i)
   })
 
   it('with no games yet, the first badges show as not earned', async () => {
     localStorage.setItem(SESSION_KEY, id.Lea!)
     at('/me')
     const s = await achievements()
-    expect(await within(s).findByText('0 of 11', {}, WAIT)).toBeInTheDocument()
+    expect(await within(s).findByText('0 of 18', {}, WAIT)).toBeInTheDocument()
     const t = tiles(s)
     expect(t).toHaveLength(4)
     expect(t[0]).toHaveTextContent('First win')
@@ -66,6 +67,6 @@ describe('Achievements (M11)', { timeout: 90_000 }, () => {
   it("another player's page shows their badges too", async () => {
     at(`/players/${id.Mariel}`)
     const s = await achievements()
-    expect(await within(s).findByText('2 of 11', {}, WAIT)).toBeInTheDocument()
+    expect(await within(s).findByText('2 of 18', {}, WAIT)).toBeInTheDocument()
   })
 })

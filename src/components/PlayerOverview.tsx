@@ -97,7 +97,8 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
   const extra = older.id === id ? older : { id, items: [], done: false }
   const items = [...(history?.data ?? []), ...extra.items]
   const allItems = playerGames?.items ?? items
-  const aura = profileAura(achievements(allItems.map(toAchievementMatch), id))
+  const allBadges = achievements(allItems.map(toAchievementMatch), id)
+  const aura = profileAura(allBadges)
   const allRms = allItems.filter((it) => it.match.winner && it.match.finished_at).map(toRivalryMatch)
   const kudosSummary = summaryFor(id)
   const preStreak = longestWinStreak(allItems, id)
@@ -108,6 +109,7 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
     maxRivalMatches: maxRivalGames,
     bestStreak: preStreak,
     seasonChampionCount: seasonTitles,
+    earnedBadgeIds: new Set(allBadges.filter((b) => b.earnedAt).map((b) => b.id)),
   }
   const { activeFx, setEquippedFx } = useEquippedFx(id, fxCtx)
 
