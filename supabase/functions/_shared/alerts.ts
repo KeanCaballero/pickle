@@ -2,7 +2,7 @@
 // Pure (no Deno, no IO) so the app's unit tests cover it.
 // Design: docs/superpowers/specs/2026-12-05-m7-alerts-design.md
 
-export type AlertKind = 'court' | 'next' | 'session' | 'organizer' | 'reminder'
+export type AlertKind = 'court' | 'next' | 'session' | 'organizer' | 'reminder' | 'games' | 'in'
 
 interface Teams { A: string[]; B: string[] }
 export interface BoardState {
@@ -139,4 +139,52 @@ export function computeTournamentAlerts(e: TournamentEvent, ctx: { nameOf: (play
     }
   }
   return alerts
+}
+
+// --- games (M10) -----------------------------------------------------------------
+
+/** What the m10_games migration stores in push_events.new_state (kind 'game'). */
+export interface GameAlertState {
+  event: 'posted' | 'cancelled' | 'in' | 'reminder'
+  /** Who to tell (worked out in SQL). */
+  players: string[]
+  startsAt: string
+  /** The poster's time zone, so "Sun 7:00 pm" is their local time. */
+  tz: string
+  place: string
+  groupName: string
+}
+
+function format(startsAt: string, tz: string, opts: Intl.DateTimeFormatOptions): string {
+  const d = new Date(startsAt)
+  let out: string
+  try {
+    out = new Intl.DateTimeFormat('en-US', { ...opts, timeZone: tz }).format(d)
+  } catch {
+    out = new Intl.DateTimeFormat('en-US', { ...opts, timeZone: 'UTC' }).format(d)
+  }
+  return out.replace(/[\u202f\u00a0]/g, ' ').replace(/ AM$/, ' am').replace(/ PM$/, ' pm')
+}
+
+/** "Sun 7:00 pm" in the game's time zone. */
+export function gameWhen(startsAt: string, tz: string): string {
+  return format(startsAt, tz, { weekday: 'short', hour: 'numeric', minute: '2-digit' }).replace(',', '')
+}
+
+const gameTime = (startsAt: string, tz: string) => format(startsAt, tz, { hour: 'numeric', minute: '2-digit' })
+
+/** New game, the 1-hour reminder, "You're in" and "Game cancelled". The actor gets nothing. */
+export function computeGameAlerts(gameId: string, s: GameAlertState, actor: string | null): Alert[] {
+  const when = gameWhen(s.startsAt, s.tz)
+  const text: Record<GameAlertState['event'], { kind: AlertKind; title: string; body: string }> = {
+    posted: { kind: 'games', title: `New game: ${when}`, body: `${s.groupName} at ${s.place}. Are you in?` },
+    reminder: { kind: 'reminder', title: 'Starts in 1 hour', body: `${s.place} at ${gameTime(s.startsAt, s.tz)}. See you on court.` },
+    in: { kind: 'in', title: "You're in", body: `A spot opened for ${when} at ${s.place}.` },
+    cancelled: { kind: 'games', title: 'Game cancelled', body: `${s.groupName}: ${when} at ${s.place} is off.` },
+  }
+  const t = text[s.event]
+  if (!t) return []
+  return s.players
+    .filter((id) => id !== actor)
+    .map((playerId) => ({ playerId, ...t, url: `/games/${gameId}`, tag: `game-${s.event}-${gameId}` }))
 }
