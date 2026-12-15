@@ -39,8 +39,11 @@ const ANSWERS: [Answer, string][] = [['going', 'Going'], ['maybe', 'Maybe'], ['n
 export function AnswerButtons({ gameId, current, store = gameStore }: { gameId: string; current: Answer | null; store?: GameStore }) {
   const waiting = useWaitingAnswer(gameId)
   const [busy, setBusy] = useState<Answer | null>(null)
+  // The last answer saved from here, shown until the stored answer catches up.
+  const [saved, setSaved] = useState<{ answer: Answer; over: Answer | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const shown = waiting.pending ?? busy ?? current
+  const recent = saved && saved.over === current ? saved.answer : null
+  const shown = waiting.pending ?? busy ?? recent ?? current
 
   async function pick(a: Answer) {
     if (busy) return
@@ -48,7 +51,8 @@ export function AnswerButtons({ gameId, current, store = gameStore }: { gameId: 
     setError(null)
     const r = await answerGame(gameId, a, store)
     setBusy(null)
-    if (!r.ok) setError(r.error)
+    if (r.ok) setSaved({ answer: a, over: current })
+    else setError(r.error)
   }
 
   return (

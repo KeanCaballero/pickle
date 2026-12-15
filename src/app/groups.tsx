@@ -221,7 +221,7 @@ export function GroupChoiceSheet() {
   )
 }
 
-const joinLink = (code: string) => `${location.origin}/join/${code}`
+const joinLink = (code: string) => `${location.origin}/join/${encodeURIComponent(code)}`
 
 /** Share the join link (copy where the phone can't share). */
 function ShareLink({ code, groupName }: { code: string; groupName: string }) {

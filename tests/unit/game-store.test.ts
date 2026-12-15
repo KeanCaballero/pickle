@@ -87,4 +87,25 @@ describe('answers tapped offline', () => {
     await answerGame('g-3', 'going', store)
     expect(failedAnswer('g-3')).toBeNull()
   })
+
+  it("on a shared phone, a waiting answer is never sent as the next player", async () => {
+    const sent: string[] = []
+    const store = {
+      answer: async () => {
+        sent.push(localStorage.getItem('pickle.session.player_id')!)
+        return { ok: true }
+      },
+    } as unknown as GameStore
+    setOnline(false)
+    await answerGame('g-4', 'going', store)
+    localStorage.setItem('pickle.session.player_id', 'p-mariel') // Switch player
+    setOnline(true)
+    await flushAnswers(store)
+    expect(sent).toEqual([])
+    expect(pendingAnswer('g-4')).toBeNull() // not Mariel's answer
+    localStorage.setItem('pickle.session.player_id', ME) // Kean signs back in
+    expect(pendingAnswer('g-4')).toBe('going')
+    await flushAnswers(store)
+    expect(sent).toEqual([ME])
+  })
 })

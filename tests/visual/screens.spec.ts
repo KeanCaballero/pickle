@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { seedDemo, seedLiveMatch, seedTournament } from './seed'
+import { seedDemo, seedGame, seedLiveMatch, seedTournament } from './seed'
 
 /** Mariel's id (for the player page). By name: ids are random, so "the first other player" changed run to run. */
 const otherPlayer = (page: Page) => page.evaluate(async () => {
@@ -48,6 +48,19 @@ const CHECKS: Record<string, (page: Page) => Promise<void>> = {
     await expect(page.locator('[data-rank-meta]').first()).toBeVisible()
   },
   // Audit 22: New match is on screen without scrolling.
+  game: async (page) => {
+    await expect(page.getByRole('list', { name: 'Waitlist' })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Going (4/4)' })).toBeVisible()
+  },
+  'game-form': async (page) => {
+    await expect(page.getByRole('button', { name: 'Post game' })).toBeVisible()
+  },
+  invite: async (page) => {
+    await page.getByRole('button', { name: 'Invite' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Invite players' })
+    await sheet.getByRole('button', { name: 'Show group code' }).click()
+    await expect(sheet.getByRole('img', { name: /^QR code to join / })).toBeVisible()
+  },
   home: async (page) => {
     await expect(page.getByRole('link', { name: 'New match' })).toBeInViewport({ ratio: 1 })
   },
@@ -98,6 +111,9 @@ const SCREENS: [name: string, path: (groupId: string, page: Page) => string | Pr
   ['history', () => '/matches'],
   ['player', async (_, page) => `/players/${await otherPlayer(page)}`],
   ['tournament', async (g, page) => `/tournaments/${await seedTournament(page, g)}`],
+  ['game', async (g, page) => `/games/${await seedGame(page, g)}`],
+  ['game-form', (g) => `/groups/${g}/games/new`],
+  ['invite', (g) => `/groups/${g}`],
   ['groups-split', (g) => `/groups/${g}`, { tabletOnly: true }],
   ['profiles-empty', () => '/profiles', { seed: false, nav: false }],
   ['create-profile', () => '/create-profile', { nav: false }],

@@ -90,3 +90,28 @@ export async function seedTournament(page: Page, groupId: string): Promise<strin
     return r.id as string
   }, groupId)
 }
+
+/**
+ * A game for the game screen: Sunday 7 pm at Rizal courts, room for 4, five going
+ * (so one is on the waitlist) and one maybe. Written straight to the demo store
+ * with fixed answer times, because the frozen clock would tie them. Returns its id.
+ */
+export async function seedGame(page: Page, groupId: string): Promise<string> {
+  return page.evaluate(async (gid) => {
+    const schemaUrl = '/src/db/schema.ts'
+    const { db } = await import(/* @vite-ignore */ schemaUrl)
+    const players = (await db.players.toArray()) as { id: string; display_name: string }[]
+    const id = (n: string) => players.find((p) => p.display_name === n)!.id
+    const game = {
+      id: 'game-sunday', groupId: gid, hostId: id('Kean'), startsAt: '2026-12-20T11:00:00.000Z', tz: 'Asia/Manila',
+      place: 'Rizal courts', note: 'Bring a light ball, the court is fast.', cap: 4, status: 'upcoming',
+    }
+    const going = ['Kean', 'Mariel', 'Mark', 'Jay', 'Sam']
+    const rsvps = [
+      ...going.map((n, i) => ({ playerId: id(n), answer: 'going', goingSince: new Date(Date.UTC(2026, 11, 14, 1, i)).toISOString() })),
+      { playerId: id('Ana'), answer: 'maybe', goingSince: null },
+    ]
+    localStorage.setItem('pickle.games', JSON.stringify({ games: { [game.id]: game }, rsvps: { [game.id]: rsvps } }))
+    return game.id
+  }, groupId)
+}

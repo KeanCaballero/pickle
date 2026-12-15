@@ -13,18 +13,30 @@ import { useMyGroups } from './groups'
 // --- answers waiting on this phone ---------------------------------------------
 
 const ANSWERS_KEY = 'pickle.gameAnswers'
+/** Answers per player: phones are shared, so one player's answer is never sent as another's. */
 interface Waiting { pending: Record<string, Answer>; failed: Record<string, string> }
-function readWaiting(): Waiting {
+type Stored = Waiting & { byPlayer?: Record<string, Waiting> }
+const signedIn = () => localStorage.getItem('pickle.session.player_id') ?? ''
+const empty = (): Waiting => ({ pending: {}, failed: {} })
+function readStored(): Stored {
   try {
-    const v = JSON.parse(localStorage.getItem(ANSWERS_KEY) ?? '') as Waiting
-    return { pending: v.pending ?? {}, failed: v.failed ?? {} }
+    return JSON.parse(localStorage.getItem(ANSWERS_KEY) ?? '') as Stored
   } catch {
-    return { pending: {}, failed: {} }
+    return empty()
   }
+}
+function readWaiting(): Waiting {
+  const s = readStored()
+  const mine = s.byPlayer?.[signedIn()]
+  if (mine) return { pending: mine.pending ?? {}, failed: mine.failed ?? {} }
+  // Older format (no owner): only shown until this player saves their own.
+  return s.byPlayer ? empty() : { pending: s.pending ?? {}, failed: s.failed ?? {} }
 }
 const answerListeners = new Set<() => void>()
 function writeWaiting(w: Waiting) {
-  localStorage.setItem(ANSWERS_KEY, JSON.stringify(w))
+  const s = readStored()
+  const byPlayer = { ...(s.byPlayer ?? {}), [signedIn()]: w }
+  localStorage.setItem(ANSWERS_KEY, JSON.stringify({ pending: {}, failed: {}, byPlayer }))
   for (const fn of answerListeners) fn()
 }
 
@@ -43,7 +55,10 @@ let flushing: Promise<void> | null = null
 export function flushAnswers(store: GameStore = gameStore): Promise<void> {
   if (flushing) return flushing
   const run = (async () => {
+    const owner = signedIn()
+    if (!owner) return
     for (const [id, a] of Object.entries(readWaiting().pending)) {
+      if (signedIn() !== owner) return // switched player: the rest wait for their owner
       const r = await store.answer(id, a)
       if (r === 'offline') continue
       const w = readWaiting()

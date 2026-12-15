@@ -56,6 +56,17 @@ describe('invite card', () => {
   })
 })
 
+describe('demo invite', () => {
+  it("the group's name is its code, so the QR link joins it", async () => {
+    const user = userEvent.setup()
+    localStorage.setItem(SESSION_KEY, me)
+    render(<MemoryRouter><GroupCodeCard group={group} /></MemoryRouter>)
+    await user.click(screen.getByRole('button', { name: 'Show group code' }))
+    expect(await screen.findByRole('img', { name: `QR code to join ${group.name}` })).toBeInTheDocument()
+    expect(screen.getByText(/\/join\/ABC234$/)).toBeInTheDocument()
+  })
+})
+
 describe('join link', () => {
   it('with no one signed in, keeps the code and goes to sign in', async () => {
     renderAt('/join/ABC234')

@@ -127,6 +127,23 @@ describe('the game page', () => {
     expect(await within(screen.getByRole('list', { name: /Going/ })).findByText('Kean')).toBeInTheDocument()
   })
 
+  it('the tapped answer stays pressed until the stored answer catches up', async () => {
+    const user = userEvent.setup()
+    const gid = await post()
+    // A store whose change feed is slow: the answer is saved, but the page isn't told yet.
+    const quiet = { ...demoGames, watch: () => () => {} }
+    render(
+      <SessionProvider>
+        <MemoryRouter initialEntries={[`/games/${gid}`]}>
+          <Routes><Route path="/games/:id" element={<GamePage store={quiet} />} /></Routes>
+        </MemoryRouter>
+      </SessionProvider>,
+    )
+    await user.click(await screen.findByRole('button', { name: 'Maybe' }))
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.getByRole('button', { name: 'Maybe' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('a full game puts you on the waitlist', async () => {
     const user = userEvent.setup()
     const gid = await post({ cap: 4 })
