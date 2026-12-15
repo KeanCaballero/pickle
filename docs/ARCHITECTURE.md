@@ -158,6 +158,20 @@ goal. The section sits in `PlayerOverview` (Me and every player page): up to
 four earned badges, newest first, and "See all" with progress. If later history
 pages couldn't load, it says some games aren't loaded yet.
 
+## Activity (M12)
+
+`/activity` lists the last 30 days in your groups, built on the phone; there's no server table.
+
+- **Sources:**
+  - finished matches and group members, from Dexie (synced);
+  - upcoming games, from `useGames`, with `createdAt`/`updatedAt` and `GameStore.myAnswers` (a queued offline answer wins);
+  - finished tournaments, from `useTournaments`, with `updatedAt`;
+  - your own badges, from `achievements()`.
+- **Assembly:** `buildActivity()` in `src/domain/activity.ts` is pure. Item ids are `kind:sourceId`, so a re-sync never duplicates an item.
+- **For you:** your results, games waiting for your answer, cancellations of games you said Going or Maybe to, your titles and your badges.
+- **Unread:** the Home bell shows a dot when a For-you item is newer than `pickle.activity.seen.<playerId>`, which is stamped when Activity loads. Read state is per phone.
+- **Limit:** game items exist only while the game is upcoming, because the games list only fetches games that haven't happened yet.
+
 ## Security headers
 
 `vercel.json` sends a CSP (`default-src 'self'`; `connect-src` only the app and
