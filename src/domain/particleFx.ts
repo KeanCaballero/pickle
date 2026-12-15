@@ -1,10 +1,17 @@
 /**
- * Profile Particle FX (M18 + M19): pure catalog, multi-track unlocks, progress,
- * and equip resolution.
+ * Profile Visual FX (M18–M22): Cosmetic Families (Court, Champion, Prestige, Motion),
+ * multi-track unlocks, progress, and equip resolution.
  */
 import type { BadgeRarity, ProfileAura } from './achievements'
 
 export type ParticleFxId =
+  // Top 5 signature cosmetics (M22)
+  | 'neon-court'
+  | 'champions-arrival'
+  | 'rally-velocity'
+  | 'emerald-prestige'
+  | 'bounce-theory'
+  // Upgraded classics (M18 + M19)
   | 'solar-embers'
   | 'plasma-arcs'
   | 'frost-shards'
@@ -18,17 +25,28 @@ export type ParticleFxId =
   | 'crown-fall'
   | 'void-aurora'
 
+export type FxFamily = 'court' | 'champion' | 'prestige' | 'motion'
+
+export const FX_FAMILY_LABEL: Record<FxFamily, string> = {
+  court: 'Court',
+  champion: 'Champion',
+  prestige: 'Prestige',
+  motion: 'Motion',
+}
+
 export type FxUnlockTrack = 'aura' | 'kudos' | 'rivalry' | 'streak' | 'season'
 
 export interface ParticleFxDef {
   id: ParticleFxId
   name: string
+  family: FxFamily
   rarity: BadgeRarity
   minLevel: number
   description: string
   track: FxUnlockTrack
   goal: number
   requirementText: string
+  isNew?: boolean
 }
 
 export interface FxUnlockContext {
@@ -48,12 +66,76 @@ export interface FxProgress {
 }
 
 export const PARTICLE_FX: readonly ParticleFxDef[] = [
+  // --- Top 5 Signature Cosmetics (M22) ---------------------------------------
+  {
+    id: 'neon-court',
+    name: 'Neon Court',
+    family: 'court',
+    rarity: 'epic',
+    minLevel: 6,
+    description: 'Perspective laser pickleball court lines with pulsing kitchen sweep.',
+    track: 'rivalry',
+    goal: 3,
+    requirementText: 'Play 3 games vs 1 rival or reach Epic aura',
+    isNew: true,
+  },
+  {
+    id: 'champions-arrival',
+    name: "Champion's Arrival",
+    family: 'champion',
+    rarity: 'mythic',
+    minLevel: 12,
+    description: 'Dual golden stadium spotlights and rising metallic foil sparks.',
+    track: 'season',
+    goal: 1,
+    requirementText: 'Win a Season Championship or reach Mythic aura',
+    isNew: true,
+  },
+  {
+    id: 'rally-velocity',
+    name: 'Rally Velocity',
+    family: 'motion',
+    rarity: 'rare',
+    minLevel: 3,
+    description: 'High-speed curved pickleball trajectories with fading lime trails.',
+    track: 'streak',
+    goal: 2,
+    requirementText: 'Reach a 2-game win streak or Rare aura',
+    isNew: true,
+  },
+  {
+    id: 'emerald-prestige',
+    name: 'Emerald Prestige',
+    family: 'prestige',
+    rarity: 'mythic',
+    minLevel: 14,
+    description: 'Gilded dark-emerald hex lattice with diagonal gold specular sweep.',
+    track: 'aura',
+    goal: 14,
+    requirementText: 'Unlock Mythic aura or reach Level 14',
+    isNew: true,
+  },
+  {
+    id: 'bounce-theory',
+    name: 'Bounce Theory',
+    family: 'court',
+    rarity: 'epic',
+    minLevel: 8,
+    description: 'Physics-driven pickleball bounces spawning concentric shockwaves.',
+    track: 'kudos',
+    goal: 8,
+    requirementText: 'Receive 8 kudos or reach Epic aura (Lvl 8)',
+    isNew: true,
+  },
+
+  // --- Upgraded Classics (M18 + M19, 60fps Canvas Engine) --------------------
   {
     id: 'solar-embers',
     name: 'Solar Embers',
+    family: 'prestige',
     rarity: 'mythic',
     minLevel: 12,
-    description: 'Rising golden embers and starburst sparks across your profile.',
+    description: 'Rising golden physics embers with glowing velocity trails.',
     track: 'aura',
     goal: 12,
     requirementText: 'Unlock Mythic aura or reach Level 12',
@@ -61,9 +143,10 @@ export const PARTICLE_FX: readonly ParticleFxDef[] = [
   {
     id: 'plasma-arcs',
     name: 'Plasma Arcs',
+    family: 'motion',
     rarity: 'epic',
     minLevel: 8,
-    description: 'Crackling violet and cyan electric arcs with neon sparks.',
+    description: 'Branching violet and cyan electric arcs with live spark nodes.',
     track: 'aura',
     goal: 8,
     requirementText: 'Unlock Epic aura or reach Level 8',
@@ -71,9 +154,10 @@ export const PARTICLE_FX: readonly ParticleFxDef[] = [
   {
     id: 'frost-shards',
     name: 'Frost Shards',
+    family: 'motion',
     rarity: 'rare',
     minLevel: 4,
-    description: 'Drifting crystalline ice shards and winter gleam.',
+    description: 'Tumbling crystalline ice prisms with crisp specular glints.',
     track: 'aura',
     goal: 4,
     requirementText: 'Unlock Rare aura or reach Level 4',
@@ -81,9 +165,10 @@ export const PARTICLE_FX: readonly ParticleFxDef[] = [
   {
     id: 'verdant-spores',
     name: 'Verdant Spores',
+    family: 'motion',
     rarity: 'common',
     minLevel: 1,
-    description: 'Glowing emerald firefly spores in gentle court drift.',
+    description: 'Drifting emerald court spores with soft parallax depth.',
     track: 'aura',
     goal: 1,
     requirementText: 'Earn any achievement badge',
@@ -91,9 +176,10 @@ export const PARTICLE_FX: readonly ParticleFxDef[] = [
   {
     id: 'prism-nova',
     name: 'Prism Nova',
+    family: 'prestige',
     rarity: 'mythic',
     minLevel: 12,
-    description: 'Counter-rotating golden prism geometry and radial flares.',
+    description: 'Counter-rotating golden prism geometry and orbital stardust.',
     track: 'aura',
     goal: 12,
     requirementText: 'Unlock Mythic aura or reach Level 12',
@@ -101,6 +187,7 @@ export const PARTICLE_FX: readonly ParticleFxDef[] = [
   {
     id: 'tidal-mist',
     name: 'Tidal Mist',
+    family: 'motion',
     rarity: 'epic',
     minLevel: 8,
     description: 'Layered iridescent violet-cyan wave currents and droplets.',
@@ -111,9 +198,10 @@ export const PARTICLE_FX: readonly ParticleFxDef[] = [
   {
     id: 'court-sparks',
     name: 'Court Sparks',
+    family: 'court',
     rarity: 'common',
     minLevel: 1,
-    description: 'Crisp volt-lime court sparks from fast kitchen rallies.',
+    description: 'Fast volt-lime kitchen rally streaks with impact shockwaves.',
     track: 'kudos',
     goal: 1,
     requirementText: 'Receive 1 kudos or earn any badge',
@@ -121,6 +209,7 @@ export const PARTICLE_FX: readonly ParticleFxDef[] = [
   {
     id: 'fan-favorite',
     name: 'Fan Favorite',
+    family: 'motion',
     rarity: 'rare',
     minLevel: 4,
     description: 'Warm coral and teal burst celebrated by teammates and rivals.',
@@ -131,9 +220,10 @@ export const PARTICLE_FX: readonly ParticleFxDef[] = [
   {
     id: 'rivalry-clash',
     name: 'Rivalry Clash',
+    family: 'champion',
     rarity: 'rare',
     minLevel: 4,
-    description: 'Facing crimson-and-cyan bolts from heated head-to-head series.',
+    description: 'Opposing crimson and cyan bolts from heated head-to-head series.',
     track: 'rivalry',
     goal: 5,
     requirementText: 'Play 5 games vs 1 rival or reach Rare aura (Lvl 4)',
@@ -141,9 +231,10 @@ export const PARTICLE_FX: readonly ParticleFxDef[] = [
   {
     id: 'hot-streak',
     name: 'Hot Streak',
+    family: 'champion',
     rarity: 'epic',
     minLevel: 8,
-    description: 'Blazing amber-magenta flame ribbons riding winning momentum.',
+    description: 'Blazing amber-crimson flame ribbons riding winning momentum.',
     track: 'streak',
     goal: 3,
     requirementText: 'Reach a 3-game win streak or Epic aura (Lvl 8)',
@@ -151,6 +242,7 @@ export const PARTICLE_FX: readonly ParticleFxDef[] = [
   {
     id: 'crown-fall',
     name: 'Crown Fall',
+    family: 'champion',
     rarity: 'mythic',
     minLevel: 12,
     description: 'Regal golden crowns and celebratory metallic foil shards.',
@@ -161,9 +253,10 @@ export const PARTICLE_FX: readonly ParticleFxDef[] = [
   {
     id: 'void-aurora',
     name: 'Void Aurora',
+    family: 'prestige',
     rarity: 'mythic',
     minLevel: 14,
-    description: 'Cosmic emerald-violet aurora ribbons with twinkling starlight.',
+    description: 'Flowing emerald-violet silk aurora ribbons over subtle starlight.',
     track: 'kudos',
     goal: 15,
     requirementText: 'Receive 15 kudos or reach Mythic aura / Level 14',

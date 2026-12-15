@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Share2, Sparkles } from 'lucide-react'
-import { useState } from 'react'
+import { Share2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePlayerGames } from '../app/analyticsHooks'
 import { useMyGroups } from '../app/groups'
@@ -23,7 +23,7 @@ import { Avatar, Button, Card, FormStrip, List, ListRow } from '../ui'
 import { Achievements, toAchievementMatch } from './Achievements'
 import { HistoryRow } from './HistoryRow'
 import { ParticleFxSheet } from './ParticleFxSheet'
-import { ParticleOverlay } from './ParticleOverlay'
+import { ParticleOverlay, type FxBurst } from './ParticleOverlay'
 import { PlayerStats } from './PlayerStats'
 import { ProfileKudos } from './ProfileKudos'
 import { RivalryPanel } from './RivalryPanel'
@@ -89,6 +89,10 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
   const [loading, setLoading] = useState(false)
   const [shareCard, setShareCard] = useState<ShareCardPayload | null>(null)
   const [fxOpen, setFxOpen] = useState(false)
+  const [fxBurst, setFxBurst] = useState<FxBurst | null>(null)
+  const [fxPointer, setFxPointer] = useState<{ x: number; y: number } | null>(null)
+  const [fxSwitching, setFxSwitching] = useState(false)
+  const prevFxRef = useRef<string | null>(null)
   const localMatchIds = useLiveQuery(async () => new Set(await db.matches.toCollection().primaryKeys()), [], new Set<string>())
   const extra = older.id === id ? older : { id, items: [], done: false }
   const items = [...(history?.data ?? []), ...extra.items]
@@ -106,6 +110,17 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
     seasonChampionCount: seasonTitles,
   }
   const { activeFx, setEquippedFx } = useEquippedFx(id, fxCtx)
+
+  useEffect(() => {
+    const nextId = activeFx?.id ?? null
+    if (prevFxRef.current !== null && prevFxRef.current !== nextId) {
+      setFxSwitching(true)
+      const t = window.setTimeout(() => setFxSwitching(false), 220)
+      prevFxRef.current = nextId
+      return () => window.clearTimeout(t)
+    }
+    prevFxRef.current = nextId
+  }, [activeFx?.id])
 
   if (local === null || !board || !history) return null
 
@@ -144,30 +159,49 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
 
   const displayTier = activeFx ? activeFx.rarity : aura.tier
   const auraCard = displayTier !== 'none' ? `pk-aura-${displayTier}` : ''
-  const auraAvatar = displayTier !== 'none' ? `pk-avatar-aura-${displayTier}` : ''
+  const winRate = entry && entry.wins + entry.losses > 0 ? entry.wins / (entry.wins + entry.losses) : 0
+  const ratingValue = entry?.rating ?? 1000
+  const onStreak = streak >= 2
 
   return (
     <div>
-      <Card data-aura={displayTier} className={`relative flex items-center gap-4 overflow-hidden p-4 ${auraCard}`}>
-        {activeFx && <ParticleOverlay id={activeFx.id} />}
-        <span className={`relative z-10 shrink-0 ${auraAvatar}`}>
-          <Avatar avatar={who.avatar} size="lg" />
-        </span>
+      <div
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest('button,a')) return
+          const r = e.currentTarget.getBoundingClientRect()
+          setFxBurst((b) => ({ x: e.clientX - r.left, y: e.clientY - r.top, seq: (b?.seq ?? 0) + 1 }))
+        }}
+        onPointerMove={(e) => {
+          if (e.pointerType !== 'mouse') return
+          const r = e.currentTarget.getBoundingClientRect()
+          setFxPointer({ x: (e.clientX - r.left) / Math.max(1, r.width), y: (e.clientY - r.top) / Math.max(1, r.height) })
+        }}
+        onPointerLeave={() => setFxPointer(null)}
+      >
+      <Card
+        data-aura={displayTier}
+        className={`relative flex items-center gap-4 overflow-hidden p-4 ${auraCard} ${onStreak ? 'pk-victory-pulse' : ''}`}
+      >
+        {activeFx && (
+          <ParticleOverlay
+            id={activeFx.id}
+            burst={fxBurst}
+            pointer={fxPointer}
+            className={`transition-opacity duration-200 ${fxSwitching ? 'opacity-0' : 'opacity-100'}`}
+          />
+        )}
+        <AvatarWithRing avatar={who.avatar} winRate={winRate} />
         <div className="relative z-10 min-w-0 flex-1">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {self && <p className="truncate text-[1.25rem] font-semibold">{who.display_name}</p>}
-            {aura.label && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-line bg-raised/90 px-2.5 py-0.5 text-xs font-semibold text-accent">
-                Lvl {aura.level} · {aura.label}
-              </span>
-            )}
-          </div>
-          <p className="text-[0.8125rem] font-semibold text-muted">{entry ? `#${entryIndex + 1} overall · ` : 'Not ranked yet · '}PickleRank</p>
-          <p className="numeric text-[2.5rem] leading-none font-semibold" aria-label={`PickleRank ${entry?.rating ?? 1000}`}>{entry?.rating ?? 1000}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
+          {self && <p className="truncate text-[1.25rem] font-semibold">{who.display_name}</p>}
+          <p className="text-[0.8125rem] font-semibold text-muted">
+            {entry ? `#${entryIndex + 1} overall · ` : 'Not ranked yet · '}PickleRank
+            {aura.label ? ` · Lvl ${aura.level} ${aura.label}` : ''}
+          </p>
+          <RankReveal value={ratingValue} />
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <ChampionBadge playerId={id} />
             {self && (
-              <Button variant="quiet" size="md" icon={Sparkles} onClick={() => setFxOpen(true)}>
+              <Button variant="primary" size="md" onClick={() => setFxOpen(true)}>
                 Visual FX
               </Button>
             )}
@@ -180,7 +214,7 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
                   buildPlayerProfileCard({
                     playerName: who.display_name,
                     avatar: who.avatar,
-                    rating: entry?.rating ?? 1000,
+                    rating: ratingValue,
                     rank: entry ? entryIndex + 1 : null,
                     wins: entry?.wins ?? 0,
                     losses: entry?.losses ?? 0,
@@ -199,6 +233,7 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
           </div>
         </div>
       </Card>
+      </div>
 
       <dl className="mt-3 grid grid-cols-3 gap-2">
         <Tile label="W–L" value={entry ? `${entry.wins}–${entry.losses}` : '0–0'} />
@@ -283,6 +318,7 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
       </section>
 
       <PeopleList title={self ? 'Best partner' : 'Best partners'} empty="Play 3 games with the same partner to see this."
+        duo={partners.length > 0}
         rows={partners.slice(0, self ? 1 : undefined).map((p) => ({ id: p.partnerId, wins: p.wins, losses: p.losses }))} names={names} />
       <RivalsSection
         title={self ? 'Rival' : 'Rivals'}
@@ -372,10 +408,19 @@ function RivalsSection({
   )
 }
 
-function PeopleList({ title, empty, rows, names }: { title: string; empty: string; rows: { id: string; wins: number; losses: number }[]; names: Map<string, Who> }) {
+function PeopleList({ title, empty, rows, names, duo = false }: { title: string; empty: string; rows: { id: string; wins: number; losses: number }[]; names: Map<string, Who>; duo?: boolean }) {
   return (
     <section className="mt-6">
-      <h2 className="mb-2 text-[0.9375rem] font-semibold">{title}</h2>
+      <div className="mb-2 flex items-center gap-2">
+        <h2 className="text-[0.9375rem] font-semibold">{title}</h2>
+        {duo && (
+          <span aria-hidden="true" className="relative inline-flex h-4 w-7 items-center">
+            <span className="absolute right-1 left-1 h-0.5 bg-ball/35" />
+            <span className="pk-duo-orb-a absolute left-0.5 size-2 rounded-full bg-ball" />
+            <span className="pk-duo-orb-b absolute right-0.5 size-2 rounded-full bg-win" />
+          </span>
+        )}
+      </div>
       {rows.length === 0 ? (
         <p className="text-[0.9375rem] text-muted">{empty}</p>
       ) : (
@@ -387,6 +432,72 @@ function PeopleList({ title, empty, rows, names }: { title: string; empty: strin
         </List>
       )}
     </section>
+  )
+}
+
+/** Avatar Entrance: expanding SVG win-rate ring around the player avatar. */
+function AvatarWithRing({ avatar, winRate }: { avatar: string; winRate: number }) {
+  const circ = 2 * Math.PI * 34
+  const [drawn, setDrawn] = useState(false)
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setDrawn(true))
+    return () => cancelAnimationFrame(id)
+  }, [])
+  const offset = circ * (1 - (drawn ? Math.max(0.06, Math.min(1, winRate)) : 0))
+  return (
+    <span className="relative z-10 grid size-[4.75rem] shrink-0 place-items-center">
+      <svg viewBox="0 0 76 76" className="pointer-events-none absolute inset-0 -rotate-90" aria-hidden="true">
+        <circle cx="38" cy="38" r="34" fill="none" stroke="var(--pk-line)" strokeWidth="3" />
+        {winRate > 0 && (
+          <circle
+            cx="38"
+            cy="38"
+            r="34"
+            fill="none"
+            stroke="var(--color-ball)"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeDasharray={circ}
+            strokeDashoffset={offset}
+            className="transition-[stroke-dashoffset] duration-1000 ease-snap"
+          />
+        )}
+      </svg>
+      <Avatar avatar={avatar} size="lg" />
+    </span>
+  )
+}
+
+/** Rank Reveal: smooth numeric count-up when opening a profile (instant under reduced motion). */
+function RankReveal({ value }: { value: number }) {
+  const ref = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const reduced =
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) {
+      el.textContent = String(value)
+      return
+    }
+    const from = Math.max(800, value - 64)
+    const t0 = performance.now()
+    let raf = 0
+    const step = (now: number) => {
+      const p = Math.min(1, (now - t0) / 720)
+      const eased = 1 - (1 - p) ** 4
+      el.textContent = String(Math.round(from + (value - from) * eased))
+      if (p < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [value])
+  return (
+    <p ref={ref} className="numeric mt-0.5 text-[2.5rem] leading-none font-semibold" aria-label={`PickleRank ${value}`}>
+      {value}
+    </p>
   )
 }
 

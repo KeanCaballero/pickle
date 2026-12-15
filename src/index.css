@@ -362,36 +362,39 @@
 }
 
 .pk-aura-common {
-  background: linear-gradient(135deg, rgb(34 197 94 / 0.16), var(--pk-surface) 62%);
-  border: 1.5px solid rgb(74 222 128 / 0.5);
-  box-shadow: 0 0 20px rgb(34 197 94 / 0.16);
+  background: var(--pk-surface);
+  border: 1px solid rgb(93 174 59 / 0.42);
 }
 .pk-aura-rare {
-  background: linear-gradient(135deg, rgb(56 189 248 / 0.18), var(--pk-surface) 64%);
-  border: 1.5px solid rgb(56 189 248 / 0.6);
-  box-shadow: 0 0 26px rgb(56 189 248 / 0.24), inset 0 0 20px rgb(56 189 248 / 0.08);
+  background: var(--pk-surface);
+  border: 1px solid rgb(56 189 248 / 0.45);
 }
 .pk-aura-epic {
-  background: linear-gradient(135deg, rgb(168 85 247 / 0.2), rgb(56 189 248 / 0.08) 45%, var(--pk-surface) 75%);
-  border: 1.5px solid rgb(192 132 252 / 0.72);
-  box-shadow: 0 0 30px rgb(168 85 247 / 0.3), inset 0 0 22px rgb(192 132 252 / 0.12);
+  background: var(--pk-surface);
+  border: 1px solid rgb(192 132 252 / 0.48);
 }
 .pk-aura-mythic {
-  background: linear-gradient(135deg, rgb(250 204 21 / 0.22), rgb(207 242 107 / 0.08) 45%, var(--pk-surface) 78%);
-  border: 2px solid rgb(250 204 21 / 0.85);
-  box-shadow: 0 0 34px rgb(250 204 21 / 0.36), 0 0 54px rgb(207 242 107 / 0.22), inset 0 0 26px rgb(250 204 21 / 0.14);
+  background: var(--pk-surface);
+  border: 1px solid rgb(207 242 107 / 0.52);
 }
-[data-theme='light'] .pk-aura-common {
-  background: linear-gradient(135deg, rgb(34 197 94 / 0.14), #ffffff 65%);
+
+/* Profile Micro-VFX (M22): Victory Pulse, Avatar Entrance, Duo Connection. */
+@keyframes pk-victory-pulse {
+  0%, 100% { border-color: rgb(207 242 107 / 0.32); }
+  50% { border-color: rgb(207 242 107 / 0.78); }
 }
-[data-theme='light'] .pk-aura-rare {
-  background: linear-gradient(135deg, rgb(14 165 233 / 0.14), #ffffff 65%);
+@keyframes pk-duo-a {
+  0%, 100% { transform: translateX(0) scale(1); }
+  50% { transform: translateX(4px) scale(1.16); }
 }
-[data-theme='light'] .pk-aura-epic {
-  background: linear-gradient(135deg, rgb(168 85 247 / 0.14), #ffffff 68%);
+@keyframes pk-duo-b {
+  0%, 100% { transform: translateX(0) scale(1); }
+  50% { transform: translateX(-4px) scale(1.16); }
 }
-[data-theme='light'] .pk-aura-mythic {
-  background: linear-gradient(135deg, rgb(234 179 8 / 0.2), #ffffff 70%);
+@media (prefers-reduced-motion: no-preference) {
+  .pk-victory-pulse { animation: pk-victory-pulse 3.2s ease-in-out infinite; }
+  .pk-duo-orb-a { animation: pk-duo-a 2.2s ease-in-out infinite; }
+  .pk-duo-orb-b { animation: pk-duo-b 2.2s ease-in-out infinite; }
 }
 
 .pk-avatar-aura-common {

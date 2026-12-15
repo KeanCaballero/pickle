@@ -27,10 +27,15 @@ const ctx = (overrides: Partial<FxUnlockContext> = {}): FxUnlockContext => ({
   ...overrides,
 })
 
-describe('particleFx domain (M18 + M19)', () => {
-  it('defines all 12 particle effects (6 upgraded + 6 new)', () => {
-    expect(PARTICLE_FX).toHaveLength(12)
+describe('particleFx domain (M18–M22 Cosmetic Families)', () => {
+  it('defines all 17 cosmetics (5 new signature + 12 upgraded classics) across 4 families', () => {
+    expect(PARTICLE_FX).toHaveLength(17)
     expect(PARTICLE_FX.map((f) => f.id)).toEqual([
+      'neon-court',
+      'champions-arrival',
+      'rally-velocity',
+      'emerald-prestige',
+      'bounce-theory',
       'solar-embers',
       'plasma-arcs',
       'frost-shards',
@@ -44,6 +49,8 @@ describe('particleFx domain (M18 + M19)', () => {
       'crown-fall',
       'void-aurora',
     ])
+    const families = new Set(PARTICLE_FX.map((f) => f.family))
+    expect([...families].sort()).toEqual(['champion', 'court', 'motion', 'prestige'])
   })
 
   it('unlocks effects with plain ProfileAura for backward compatibility', () => {
