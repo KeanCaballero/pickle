@@ -4,6 +4,7 @@ import {
   buildBestDuoCard,
   buildHeadToHeadCard,
   buildMatchCard,
+  buildPlayerProfileCard,
   buildSeasonChampionCard,
   renderShareCardSvg,
   SHARE_CARD_DIMENSIONS,
@@ -91,6 +92,46 @@ describe('shareCard domain (M15)', () => {
     })!
     const svg = renderShareCardSvg(card, 'portrait')
     expect(svg).toContain('id="sc-aura-glow"')
+    expect(svg).toContain('#facc15')
+  })
+
+  it('builds and renders a collectible Player Profile Share Card (M20A)', () => {
+    expect(
+      buildPlayerProfileCard({
+        playerName: '   ',
+        avatar: '👑',
+        rating: 1112,
+        rank: 1,
+        wins: 12,
+        losses: 2,
+        level: 12,
+        auraLabel: 'Mythic aura',
+      }),
+    ).toBeNull()
+
+    const card = buildPlayerProfileCard({
+      playerName: 'Kean',
+      avatar: '👑',
+      rating: 1148,
+      rank: 1,
+      wins: 14,
+      losses: 2,
+      level: 12,
+      auraLabel: 'Mythic aura',
+      titles: 2,
+      topKudos: [
+        { label: 'Soft Game', count: 5 },
+        { label: 'Leadership', count: 3 },
+      ],
+      auraTier: 'mythic',
+      fxId: 'solar-embers',
+    })!
+    expect(card).toMatchObject({ kind: 'player_profile', winRate: 88, titles: 2 })
+    expect(shareCardFilename(card)).toBe('pickle-profile-kean.png')
+    const svg = renderShareCardSvg(card, 'portrait')
+    expect(svg).toContain('PLAYER CARD')
+    expect(svg).toContain('1148')
+    expect(svg).toContain('Soft Game ×5')
     expect(svg).toContain('#facc15')
   })
 })

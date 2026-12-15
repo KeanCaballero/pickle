@@ -74,6 +74,22 @@ export type ShareCardPayload =
       auraTier?: BadgeRarity
       fxId?: ParticleFxId | null
     }
+  | {
+      kind: 'player_profile'
+      playerName: string
+      avatar: string
+      rating: number
+      rank: number | null
+      wins: number
+      losses: number
+      winRate: number | null
+      level: number
+      auraLabel: string | null
+      titles: number
+      topKudos: { label: string; count: number }[]
+      auraTier?: BadgeRarity
+      fxId?: ParticleFxId | null
+    }
 
 export function buildMatchCard(input: {
   completed: boolean
@@ -199,6 +215,41 @@ export function buildAchievementCard(input: {
   }
 }
 
+export function buildPlayerProfileCard(input: {
+  playerName: string
+  avatar: string
+  rating: number
+  rank: number | null
+  wins: number
+  losses: number
+  level: number
+  auraLabel: string | null
+  titles?: number
+  topKudos?: { label: string; count: number }[]
+  auraTier?: BadgeRarity
+  fxId?: ParticleFxId | null
+}): ShareCardPayload | null {
+  const name = input.playerName.trim()
+  if (!name) return null
+  const games = input.wins + input.losses
+  return {
+    kind: 'player_profile',
+    playerName: name,
+    avatar: input.avatar || '🥒',
+    rating: input.rating,
+    rank: input.rank,
+    wins: input.wins,
+    losses: input.losses,
+    winRate: games > 0 ? Math.round((input.wins / games) * 100) : null,
+    level: input.level,
+    auraLabel: input.auraLabel,
+    titles: input.titles ?? 0,
+    topKudos: (input.topKudos ?? []).slice(0, 3),
+    auraTier: input.auraTier,
+    fxId: input.fxId,
+  }
+}
+
 const slug = (s: string) =>
   s
     .toLowerCase()
@@ -217,6 +268,8 @@ export function shareCardFilename(card: ShareCardPayload, _size: ShareCardSize =
       return `pickle-duo-${slug(card.playerA)}-${slug(card.playerB)}.png`
     case 'achievement':
       return `pickle-badge-${slug(card.title)}-${slug(card.playerName)}.png`
+    case 'player_profile':
+      return `pickle-profile-${slug(card.playerName)}.png`
   }
 }
 
@@ -244,6 +297,8 @@ function tagLabel(kind: ShareCardPayload['kind']): string {
       return 'BEST DUO'
     case 'achievement':
       return 'ACHIEVEMENT'
+    case 'player_profile':
+      return 'PLAYER CARD'
   }
 }
 
@@ -325,6 +380,37 @@ function renderBody(card: ShareCardPayload, width: number, height: number): stri
       <text x="120" y="${top + (sq ? 265 : 315)}" fill="#cff26b" font-size="44" font-weight="900">&amp; ${esc(cut(card.playerB, 18))}</text>
       <text x="120" y="${top + (sq ? 395 : 475)}" fill="#f4f1e8" font-size="72" font-weight="900">${card.winRate}%</text>
       <text x="330" y="${top + (sq ? 395 : 475)}" fill="#a3a89f" font-size="34" font-weight="700">${card.wins}–${card.losses} · ${card.games} GAMES</text>
+    `
+  }
+
+  if (card.kind === 'player_profile') {
+    const top = sq ? 210 : 250
+    const panelH = sq ? 640 : 860
+    const accent = card.auraTier ? AURA_HEX[card.auraTier] : '#cff26b'
+    const meta = card.rank ? `#${card.rank} OVERALL · PICKLERANK` : 'PICKLERANK'
+    const kudosLine = card.topKudos.length
+      ? card.topKudos.map((k) => `${esc(cut(k.label, 14))} ×${k.count}`).join('  ·  ')
+      : ''
+    return `
+      <rect x="72" y="${top}" width="${width - 144}" height="${panelH}" rx="40" fill="#1b1e1b" stroke="${accent}" stroke-width="3.5" />
+      <circle cx="176" cy="${top + 114}" r="64" fill="#232723" stroke="${accent}" stroke-width="4" />
+      <text x="176" y="${top + 136}" text-anchor="middle" font-size="64">${esc(card.avatar)}</text>
+      <text x="272" y="${top + 104}" fill="#f4f1e8" font-size="56" font-weight="900">${esc(cut(card.playerName, 16))}</text>
+      <text x="272" y="${top + 150}" fill="${accent}" font-size="26" font-weight="800" letter-spacing="1.5">${esc(card.auraLabel ? `LVL ${card.level} · ${card.auraLabel.toUpperCase()}` : `LVL ${card.level}`)}${card.titles > 0 ? ` · ${card.titles} ${card.titles === 1 ? 'TITLE' : 'TITLES'}` : ''}</text>
+
+      <text x="120" y="${top + (sq ? 255 : 295)}" fill="#a3a89f" font-size="24" font-weight="800" letter-spacing="2">${meta}</text>
+      <text x="120" y="${top + (sq ? 385 : 445)}" fill="#f4f1e8" font-size="${sq ? 140 : 168}" font-weight="900">${card.rating}</text>
+
+      <rect x="120" y="${top + (sq ? 445 : 535)}" width="${(width - 240 - 24) / 2}" height="128" rx="24" fill="#141714" />
+      <text x="152" y="${top + (sq ? 492 : 582)}" fill="#a3a89f" font-size="22" font-weight="700" letter-spacing="1.5">RECORD</text>
+      <text x="152" y="${top + (sq ? 546 : 636)}" fill="#f4f1e8" font-size="44" font-weight="900">${card.wins}–${card.losses}</text>
+
+      <rect x="${120 + (width - 240 - 24) / 2 + 24}" y="${top + (sq ? 445 : 535)}" width="${(width - 240 - 24) / 2}" height="128" rx="24" fill="#141714" />
+      <text x="${152 + (width - 240 - 24) / 2 + 24}" y="${top + (sq ? 492 : 582)}" fill="#a3a89f" font-size="22" font-weight="700" letter-spacing="1.5">WIN RATE</text>
+      <text x="${152 + (width - 240 - 24) / 2 + 24}" y="${top + (sq ? 546 : 636)}" fill="${accent}" font-size="44" font-weight="900">${card.winRate !== null ? `${card.winRate}%` : '—'}</text>
+
+      ${kudosLine ? `<text x="120" y="${top + (sq ? 614 : 736)}" fill="#a3a89f" font-size="22" font-weight="800" letter-spacing="1.5">TOP KUDOS</text>
+      <text x="120" y="${top + (sq ? 614 : 788)}" fill="#f4f1e8" font-size="28" font-weight="700">${sq ? '' : kudosLine}</text>` : ''}
     `
   }
 

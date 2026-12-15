@@ -31,6 +31,7 @@ const JoinPage = lazy(() => import('../pages/JoinPage').then((m) => ({ default: 
 const GamePage = lazy(() => import('../pages/GamePage').then((m) => ({ default: m.GamePage })))
 const GameFormPage = lazy(() => import('../pages/GameFormPage').then((m) => ({ default: m.GameFormPage })))
 const TournamentPage = lazy(() => import('../pages/TournamentPage').then((m) => ({ default: m.TournamentPage })))
+const TournamentWatchPage = lazy(() => import('../pages/TournamentWatchPage').then((m) => ({ default: m.TournamentWatchPage })))
 const ScorePage = lazy(() => import('../pages/ScorePage').then((m) => ({ default: m.ScorePage })))
 
 /** Old URLs (saved links, push alerts) keep working: same query and hash, new path. */
@@ -65,6 +66,7 @@ export default function AppShell() {
           <Route path="/create-profile" element={<CreateProfilePage />} />
           <Route path="/login/:playerId" element={<LoginPage />} />
           <Route path="/join/:code" element={<JoinPage />} />
+          <Route path="/watch/tournament/:id" element={<TournamentWatchPage />} />
           <Route element={<RequireSession />}>
             <Route path="/matches/:id/score" element={<ScorePage />} />
             <Route element={<AppLayout />}>

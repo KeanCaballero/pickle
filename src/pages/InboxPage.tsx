@@ -1,4 +1,4 @@
-import { Bell, CalendarPlus, CalendarX, Check, CheckCheck, Medal, Play, Trophy, X, Zap, type LucideIcon } from 'lucide-react'
+import { Bell, CalendarPlus, CalendarX, Check, CheckCheck, Heart, Medal, Play, Trophy, X, Zap, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMyGroups } from '../app/groups'
@@ -16,6 +16,7 @@ const ICONS: Record<InboxItem['kind'], LucideIcon> = {
   badge_earned: Zap,
   match_result: Medal,
   tournament_win: Trophy,
+  kudos_received: Heart,
 }
 
 /** In-app inbox (M16): personal actionable items, read/unread state, and dismiss. */
@@ -72,6 +73,12 @@ export function InboxPage() {
           title: `You won ${item.name}`,
           detail: groupName(item.groupId),
           to: `/tournaments/${item.tournamentId}`,
+        }
+      case 'kudos_received':
+        return {
+          title: `${name(item.fromId)} gave you kudos`,
+          detail: item.tags.join(' · '),
+          to: '/me',
         }
     }
   }

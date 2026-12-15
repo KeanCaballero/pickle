@@ -51,4 +51,27 @@ describe('inbox domain (M16)', () => {
     expect(items).toEqual([])
     expect(unreadCount(items)).toBe(0)
   })
+
+  it('groups received kudos per match and sender into one social inbox item (M20A)', () => {
+    const items = buildInbox(
+      {
+        me: 'p1',
+        activity: [],
+        liveMatches: [],
+        tournamentCalls: [],
+        kudos: [
+          { matchId: 'm1', fromId: 'p2', tagLabel: 'Soft Game', createdAt: '2026-12-15T11:00:00Z' },
+          { matchId: 'm1', fromId: 'p2', tagLabel: 'Sportsmanship', createdAt: '2026-12-15T11:01:00Z' },
+        ],
+      },
+      emptyState,
+    )
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({
+      id: 'kudos:m1:p2',
+      kind: 'kudos_received',
+      fromId: 'p2',
+      tags: ['Soft Game', 'Sportsmanship'],
+    })
+  })
 })
