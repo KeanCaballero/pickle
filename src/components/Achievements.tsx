@@ -188,7 +188,7 @@ function Tile({ badge: b, bursting, onCelebrate }: { badge: Badge; bursting: num
           <span
             key={bursting}
             aria-hidden="true"
-            className="pk-badge-burst pointer-events-none absolute inset-1 rounded-2xl border-2 border-ball"
+            className="pk-badge-burst pointer-events-none absolute inset-1 rounded-2xl border-2 border-accent"
           />
         )}
         <BadgeEmblem id={b.id} earned={!!b.earnedAt} size="sm" />
