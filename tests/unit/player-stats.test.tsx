@@ -51,6 +51,21 @@ describe('profile stats', () => {
     expect(within(months).getByText('5–1')).toBeInTheDocument()
   })
 
+  it('a breakdown (M14): close games, margin, singles vs doubles, partners and rivals', async () => {
+    await play([[11, 5], [11, 9], [5, 11], [11, 7], [11, 3], [11, 8]])
+    profile('Kean')
+    const stats = await screen.findByRole('region', { name: 'Stats' }, { timeout: 8000 })
+    const b = within(await within(stats).findByRole('region', { name: 'Breakdown' }))
+    const value = (term: string) => b.getByText(term).nextElementSibling
+    expect(value('Close games')).toHaveTextContent('1–0')
+    expect(value('Average margin')).toHaveTextContent('+2.8')
+    expect(value('Doubles')).toHaveTextContent('5–1, 83%')
+    expect(value('Singles')).toHaveTextContent('No games')
+    expect(within(b.getByRole('list', { name: 'Best partners' })).getByText('Mariel').closest('li')).toHaveTextContent('5–1')
+    expect(value('Favourite opponent')).toHaveTextContent(/Mark.*5–1/)
+    expect(value('Toughest opponent')).toHaveTextContent('No one yet')
+  })
+
   it('filter by format', async () => {
     const user = userEvent.setup()
     await play([[11, 5], [11, 9], [5, 11], [11, 7], [11, 3], [11, 8]])

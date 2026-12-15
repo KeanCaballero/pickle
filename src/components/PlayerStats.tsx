@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { usePlayerGames } from '../app/analyticsHooks'
+import { toDetailGame, usePlayerGames } from '../app/analyticsHooks'
 import { useMyGroups } from '../app/groups'
 import { useGroupLeague } from '../app/league'
 import { useOverall } from '../app/overallHooks'
@@ -7,6 +7,7 @@ import { useSession } from '../app/session'
 import {
   filterGames, longestWinStreak, monthly, ratingAfter, rollingWinRate, UNLOCK_GAMES, type Game, type MonthRow,
 } from '../domain/analytics'
+import { averageMargin, byFormat, closeRecord, partnerRecords, rivals, type DetailGame, type PersonRecord, type WL } from '../domain/breakdown'
 import { headToHead, type ProfileMatch } from '../domain/profile'
 import type { MatchFormat, TeamId } from '../domain/types'
 import { Segmented } from '../ui'
@@ -154,6 +155,12 @@ export function PlayerStats({ playerId, name }: { playerId: string; name: string
                 format={(n) => pct(n)}
               />
               <Records games={games} />
+              <Breakdown
+                games={data.items
+                  .filter((it) => (!filters.groupId || it.match.group_id === filters.groupId) && (!filters.format || it.match.format === filters.format))
+                  .flatMap((it) => toDetailGame(it, playerId) ?? [])}
+                nameOf={(pid) => data.items.flatMap((it) => it.roster).find((r) => r.player_id === pid)?.display_name ?? '?'}
+              />
               <Months rows={monthly(games)} />
             </>
           )}
@@ -206,5 +213,65 @@ function Months({ rows: all }: { rows: MonthRow[] }) {
         ))}
       </tbody>
     </table>
+  )
+}
+
+const wl = (r: WL) => (r.games ? `${r.wins}–${r.losses}, ${pct(r.winRate)}` : 'No games')
+
+/** M14: how the games went, not just how many were won. */
+function Breakdown({ games, nameOf }: { games: DetailGame[]; nameOf: (playerId: string) => string }) {
+  const close = closeRecord(games)
+  const margin = averageMargin(games)
+  const formats = byFormat(games)
+  const partners = partnerRecords(games).slice(0, 3)
+  const { toughest, favorite } = rivals(games)
+  const person = (r: PersonRecord | null) => (r ? `${nameOf(r.id)}, ${r.wins}–${r.losses}` : <span className="font-normal text-muted">No one yet</span>)
+  const cell = 'rounded-2xl bg-surface px-4 py-3'
+  return (
+    <section aria-label="Breakdown" className="flex flex-col gap-2">
+      <h3 className="mt-2 text-sm font-bold text-muted">Breakdown</h3>
+      <dl className="grid grid-cols-2 gap-2">
+        <div className={cell}>
+          <dt className="text-xs font-semibold text-muted">Close games</dt>
+          <dd className="display numeric text-3xl">{close.wins}–{close.losses}</dd>
+          <dd className="text-xs text-muted">Decided by 2 points</dd>
+        </div>
+        <div className={cell}>
+          <dt className="text-xs font-semibold text-muted">Average margin</dt>
+          <dd className="display numeric text-3xl">{margin === null ? '—' : margin > 0 ? `+${margin}` : String(margin)}</dd>
+          <dd className="text-xs text-muted">Points per game</dd>
+        </div>
+        <div className={cell}>
+          <dt className="text-xs font-semibold text-muted">Singles</dt>
+          <dd className="numeric font-extrabold">{wl(formats.singles)}</dd>
+        </div>
+        <div className={cell}>
+          <dt className="text-xs font-semibold text-muted">Doubles</dt>
+          <dd className="numeric font-extrabold">{wl(formats.doubles)}</dd>
+        </div>
+        <div className={cell}>
+          <dt className="text-xs font-semibold text-muted">Toughest opponent</dt>
+          <dd className="numeric font-extrabold">{person(toughest)}</dd>
+        </div>
+        <div className={cell}>
+          <dt className="text-xs font-semibold text-muted">Favourite opponent</dt>
+          <dd className="numeric font-extrabold">{person(favorite)}</dd>
+        </div>
+      </dl>
+      {partners.length > 0 && (
+        <>
+          <h4 className="mt-1 text-xs font-semibold text-muted">Best partners</h4>
+          <ul aria-label="Best partners" className="overflow-hidden rounded-2xl bg-surface text-sm">
+            {partners.map((p) => (
+              <li key={p.id} className="flex min-h-11 items-center gap-3 border-t border-line px-4 py-2 first:border-t-0">
+                <span className="min-w-0 flex-1 truncate font-semibold">{nameOf(p.id)}</span>
+                <span className="numeric">{p.wins}–{p.losses}</span>
+                <span className="numeric w-12 text-right text-muted">{pct(p.winRate)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   )
 }

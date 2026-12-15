@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'react'
 import type { Game } from '../domain/analytics'
+import type { DetailGame } from '../domain/breakdown'
 import type { TeamId } from '../domain/types'
 import { HISTORY_PAGE, overall, type HistoryItem } from '../sync/overall'
 
@@ -48,4 +49,19 @@ export function usePlayerGames(playerId: string | undefined): PlayerGames | unde
     }
   }, [playerId])
   return state && state.for === playerId ? state.value : undefined
+}
+
+/** The same game with points and who was on each side (M14 breakdown). */
+export function toDetailGame(item: HistoryItem, playerId: string): DetailGame | null {
+  const g = toGame(item, playerId)
+  if (!g) return null
+  const mine = item.roster.find((r) => r.player_id === playerId)!.team
+  const { score_a, score_b } = item.match
+  return {
+    id: g.id, finished_at: g.finished_at, won: g.won, format: g.format,
+    myPoints: mine === 'A' ? score_a : score_b,
+    theirPoints: mine === 'A' ? score_b : score_a,
+    partners: item.roster.filter((r) => r.team === mine && r.player_id !== playerId).map((r) => r.player_id),
+    opponents: item.roster.filter((r) => r.team !== mine).map((r) => r.player_id),
+  }
 }
