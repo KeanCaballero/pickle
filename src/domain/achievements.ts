@@ -24,13 +24,15 @@ export interface Badge {
   goal: number
   rarity: BadgeRarity
   xp: number
+  /** Optional exclusive Profile VFX automatically unlocked when this achievement is earned. */
+  unlocksFxId?: string
   /** 0…goal. */
   progress: number
   /** Finish time of the game that earned it; null while locked. */
   earnedAt: string | null
 }
 
-type Def = Pick<Badge, 'id' | 'title' | 'description' | 'goal' | 'rarity' | 'xp'>
+type Def = Pick<Badge, 'id' | 'title' | 'description' | 'goal' | 'rarity' | 'xp' | 'unlocksFxId'>
 
 export const BADGES: readonly Def[] = [
   { id: 'first-win', title: 'First win', description: 'Win a game.', goal: 1, rarity: 'common', xp: 100 },
@@ -44,6 +46,14 @@ export const BADGES: readonly Def[] = [
   { id: 'nail-biter', title: 'Nail-biter', description: 'Win a game by exactly 2 points.', goal: 1, rarity: 'rare', xp: 400 },
   { id: 'partner-5', title: 'Perfect partner', description: 'Win 5 doubles games with the same partner.', goal: 5, rarity: 'rare', xp: 500 },
   { id: 'mixer', title: 'Mixer', description: 'Play doubles with 10 different partners.', goal: 10, rarity: 'rare', xp: 500 },
+  // M25 Prestige & High-Skill Achievements
+  { id: 'deuce-master', title: 'Deuce Ice', description: 'Win 3 overtime games (12+ points, both sides 10+).', goal: 3, rarity: 'epic', xp: 800 },
+  { id: 'blowout-5', title: 'Dominator', description: 'Win 5 games by 6 or more points.', goal: 5, rarity: 'rare', xp: 550 },
+  { id: 'singles-10', title: 'Lone Wolf', description: 'Win 10 singles games.', goal: 10, rarity: 'rare', xp: 500 },
+  { id: 'streak-10', title: 'Unstoppable', description: 'Win 10 games in a row.', goal: 10, rarity: 'mythic', xp: 3000, unlocksFxId: 'phoenix-overdrive' },
+  { id: 'shutout-3', title: 'Golden Pickle', description: 'Win 3 shutout games (opponent scores 0).', goal: 3, rarity: 'mythic', xp: 3500, unlocksFxId: 'golden-pickle' },
+  { id: 'partner-15', title: 'Dynamic Duo', description: 'Win 15 doubles games with the same partner.', goal: 15, rarity: 'epic', xp: 1200, unlocksFxId: 'duo-resonance' },
+  { id: 'wins-100', title: 'Centurion', description: 'Win 100 games.', goal: 100, rarity: 'mythic', xp: 4000, unlocksFxId: 'obsidian-crown' },
 ]
 
 const RARITY_RANK: Record<BadgeRarity, number> = { common: 1, rare: 2, epic: 3, mythic: 4 }
@@ -95,6 +105,10 @@ export function achievements(matches: readonly AchievementMatch[], playerId: str
   let games = 0
   let wins = 0
   let run = 0
+  let deuceWins = 0
+  let blowouts = 0
+  let singlesWins = 0
+  let shutouts = 0
   const partnerWins = new Map<string, number>()
   const partners = new Set<string>()
 
@@ -113,6 +127,7 @@ export function achievements(matches: readonly AchievementMatch[], playerId: str
     reach('games-100', games, at)
     run = won ? run + 1 : 0
     reach('streak-5', run, at)
+    reach('streak-10', run, at)
     if (partner) {
       partners.add(partner)
       reach('mixer', partners.size, at)
@@ -122,12 +137,30 @@ export function achievements(matches: readonly AchievementMatch[], playerId: str
     reach('first-win', wins, at)
     reach('wins-10', wins, at)
     reach('wins-50', wins, at)
-    if (theirs === 0) reach('shutout', 1, at)
+    reach('wins-100', wins, at)
+    if (theirs === 0) {
+      shutouts++
+      reach('shutout', shutouts, at)
+      reach('shutout-3', shutouts, at)
+    }
     if (mine - theirs === 2) reach('nail-biter', 1, at)
+    if (mine >= 12 && theirs >= 10) {
+      deuceWins++
+      reach('deuce-master', deuceWins, at)
+    }
+    if (mine - theirs >= 6) {
+      blowouts++
+      reach('blowout-5', blowouts, at)
+    }
+    if (!partner && m.teams[side].length === 1) {
+      singlesWins++
+      reach('singles-10', singlesWins, at)
+    }
     if (partner) {
       const w = (partnerWins.get(partner) ?? 0) + 1
       partnerWins.set(partner, w)
       reach('partner-5', w, at)
+      reach('partner-15', w, at)
     }
   }
   return [...badges.values()]

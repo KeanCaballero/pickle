@@ -5,6 +5,11 @@
 import type { BadgeRarity, ProfileAura } from './achievements'
 
 export type ParticleFxId =
+  // M25 Exclusive Achievement-Unlocked Signature VFX
+  | 'phoenix-overdrive'
+  | 'golden-pickle'
+  | 'duo-resonance'
+  | 'obsidian-crown'
   // Top 5 signature cosmetics (M22)
   | 'neon-court'
   | 'champions-arrival'
@@ -41,7 +46,7 @@ export const FX_FAMILY_LABEL: Record<FxFamily, string> = {
   motion: 'Motion',
 }
 
-export type FxUnlockTrack = 'aura' | 'kudos' | 'rivalry' | 'streak' | 'season'
+export type FxUnlockTrack = 'aura' | 'kudos' | 'rivalry' | 'streak' | 'season' | 'badge'
 
 export interface ParticleFxDef {
   id: ParticleFxId
@@ -53,6 +58,8 @@ export interface ParticleFxDef {
   track: FxUnlockTrack
   goal: number
   requirementText: string
+  /** When track === 'badge', the hard achievement ID that exclusively unlocks this VFX. */
+  badgeId?: string
   isNew?: boolean
 }
 
@@ -62,6 +69,7 @@ export interface FxUnlockContext {
   maxRivalMatches: number
   bestStreak: number
   seasonChampionCount: number
+  earnedBadgeIds?: ReadonlySet<string>
 }
 
 export interface FxProgress {
@@ -73,6 +81,59 @@ export interface FxProgress {
 }
 
 export const PARTICLE_FX: readonly ParticleFxDef[] = [
+  // --- M25 Exclusive Achievement-Unlocked Signature Cosmetics -----------------
+  {
+    id: 'phoenix-overdrive',
+    name: 'Phoenix Overdrive',
+    family: 'champion',
+    rarity: 'mythic',
+    minLevel: 20,
+    description: 'Blazing twin phoenix wing arcs and rising incandescent solar feathers.',
+    track: 'badge',
+    badgeId: 'streak-10',
+    goal: 1,
+    requirementText: 'Earn the Unstoppable achievement (10-win streak)',
+    isNew: true,
+  },
+  {
+    id: 'golden-pickle',
+    name: 'Golden Pickle',
+    family: 'champion',
+    rarity: 'mythic',
+    minLevel: 20,
+    description: 'Radiant 24k golden pickleball core pulsing with liquid-gold shockwaves.',
+    track: 'badge',
+    badgeId: 'shutout-3',
+    goal: 1,
+    requirementText: 'Earn the Golden Pickle achievement (3 shutouts)',
+    isNew: true,
+  },
+  {
+    id: 'duo-resonance',
+    name: 'Duo Resonance',
+    family: 'motion',
+    rarity: 'epic',
+    minLevel: 12,
+    description: 'Twin orbiting cyan and volt-lime spheres linked by a harmonic plasma tether.',
+    track: 'badge',
+    badgeId: 'partner-15',
+    goal: 1,
+    requirementText: 'Earn the Dynamic Duo achievement (15 partner wins)',
+    isNew: true,
+  },
+  {
+    id: 'obsidian-crown',
+    name: 'Obsidian Crown',
+    family: 'prestige',
+    rarity: 'mythic',
+    minLevel: 25,
+    description: 'Obsidian royal vault with gilded crown filigree and sweeping diamond rays.',
+    track: 'badge',
+    badgeId: 'wins-100',
+    goal: 1,
+    requirementText: 'Earn the Centurion achievement (100 wins)',
+    isNew: true,
+  },
   // --- Top 5 Signature Cosmetics (M22) ---------------------------------------
   {
     id: 'neon-court',
@@ -371,6 +432,10 @@ function trackProgress(fx: ParticleFxDef, ctx: FxUnlockContext): { current: numb
       return { current: ctx.bestStreak, goal: fx.goal, label: (c, g) => `${c}/${g} streak` }
     case 'season':
       return { current: ctx.seasonChampionCount, goal: fx.goal, label: (c, g) => `${c}/${g} season title` }
+    case 'badge': {
+      const earned = fx.badgeId && ctx.earnedBadgeIds?.has(fx.badgeId) ? 1 : 0
+      return { current: earned, goal: 1, label: (c) => (c >= 1 ? 'Achievement earned' : 'Locked · Achievement') }
+    }
     case 'aura':
       if (fx.rarity === 'common') {
         return { current: ctx.aura.tier === 'none' ? 0 : 1, goal: 1, label: (c, g) => `${c}/${g} badge` }
@@ -381,6 +446,9 @@ function trackProgress(fx: ParticleFxDef, ctx: FxUnlockContext): { current: numb
 
 export function isFxUnlocked(fx: ParticleFxDef, input: ProfileAura | FxUnlockContext): boolean {
   const ctx = asContext(input)
+  if (fx.track === 'badge') {
+    return !!fx.badgeId && !!ctx.earnedBadgeIds?.has(fx.badgeId)
+  }
   const byAura =
     ctx.aura.tier !== 'none' && (RARITY_RANK[ctx.aura.tier] >= RARITY_RANK[fx.rarity] || ctx.aura.level >= fx.minLevel)
   if (byAura) return true

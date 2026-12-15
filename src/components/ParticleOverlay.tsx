@@ -19,6 +19,10 @@ export interface FxBurst {
 }
 
 export const FX_BURST_PALETTE: Record<ParticleFxId, { primary: string; secondary: string }> = {
+  'phoenix-overdrive': { primary: '#fb923c', secondary: '#fef08a' },
+  'golden-pickle': { primary: '#facc15', secondary: '#cff26b' },
+  'duo-resonance': { primary: '#38bdf8', secondary: '#cff26b' },
+  'obsidian-crown': { primary: '#facc15', secondary: '#c084fc' },
   'neon-court': { primary: '#cff26b', secondary: '#38bdf8' },
   'champions-arrival': { primary: '#facc15', secondary: '#fef08a' },
   'rally-velocity': { primary: '#cff26b', secondary: '#4ade80' },
@@ -382,6 +386,170 @@ function drawFx(
   const focusX = mini ? 0.06 * w : 0.34 * w
 
   switch (id) {
+    // =========================================================================
+    // M25 EXCLUSIVE ACHIEVEMENT-UNLOCKED SIGNATURE VFX (4)
+    // =========================================================================
+
+    case 'phoenix-overdrive': {
+      drawBackdrop(ctx, w, h, 'rgba(234, 88, 12, 0.34)', 'rgba(185, 28, 28, 0.22)', 'rgba(250, 204, 21, 0.05)')
+      const cx = w * (mini ? 0.54 : 0.78) + px * 0.45
+      const cy = h * 0.56 + py * 0.35
+      ctx.save()
+      ctx.globalCompositeOperation = 'lighter'
+      const flap = Math.sin(t * 0.0036) * (mini ? 5 : 12)
+      fillGlow(ctx, cx, cy, mini ? 34 : 78, 'rgba(251, 146, 60, 0.45)')
+      fillGlow(ctx, cx, cy, mini ? 14 : 30, 'rgba(254, 240, 138, 0.65)')
+      // Twin blazing phoenix wing arcs
+      for (const dir of [-1, 1] as const) {
+        for (let f = 0; f < 3; f++) {
+          ctx.beginPath()
+          ctx.moveTo(cx, cy + f * (mini ? 2.5 : 5))
+          ctx.quadraticCurveTo(
+            cx + dir * (mini ? 22 : 52),
+            cy - (mini ? 16 : 36) - f * (mini ? 3 : 6) + flap,
+            cx + dir * (mini ? 46 : 112),
+            cy - (mini ? 10 : 22) + f * (mini ? 5 : 10) + flap * 1.4,
+          )
+          ctx.strokeStyle = f === 0 ? 'rgba(254, 240, 138, 0.92)' : f === 1 ? 'rgba(251, 146, 60, 0.85)' : 'rgba(244, 63, 94, 0.72)'
+          ctx.lineWidth = (mini ? 2.2 : 3.4) - f * 0.5
+          ctx.lineCap = 'round'
+          ctx.stroke()
+        }
+      }
+      // Rising incandescent plasma feathers
+      for (const p of pts.slice(0, mini ? 10 : 24)) {
+        p.y += p.vy * 1.15
+        p.x += Math.sin(t * 0.003 + p.ph) * 0.65
+        if (p.y < -8) {
+          p.y = h + 6
+          p.x = focusX + Math.random() * (w - focusX)
+        }
+        drawSparkStar(ctx, p.x, p.y, mini ? 2.8 : 4.8, p.i % 2 === 0 ? '#fef08a' : '#fb923c', t * 0.002 + p.ph)
+      }
+      ctx.restore()
+      break
+    }
+
+    case 'golden-pickle': {
+      drawBackdrop(ctx, w, h, 'rgba(250, 204, 21, 0.30)', 'rgba(132, 204, 22, 0.16)', 'rgba(250, 204, 21, 0.04)')
+      const cx = w * (mini ? 0.54 : 0.78) + px * 0.4
+      const cy = h * 0.5 + py * 0.35
+      const rad = mini ? 13 : 28
+      ctx.save()
+      ctx.globalCompositeOperation = 'lighter'
+      // Expanding liquid-gold shockwaves
+      for (let k = 0; k < 2; k++) {
+        const prog = ((t * 0.00075) + k * 0.5) % 1
+        ctx.beginPath()
+        ctx.arc(cx, cy, rad + prog * (mini ? 26 : 58), 0, Math.PI * 2)
+        ctx.strokeStyle = k === 0 ? `rgba(250, 204, 21, ${(1 - prog) * 0.85})` : `rgba(207, 242, 107, ${(1 - prog) * 0.72})`
+        ctx.lineWidth = 2.2
+        ctx.stroke()
+      }
+      // Radiant 24k golden pickleball orb
+      fillGlow(ctx, cx, cy, rad * 2.2, 'rgba(250, 204, 21, 0.42)')
+      const ballGrad = ctx.createRadialGradient(cx - rad * 0.3, cy - rad * 0.3, 2, cx, cy, rad)
+      ballGrad.addColorStop(0, '#fef9c3')
+      ballGrad.addColorStop(0.55, '#facc15')
+      ballGrad.addColorStop(1, '#b45309')
+      ctx.fillStyle = ballGrad
+      ctx.beginPath()
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2)
+      ctx.fill()
+      // Pickleball holes
+      ctx.globalCompositeOperation = 'source-over'
+      ctx.fillStyle = 'rgba(120, 53, 15, 0.55)'
+      const holes = [[-0.35, -0.25], [0.28, -0.32], [0.02, 0.05], [-0.28, 0.34], [0.34, 0.25]] as const
+      for (const [hx, hy] of holes) {
+        ctx.beginPath()
+        ctx.arc(cx + hx * rad, cy + hy * rad, mini ? 1.8 : 3.4, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      // Orbiting 4-point gold & lime foil stars
+      ctx.globalCompositeOperation = 'lighter'
+      for (let i = 0; i < (mini ? 4 : 8); i++) {
+        const a = t * 0.0014 + (i * Math.PI * 2) / (mini ? 4 : 8)
+        const sx = cx + Math.cos(a) * (rad * 1.55)
+        const sy = cy + Math.sin(a) * (rad * 1.1)
+        drawSparkStar(ctx, sx, sy, mini ? 3 : 5.2, i % 2 ? '#cff26b' : '#fef08a', a)
+      }
+      ctx.restore()
+      break
+    }
+
+    case 'duo-resonance': {
+      drawBackdrop(ctx, w, h, 'rgba(56, 189, 248, 0.24)', 'rgba(132, 204, 22, 0.16)', 'rgba(14, 165, 233, 0.04)')
+      const cx = w * (mini ? 0.54 : 0.77) + px * 0.4
+      const cy = h * 0.5 + py * 0.35
+      const orbitX = mini ? 22 : 48
+      const orbitY = mini ? 11 : 22
+      const a = t * 0.0022
+      const ax = cx + Math.cos(a) * orbitX
+      const ay = cy + Math.sin(a) * orbitY
+      const bx = cx + Math.cos(a + Math.PI) * orbitX
+      const by = cy + Math.sin(a + Math.PI) * orbitY
+      ctx.save()
+      ctx.globalCompositeOperation = 'lighter'
+      // Harmonic orbit ellipse
+      ctx.beginPath()
+      ctx.ellipse(cx, cy, orbitX, orbitY, 0, 0, Math.PI * 2)
+      ctx.strokeStyle = 'rgba(207, 242, 107, 0.26)'
+      ctx.lineWidth = 1.4
+      ctx.stroke()
+      // Crackling energy tether between the two partners
+      drawBolt(ctx, ax, ay, bx, by, t, 7, 6, mini ? 4 : 9, 'rgba(56, 189, 248, 0.42)', 'rgba(236, 252, 203, 0.92)', mini ? 1.2 : 1.8)
+      // Partner A (cyan) and Partner B (volt-lime) spheres
+      fillGlow(ctx, ax, ay, mini ? 14 : 28, 'rgba(56, 189, 248, 0.65)')
+      fillGlow(ctx, bx, by, mini ? 14 : 28, 'rgba(207, 242, 107, 0.65)')
+      drawSparkStar(ctx, ax, ay, mini ? 4.2 : 7.5, '#7dd3fc', a)
+      drawSparkStar(ctx, bx, by, mini ? 4.2 : 7.5, '#cff26b', -a)
+      ctx.restore()
+      break
+    }
+
+    case 'obsidian-crown': {
+      drawBackdrop(ctx, w, h, 'rgba(88, 28, 135, 0.34)', 'rgba(250, 204, 21, 0.16)', 'rgba(15, 23, 42, 0.22)')
+      const cx = w * (mini ? 0.54 : 0.78) + px * 0.45
+      const cy = h * 0.52 + py * 0.35
+      const sz = mini ? 15 : 32
+      ctx.save()
+      ctx.globalCompositeOperation = 'lighter'
+      // Sweeping diamond vault beam
+      const beamX = ((t * 0.06) % (w + 160)) - 80
+      const bg = ctx.createLinearGradient(beamX - 28, 0, beamX + 28, 0)
+      bg.addColorStop(0, 'rgba(0,0,0,0)')
+      bg.addColorStop(0.5, 'rgba(250, 204, 21, 0.22)')
+      bg.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = bg
+      ctx.fillRect(beamX - 28, 0, 56, h)
+      // Regal halo + geometric gold crown filigree
+      fillGlow(ctx, cx, cy, sz * 2.1, 'rgba(192, 132, 252, 0.32)')
+      fillGlow(ctx, cx, cy - sz * 0.2, sz * 1.2, 'rgba(250, 204, 21, 0.36)')
+      ctx.beginPath()
+      ctx.moveTo(cx - sz * 0.9, cy + sz * 0.45)
+      ctx.lineTo(cx - sz * 0.72, cy - sz * 0.42)
+      ctx.lineTo(cx - sz * 0.28, cy + sz * 0.04)
+      ctx.lineTo(cx, cy - sz * 0.68)
+      ctx.lineTo(cx + sz * 0.28, cy + sz * 0.04)
+      ctx.lineTo(cx + sz * 0.72, cy - sz * 0.42)
+      ctx.lineTo(cx + sz * 0.9, cy + sz * 0.45)
+      ctx.closePath()
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.22)'
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.95)'
+      ctx.lineWidth = mini ? 1.5 : 2.2
+      ctx.lineJoin = 'round'
+      ctx.stroke()
+      // Crown jewel starlight
+      drawSparkStar(ctx, cx, cy - sz * 0.68, mini ? 3.5 : 6.2, '#fef08a', t * 0.002)
+      for (const p of pts.slice(0, mini ? 6 : 16)) {
+        const tw = 0.3 + 0.7 * Math.abs(Math.sin(t * 0.003 + p.ph))
+        drawSparkStar(ctx, p.x, p.y, (mini ? 2 : 3.8) * tw, p.i % 2 ? '#e9d5ff' : '#fde047', p.ph)
+      }
+      ctx.restore()
+      break
+    }
+
     // =========================================================================
     // MYTHIC SHOWSTOPPERS (6)
     // =========================================================================

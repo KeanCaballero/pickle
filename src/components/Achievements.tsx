@@ -1,8 +1,9 @@
-import { Share2 } from 'lucide-react'
+import { Share2, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { usePlayerGames } from '../app/analyticsHooks'
 import { useEquippedFx } from '../app/particleFx'
 import { achievements, profileAura, type AchievementMatch, type Badge, type BadgeRarity } from '../domain/achievements'
+import { PARTICLE_FX } from '../domain/particleFx'
 import { buildAchievementCard, type ShareCardPayload } from '../domain/shareCard'
 import type { TeamId } from '../domain/types'
 import type { HistoryItem } from '../sync/overall'
@@ -35,11 +36,20 @@ const RARITY_LABEL: Record<BadgeRarity, string> = {
   mythic: 'Mythic',
 }
 
+const FX_NAME = new Map<string, string>(PARTICLE_FX.map((f) => [f.id, f.name]))
+
 const RARITY_RING: Record<BadgeRarity, string> = {
-  common: 'border-win/45 bg-surface',
-  rare: 'border-sky-400/50 bg-surface',
-  epic: 'border-purple-400/55 bg-surface',
-  mythic: 'border-accent/65 bg-surface',
+  common: 'border-win/55 bg-gradient-to-b from-win/10 via-surface to-surface shadow-[0_6px_18px_-10px_rgba(34,197,94,0.35)]',
+  rare: 'border-sky-400/60 bg-gradient-to-b from-sky-400/12 via-surface to-surface shadow-[0_6px_18px_-10px_rgba(56,189,248,0.4)]',
+  epic: 'border-purple-400/65 bg-gradient-to-b from-purple-400/14 via-surface to-surface shadow-[0_6px_20px_-8px_rgba(168,85,247,0.45)]',
+  mythic: 'border-amber-400/75 bg-gradient-to-b from-amber-400/16 via-surface to-surface shadow-[0_6px_24px_-6px_rgba(250,204,21,0.48)]',
+}
+
+const RARITY_PILL: Record<BadgeRarity, string> = {
+  common: 'bg-win/15 text-win',
+  rare: 'bg-sky-400/15 text-sky-300',
+  epic: 'bg-purple-400/15 text-purple-300',
+  mythic: 'bg-amber-400/20 text-amber-300',
 }
 
 const RARITY_BAR: Record<BadgeRarity, string> = {
@@ -103,9 +113,14 @@ export function Achievements({ playerId, playerName }: { playerId: string; playe
       {!data.complete && <p className="mt-2 text-[0.8125rem] text-muted">Some games aren't loaded yet. Connect to see every badge.</p>}
 
       <Sheet open={open} onClose={() => setOpen(false)} title="Achievements">
-        <div className="mb-3 flex items-center justify-between text-xs font-semibold text-muted">
-          <span>Level {aura.level} · {earned.length} / {badges.length} unlocked</span>
-          <span className="numeric text-accent">{aura.xp.toLocaleString()} XP</span>
+        <div className="mb-3 rounded-2xl border border-line/70 bg-surface/90 p-3">
+          <div className="flex items-center justify-between text-xs font-semibold">
+            <span>Level {aura.level} · {earned.length} / {badges.length} unlocked</span>
+            <span className="numeric text-accent">{aura.xp.toLocaleString()} XP</span>
+          </div>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-raised">
+            <div className="h-full rounded-full bg-ball transition-[width] duration-300" style={{ width: `${Math.round(((aura.xp % 250) / 250) * 100)}%` }} />
+          </div>
         </div>
         <Segmented<BadgeTab>
           label="Filter badges"
@@ -121,22 +136,30 @@ export function Achievements({ playerId, playerName }: { playerId: string; playe
         <ul className="mt-3 flex max-h-[60vh] flex-col gap-2 overflow-y-auto pr-0.5">
           {filtered.map((b) => {
             const pct = Math.min(100, Math.round((b.progress / b.goal) * 100))
+            const rewardFxName = b.unlocksFxId ? FX_NAME.get(b.unlocksFxId) : undefined
             return (
               <li
                 key={b.id}
-                className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 ${
+                className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 transition-colors ${
                   b.earnedAt ? RARITY_RING[b.rarity] : 'border-line bg-surface'
                 }`}
               >
                 <BadgeEmblem id={b.id} earned={!!b.earnedAt} size="md" />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <p className="truncate font-semibold">{b.title}</p>
-                    <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-muted">
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${b.earnedAt ? RARITY_PILL[b.rarity] : 'bg-raised text-muted'}`}>
                       {RARITY_LABEL[b.rarity]}
                     </span>
+                    <span className="numeric text-xs font-semibold text-muted">+{b.xp} XP</span>
                   </div>
                   <p className="text-[0.8125rem] text-muted">{b.description}</p>
+                  {rewardFxName && (
+                    <p className="mt-1 inline-flex items-center gap-1 rounded-full border border-accent/40 bg-raised/90 px-2 py-0.5 text-xs font-semibold text-accent">
+                      <Sparkles className="size-3.5 shrink-0" aria-hidden />
+                      {b.earnedAt ? `VFX unlocked: ${rewardFxName}` : `Unlocks VFX: ${rewardFxName}`}
+                    </p>
+                  )}
                   <div className="mt-1.5 flex items-center gap-2">
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised">
                       <div className={`h-full rounded-full ${RARITY_BAR[b.rarity]}`} style={{ width: `${pct}%` }} />
