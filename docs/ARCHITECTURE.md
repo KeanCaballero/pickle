@@ -186,6 +186,11 @@ pages couldn't load, it says some games aren't loaded yet.
 - **Byes.** A bye is an internal sentinel that always loses. Games against a bye are never returned.
 - **Stats breakdown.** `src/domain/breakdown.ts` covers close games (2 points or fewer), average margin, the singles vs doubles split, best partners, and the toughest and favourite opponents (3 or more games). It is fed by `toDetailGame` in `src/app/analyticsHooks.ts`.
 
+## Rivalries and share cards (M15)
+
+- **Rivalries (`src/domain/rivalry.ts`).** `rivalrySummary` computes against vs together records, singles vs doubles splits, recent head-to-head results, and rivalry labels (`Close rivalry`, `Leading`, `Trailing`) while preserving `src/domain/profile.ts` definitions. `rivalHighlights` identifies most-played (2+ games), closest (3+ games), and most-wins opponents. `RivalryPanel` renders this in both `PlayerOverview` and `PlayerStats` Compare, respecting group/format filters and flagging incomplete history.
+- **Share cards (`src/domain/shareCard.ts`, `src/lib/shareCardExport.ts`).** Pure SVG builders for 5 eligible card types (completed match, head-to-head rivalry, past season champion with 5+ games, best duo with 3+ games, and earned achievement) at `1080×1350` (portrait) and `1080×1080` (square). `ShareCardSheet` previews the card and rasterizes it client-side via `<canvas>` to a PNG `Blob` for download or Web Share API file sharing (with cancellation and fallback handling).
+
 ## Security headers
 
 `vercel.json` sends a CSP (`default-src 'self'`; `connect-src` only the app and
