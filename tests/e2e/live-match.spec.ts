@@ -57,7 +57,7 @@ test('spectator sees the score live; a player on court takes over scoring', asyn
   await expect(async () => {
     await a.goto('/matches/new')
     await a.getByRole('button', { name: 'Everyone' }).click({ timeout: 3_000 })
-    await expect(a.getByText('2 picked')).toBeVisible({ timeout: 2_000 })
+    await expect(a.getByText('2 picked', { exact: true })).toBeVisible({ timeout: 2_000 })
   }).toPass({ timeout: 45_000 })
   await a.getByRole('radio', { name: 'Singles' }).click()
   await a.getByRole('button', { name: 'Spin' }).click()
