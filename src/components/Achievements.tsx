@@ -36,10 +36,10 @@ const RARITY_LABEL: Record<BadgeRarity, string> = {
 }
 
 const RARITY_RING: Record<BadgeRarity, string> = {
-  common: 'border-win/40 bg-surface',
-  rare: 'border-sky-400/50 bg-surface shadow-[0_0_16px_rgba(56,189,248,0.12)]',
-  epic: 'border-purple-400/60 bg-surface shadow-[0_0_18px_rgba(168,85,247,0.18)]',
-  mythic: 'border-amber-400/80 bg-surface shadow-[0_0_22px_rgba(250,204,21,0.28)]',
+  common: 'border-win/45 bg-surface',
+  rare: 'border-sky-400/50 bg-surface',
+  epic: 'border-purple-400/55 bg-surface',
+  mythic: 'border-accent/65 bg-surface',
 }
 
 const RARITY_BAR: Record<BadgeRarity, string> = {
@@ -55,6 +55,7 @@ export function Achievements({ playerId, playerName }: { playerId: string; playe
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState<BadgeTab>('all')
   const [shareCard, setShareCard] = useState<ShareCardPayload | null>(null)
+  const [burstBadge, setBurstBadge] = useState<{ id: string; note: string; seq: number } | null>(null)
   const badges = achievements((data?.items ?? []).map(toAchievementMatch), playerId)
   const aura = profileAura(badges)
   const { activeFx } = useEquippedFx(playerId, aura)
@@ -78,8 +79,27 @@ export function Achievements({ playerId, playerName }: { playerId: string; playe
         <Button variant="quiet" size="md" onClick={() => setOpen(true)}>See all</Button>
       </div>
       <ul aria-label="Badges" className="grid grid-cols-4 gap-2">
-        {shown.map((b) => <Tile key={b.id} badge={b} />)}
+        {shown.map((b) => (
+          <Tile
+            key={b.id}
+            badge={b}
+            bursting={burstBadge?.id === b.id ? burstBadge.seq : 0}
+            onCelebrate={() => {
+              if (!b.earnedAt) return
+              setBurstBadge((cur) => ({
+                id: b.id,
+                note: `${b.title} · Earned ${day(b.earnedAt!)}`,
+                seq: (cur?.seq ?? 0) + 1,
+              }))
+            }}
+          />
+        ))}
       </ul>
+      {burstBadge && (
+        <p role="status" className="mt-2 text-xs font-semibold text-accent">
+          {burstBadge.note}
+        </p>
+      )}
       {!data.complete && <p className="mt-2 text-[0.8125rem] text-muted">Some games aren't loaded yet. Connect to see every badge.</p>}
 
       <Sheet open={open} onClose={() => setOpen(false)} title="Achievements">
@@ -154,16 +174,27 @@ export function Achievements({ playerId, playerName }: { playerId: string; playe
   )
 }
 
-function Tile({ badge: b }: { badge: Badge }) {
+function Tile({ badge: b, bursting, onCelebrate }: { badge: Badge; bursting: number; onCelebrate: () => void }) {
   return (
-    <li
-      className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-[1.375rem] border p-1.5 text-center text-[0.75rem] leading-tight font-semibold ${
-        b.earnedAt ? RARITY_RING[b.rarity] : 'border-dashed border-line text-muted'
-      }`}
-    >
-      <BadgeEmblem id={b.id} earned={!!b.earnedAt} size="sm" />
-      <span className="line-clamp-2">{b.title}</span>
-      {!b.earnedAt && <span className="sr-only">, not earned yet</span>}
+    <li className="relative">
+      <button
+        type="button"
+        onClick={onCelebrate}
+        className={`relative flex aspect-square w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-[1.375rem] border p-1.5 text-center text-[0.75rem] leading-tight font-semibold transition-transform active:scale-95 ${
+          b.earnedAt ? `${RARITY_RING[b.rarity]} cursor-pointer` : 'border-dashed border-line text-muted'
+        }`}
+      >
+        {bursting > 0 && (
+          <span
+            key={bursting}
+            aria-hidden="true"
+            className="pk-badge-burst pointer-events-none absolute inset-1 rounded-2xl border-2 border-ball"
+          />
+        )}
+        <BadgeEmblem id={b.id} earned={!!b.earnedAt} size="sm" />
+        <span className="line-clamp-2">{b.title}</span>
+        {!b.earnedAt && <span className="sr-only">, not earned yet</span>}
+      </button>
     </li>
   )
 }

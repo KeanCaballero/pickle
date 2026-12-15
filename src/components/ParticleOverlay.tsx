@@ -1,433 +1,752 @@
 /**
- * GPU-friendly animated SVG particle overlays for the profile card and
- * preview icons for the Particle Effects Gallery (M18 + M19).
+ * GPU-friendly 60fps procedural Canvas VFX engine for the Profile Card and
+ * live mini-canvas swatches in the Pro Locker gallery (M18–M22).
+ *
+ * - Supports all 17 cosmetics across 4 families (Court, Champion, Prestige, Motion)
+ * - Interactive tap/click shockwave bursts + subtle desktop pointer parallax
+ * - Automatically pauses when tab is hidden or off-screen
+ * - Renders a clean static frame under prefers-reduced-motion (and in jsdom tests)
  */
-import { useId } from 'react'
+import { useEffect, useRef } from 'react'
 import type { ParticleFxId } from '../domain/particleFx'
 
-export function ParticleOverlay({ id }: { id: ParticleFxId }) {
-  const uid = useId().replace(/:/g, '')
+export interface FxBurst {
+  x: number
+  y: number
+  seq: number
+}
+
+interface Props {
+  id: ParticleFxId
+  mini?: boolean
+  burst?: FxBurst | null
+  pointer?: { x: number; y: number } | null
+  className?: string
+}
+
+interface Pt {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  r: number
+  ph: number
+  i: number
+}
+
+interface Ripple {
+  x: number
+  y: number
+  p: number
+  color?: string
+}
+
+const reducedMotion = () =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+export function ParticleOverlay({ id, mini = false, burst = null, pointer = null, className = '' }: Props) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const ripplesRef = useRef<Ripple[]>([])
+  const pointerRef = useRef(pointer)
+  pointerRef.current = pointer
+
+  useEffect(() => {
+    if (!burst) return
+    ripplesRef.current.push({ x: burst.x, y: burst.y, p: 0, color: '#cff26b' })
+    if (ripplesRef.current.length > 8) ripplesRef.current.shift()
+  }, [burst])
+
+  useEffect(() => {
+    const cv = canvasRef.current
+    if (!cv) return
+    let ctx: CanvasRenderingContext2D | null = null
+    try {
+      ctx = cv.getContext('2d')
+    } catch {
+      return
+    }
+    if (!ctx) return
+
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    let w = cv.clientWidth || (mini ? 140 : 360)
+    let h = cv.clientHeight || (mini ? 64 : 150)
+
+    const resize = () => {
+      w = cv.clientWidth || (mini ? 140 : 360)
+      h = cv.clientHeight || (mini ? 64 : 150)
+      cv.width = Math.max(1, Math.round(w * dpr))
+      cv.height = Math.max(1, Math.round(h * dpr))
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
+    }
+    resize()
+
+    const count = mini ? 9 : 24
+    const pts: Pt[] = Array.from({ length: count }, (_, i) => ({
+      x: (mini ? 0.1 : 0.36) * w + Math.random() * (mini ? 0.85 : 0.64) * w,
+      y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.9,
+      vy: -0.42 - Math.random() * 1.05,
+      r: (mini ? 1.1 : 1.5) + Math.random() * (mini ? 1.6 : 2.3),
+      ph: Math.random() * Math.PI * 2,
+      i,
+    }))
+    const ball = { x: w * (mini ? 0.55 : 0.74), y: h * 0.36, vx: mini ? 1.1 : 1.65, vy: mini ? 0.85 : 1.25 }
+    const bounceRipples: Ripple[] = []
+
+    const draw = (t: number) => {
+      ctx!.clearRect(0, 0, w, h)
+      const px = pointerRef.current ? (pointerRef.current.x - 0.5) * (mini ? 0 : 12) : 0
+      const py = pointerRef.current ? (pointerRef.current.y - 0.5) * (mini ? 0 : 8) : 0
+      drawFx(ctx!, id, w, h, t, pts, ball, bounceRipples, mini, px, py)
+
+      // Interactive tap/click shockwave bursts
+      for (let i = ripplesRef.current.length - 1; i >= 0; i--) {
+        const rp = ripplesRef.current[i]!
+        rp.p += 0.036
+        if (rp.p >= 1) {
+          ripplesRef.current.splice(i, 1)
+          continue
+        }
+        ctx!.beginPath()
+        ctx!.arc(rp.x, rp.y, 6 + rp.p * 54, 0, Math.PI * 2)
+        ctx!.strokeStyle = `rgba(207, 242, 107, ${(1 - rp.p) * 0.88})`
+        ctx!.lineWidth = 2.2
+        ctx!.stroke()
+      }
+    }
+
+    // Draw one crisp frame immediately (covers reduced-motion + SSR/tests)
+    draw(1600)
+    if (reducedMotion()) return
+
+    let raf = 0
+    let inView = true
+    let hidden = document.visibilityState === 'hidden'
+
+    const loop = (t: number) => {
+      if (!hidden && inView) draw(t)
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+
+    const onVis = () => {
+      hidden = document.visibilityState === 'hidden'
+    }
+    document.addEventListener('visibilitychange', onVis)
+
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null
+    ro?.observe(cv)
+
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver((entries) => {
+            inView = entries.some((e) => e.isIntersecting)
+          })
+        : null
+    io?.observe(cv)
+
+    return () => {
+      cancelAnimationFrame(raf)
+      document.removeEventListener('visibilitychange', onVis)
+      ro?.disconnect()
+      io?.disconnect()
+    }
+  }, [id, mini])
+
   return (
-    <svg
+    <canvas
+      ref={canvasRef}
       aria-hidden="true"
-      viewBox="0 0 360 140"
-      preserveAspectRatio="xMidYMid slice"
-      className="pointer-events-none absolute inset-0 size-full overflow-hidden"
-    >
-      {overlayMarkup(id, uid)}
-    </svg>
+      data-fx-canvas={id}
+      className={`pointer-events-none absolute inset-0 size-full ${className}`}
+    />
   )
 }
 
-function overlayMarkup(id: ParticleFxId, uid: string) {
+/** Backwards-compatible miniature swatch export for gallery cards. */
+export function ParticlePreviewIcon({ id }: { id: ParticleFxId }) {
+  return (
+    <div className="relative h-14 w-full overflow-hidden rounded-xl bg-page">
+      <ParticleOverlay id={id} mini />
+    </div>
+  )
+}
+
+function drawFx(
+  ctx: CanvasRenderingContext2D,
+  id: ParticleFxId,
+  w: number,
+  h: number,
+  t: number,
+  pts: Pt[],
+  ball: { x: number; y: number; vx: number; vy: number },
+  bounceRipples: Ripple[],
+  mini: boolean,
+  px: number,
+  py: number,
+) {
+  const leftEdge = mini ? 0.08 * w : 0.42 * w
+
   switch (id) {
+    case 'neon-court': {
+      const g = ctx.createRadialGradient(w * 0.82 + px, h * 0.5 + py, 4, w * 0.82, h * 0.5, w * 0.58)
+      g.addColorStop(0, 'rgba(207, 242, 107, 0.2)')
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, w, h)
+      const vx = w * (mini ? 0.62 : 0.82) + px * 0.6
+      const vy = h * 0.1
+      ctx.strokeStyle = 'rgba(207, 242, 107, 0.38)'
+      ctx.lineWidth = mini ? 1 : 1.4
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath()
+        ctx.moveTo(vx + i * (mini ? 12 : 26), vy)
+        ctx.lineTo(w * (mini ? 0.48 : 0.54) + i * (mini ? 34 : 74), h + 8)
+        ctx.stroke()
+      }
+      const kp = 0.08 + 0.08 * Math.sin(t * 0.003)
+      ctx.fillStyle = `rgba(207, 242, 107, ${kp})`
+      ctx.fillRect(leftEdge, h * 0.44, w - leftEdge, h * 0.24)
+      const sy = vy + ((t * 0.028) % Math.max(12, h - vy))
+      ctx.beginPath()
+      ctx.moveTo(leftEdge, sy)
+      ctx.lineTo(w, sy)
+      ctx.strokeStyle = 'rgba(207, 242, 107, 0.78)'
+      ctx.lineWidth = mini ? 1.3 : 1.8
+      ctx.stroke()
+      break
+    }
+
+    case 'champions-arrival': {
+      const sway = Math.sin(t * 0.0014) * (mini ? 10 : 24)
+      for (let k = 0; k < 2; k++) {
+        const bx = w * (k === 0 ? (mini ? 0.36 : 0.68) : mini ? 0.72 : 0.92) + px * 0.5
+        const grad = ctx.createLinearGradient(bx, 0, bx + sway * (k ? -1 : 1), h)
+        grad.addColorStop(0, 'rgba(250, 204, 21, 0.34)')
+        grad.addColorStop(0.7, 'rgba(250, 204, 21, 0.08)')
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)')
+        ctx.fillStyle = grad
+        ctx.beginPath()
+        ctx.moveTo(bx - 6, 0)
+        ctx.lineTo(bx + 6, 0)
+        ctx.lineTo(bx + (mini ? 24 : 52) + sway * (k ? -1 : 1), h)
+        ctx.lineTo(bx - (mini ? 24 : 52) + sway * (k ? -1 : 1), h)
+        ctx.closePath()
+        ctx.fill()
+      }
+      for (const p of pts.slice(0, mini ? 6 : 14)) {
+        p.y += p.vy * 0.75
+        if (p.y < -6) {
+          p.y = h + 6
+          p.x = leftEdge + Math.random() * (w - leftEdge)
+        }
+        ctx.fillStyle = p.i % 2 ? 'rgba(254, 240, 138, 0.9)' : 'rgba(250, 204, 21, 0.75)'
+        ctx.fillRect(p.x, p.y, mini ? 2 : 3, mini ? 2 : 3)
+      }
+      break
+    }
+
+    case 'rally-velocity': {
+      const g = ctx.createRadialGradient(w * 0.84, h * 0.4, 4, w * 0.84, h * 0.4, w * 0.55)
+      g.addColorStop(0, 'rgba(207, 242, 107, 0.16)')
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, w, h)
+      const arcs = mini ? 2 : 3
+      for (let a = 0; a < arcs; a++) {
+        const p = ((t * 0.00085) + a * 0.34) % 1
+        const x0 = leftEdge
+        const y0 = h * (0.86 - a * 0.14)
+        const cx = w * (mini ? 0.56 : 0.72) + px * 0.4
+        const cy = h * (0.1 + a * 0.16) + py * 0.4
+        const x1 = w * 0.96
+        const y1 = h * (0.64 - a * 0.18)
+        const start = Math.max(0, p - 0.3)
+        ctx.beginPath()
+        for (let s = start; s <= p; s += 0.025) {
+          const u = 1 - s
+          const x = u * u * x0 + 2 * u * s * cx + s * s * x1
+          const y = u * u * y0 + 2 * u * s * cy + s * s * y1
+          if (s === start) ctx.moveTo(x, y)
+          else ctx.lineTo(x, y)
+        }
+        ctx.strokeStyle = a === 0 ? 'rgba(207, 242, 107, 0.85)' : 'rgba(93, 174, 59, 0.7)'
+        ctx.lineWidth = mini ? 1.6 : 2.3
+        ctx.lineCap = 'round'
+        ctx.stroke()
+        const u = 1 - p
+        const bx = u * u * x0 + 2 * u * p * cx + p * p * x1
+        const by = u * u * y0 + 2 * u * p * cy + p * p * y1
+        ctx.beginPath()
+        ctx.arc(bx, by, mini ? 2.6 : 4, 0, Math.PI * 2)
+        ctx.fillStyle = '#cff26b'
+        ctx.fill()
+      }
+      break
+    }
+
+    case 'emerald-prestige': {
+      const r = mini ? 10 : 16
+      const dx = r * 1.5
+      const dy = r * Math.sqrt(3)
+      const sheenX = ((t * 0.065) % (w + 160)) - 80
+      for (let x = leftEdge; x < w + r; x += dx) {
+        for (let y = -r; y < h + r; y += dy) {
+          const ox = Math.round(x / dx) % 2 ? dy / 2 : 0
+          const hi = Math.max(0, 1 - Math.abs(x - sheenX) / (mini ? 45 : 76))
+          ctx.beginPath()
+          for (let i = 0; i < 6; i++) {
+            const a = (Math.PI / 3) * i
+            const hx = x + Math.cos(a) * (r - 1.8)
+            const hy = y + ox + Math.sin(a) * (r - 1.8)
+            if (i === 0) ctx.moveTo(hx, hy)
+            else ctx.lineTo(hx, hy)
+          }
+          ctx.closePath()
+          ctx.strokeStyle =
+            hi > 0.35
+              ? `rgba(250, 204, 21, ${0.18 + hi * 0.48})`
+              : `rgba(93, 174, 59, ${0.18 + hi * 0.2})`
+          ctx.lineWidth = 1.1
+          ctx.stroke()
+        }
+      }
+      break
+    }
+
+    case 'bounce-theory': {
+      const minX = leftEdge + 8
+      const maxX = w - 10
+      const minY = 10
+      const maxY = h - 10
+      ball.x += ball.vx
+      ball.y += ball.vy
+      let hit = false
+      if (ball.x < minX || ball.x > maxX) {
+        ball.vx *= -1
+        ball.x = Math.max(minX, Math.min(maxX, ball.x))
+        hit = true
+      }
+      if (ball.y < minY || ball.y > maxY) {
+        ball.vy *= -1
+        ball.y = Math.max(minY, Math.min(maxY, ball.y))
+        hit = true
+      }
+      if (hit) bounceRipples.push({ x: ball.x, y: ball.y, p: 0 })
+      for (let i = bounceRipples.length - 1; i >= 0; i--) {
+        const rp = bounceRipples[i]!
+        rp.p += 0.025
+        if (rp.p >= 1) {
+          bounceRipples.splice(i, 1)
+          continue
+        }
+        ctx.beginPath()
+        ctx.arc(rp.x, rp.y, (mini ? 3 : 6) + rp.p * (mini ? 20 : 42), 0, Math.PI * 2)
+        ctx.strokeStyle = `rgba(207, 242, 107, ${(1 - rp.p) * 0.85})`
+        ctx.lineWidth = mini ? 1.4 : 2
+        ctx.stroke()
+      }
+      ctx.beginPath()
+      ctx.arc(ball.x + px * 0.35, ball.y + py * 0.35, mini ? 4.2 : 6.8, 0, Math.PI * 2)
+      ctx.fillStyle = '#cff26b'
+      ctx.fill()
+      break
+    }
+
     case 'solar-embers': {
-      const g = `pk-solar-${uid}`
-      return (
-        <g>
-          <defs>
-            <radialGradient id={g} cx="85%" cy="22%" r="55%">
-              <stop offset="0%" stopColor="#facc15" stopOpacity="0.28" />
-              <stop offset="60%" stopColor="#fb923c" stopOpacity="0.1" />
-              <stop offset="100%" stopColor="#fb923c" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <rect width="360" height="140" fill={`url(#${g})`} />
-          <circle cx="48" cy="116" r="3.2" fill="#facc15" className="pk-fx-rise" />
-          <circle cx="96" cy="94" r="2.2" fill="#fb923c" className="pk-fx-rise pk-fx-delay-1" />
-          <circle cx="152" cy="122" r="2.6" fill="#fde047" className="pk-fx-rise pk-fx-delay-2" />
-          <circle cx="218" cy="108" r="3" fill="#f59e0b" className="pk-fx-rise pk-fx-delay-3" />
-          <circle cx="268" cy="118" r="2.5" fill="#fde047" className="pk-fx-rise pk-fx-delay-1" />
-          <circle cx="316" cy="102" r="3.6" fill="#facc15" className="pk-fx-rise pk-fx-delay-2" />
-          <circle cx="338" cy="48" r="2" fill="#fed7aa" className="pk-fx-float pk-fx-delay-1" />
-          <circle cx="256" cy="36" r="2.2" fill="#fef08a" className="pk-fx-float" />
-          <path d="M294 20 L297 29 L306 32 L297 35 L294 44 L291 35 L282 32 L291 29 Z" fill="#fef08a" className="pk-fx-pulse" />
-          <path d="M332 68 L334 73 L339 75 L334 77 L332 82 L330 77 L325 75 L330 73 Z" fill="#facc15" className="pk-fx-pulse pk-fx-delay-2" />
-        </g>
-      )
+      const g = ctx.createRadialGradient(w * 0.85 + px, h * 0.25 + py, 4, w * 0.85, h * 0.25, w * 0.62)
+      g.addColorStop(0, 'rgba(250, 204, 21, 0.24)')
+      g.addColorStop(0.55, 'rgba(255, 122, 47, 0.09)')
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, w, h)
+      for (const p of pts) {
+        p.y += p.vy * 0.9
+        p.x += Math.sin(t * 0.002 + p.ph) * 0.5
+        if (p.y < -8) {
+          p.y = h + 6
+          p.x = leftEdge + Math.random() * (w - leftEdge)
+        }
+        const a = Math.max(0.18, Math.min(1, p.y / h))
+        ctx.beginPath()
+        ctx.moveTo(p.x, p.y)
+        ctx.lineTo(p.x - 1.5, p.y + (mini ? 6 : 10))
+        ctx.strokeStyle = `rgba(255, 138, 40, ${a * 0.48})`
+        ctx.lineWidth = p.r * 0.7
+        ctx.lineCap = 'round'
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
+        ctx.fillStyle = p.i % 3 === 0 ? `rgba(254, 240, 138, ${a})` : `rgba(250, 180, 35, ${a})`
+        ctx.fill()
+      }
+      break
     }
 
     case 'plasma-arcs': {
-      const g = `pk-plasma-${uid}`
-      return (
-        <g>
-          <defs>
-            <radialGradient id={g} cx="82%" cy="50%" r="55%">
-              <stop offset="0%" stopColor="#a855f7" stopOpacity="0.26" />
-              <stop offset="55%" stopColor="#38bdf8" stopOpacity="0.1" />
-              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <rect width="360" height="140" fill={`url(#${g})`} />
-          <g className="pk-fx-arc" fill="none" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="178,120 218,92 234,104 274,70 294,82 344,38" stroke="#c084fc" strokeWidth="2.6" />
-            <polyline points="196,130 236,104 252,115 292,84 312,95 352,58" stroke="#38bdf8" strokeWidth="2" />
-            <polyline points="242,20 268,40 282,30 314,54" stroke="#e879f9" strokeWidth="1.8" opacity="0.8" className="pk-fx-delay-2" />
-          </g>
-          <circle cx="344" cy="38" r="3.5" fill="#e879f9" className="pk-fx-pulse" />
-          <circle cx="274" cy="70" r="2.4" fill="#7dd3fc" className="pk-fx-pulse pk-fx-delay-1" />
-          <circle cx="314" cy="54" r="2.2" fill="#f0abfc" className="pk-fx-float pk-fx-delay-2" />
-          <circle cx="218" cy="92" r="2" fill="#38bdf8" className="pk-fx-float pk-fx-delay-3" />
-        </g>
-      )
+      const g = ctx.createRadialGradient(w * 0.82, h * 0.5, 4, w * 0.82, h * 0.5, w * 0.58)
+      g.addColorStop(0, 'rgba(168, 85, 247, 0.26)')
+      g.addColorStop(0.6, 'rgba(56, 189, 248, 0.09)')
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, w, h)
+      const bolts = mini ? 2 : 3
+      for (let b = 0; b < bolts; b++) {
+        ctx.beginPath()
+        let x = leftEdge + b * (mini ? 8 : 14)
+        let y = h * (0.85 - b * 0.24)
+        ctx.moveTo(x, y)
+        for (let seg = 0; seg < 6; seg++) {
+          x += (w - leftEdge) / 6
+          y += Math.sin(t * 0.012 + seg * 2.2 + b * 4) * (mini ? 6 : 13) - (mini ? 2 : 4)
+          ctx.lineTo(x, y)
+        }
+        ctx.strokeStyle = b % 2 === 0 ? 'rgba(192, 132, 252, 0.9)' : 'rgba(56, 189, 248, 0.8)'
+        ctx.lineWidth = mini ? 1.4 : 2.1
+        ctx.stroke()
+      }
+      break
     }
 
     case 'frost-shards': {
-      const g = `pk-frost-${uid}`
-      return (
-        <g>
-          <defs>
-            <radialGradient id={g} cx="84%" cy="30%" r="55%">
-              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.24" />
-              <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <rect width="360" height="140" fill={`url(#${g})`} />
-          <g className="pk-fx-drift" fill="#7dd3fc">
-            <polygon points="274,18 282,36 274,54 266,36" opacity="0.75" />
-            <polygon points="322,42 328,56 322,70 316,56" opacity="0.6" />
-            <polygon points="236,88 242,102 236,116 230,102" opacity="0.5" />
-            <polygon points="94,18 99,28 94,38 89,28" opacity="0.45" />
-          </g>
-          <g className="pk-fx-float pk-fx-delay-1" fill="#bae6fd">
-            <polygon points="306,84 311,94 306,104 301,94" opacity="0.65" />
-            <polygon points="188,28 192,36 188,44 184,36" opacity="0.4" />
-            <circle cx="290" cy="24" r="2" fill="#e0f2fe" />
-            <circle cx="340" cy="88" r="2.4" fill="#e0f2fe" />
-          </g>
-        </g>
-      )
+      const g = ctx.createRadialGradient(w * 0.84, h * 0.3, 4, w * 0.84, h * 0.3, w * 0.55)
+      g.addColorStop(0, 'rgba(56, 189, 248, 0.24)')
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, w, h)
+      for (const p of pts.slice(0, mini ? 6 : 16)) {
+        p.y += 0.45
+        p.x += Math.sin(t * 0.0015 + p.ph) * 0.35
+        if (p.y > h + 10) {
+          p.y = -8
+          p.x = leftEdge + Math.random() * (w - leftEdge)
+        }
+        const sz = mini ? 4.5 : 7.5
+        ctx.save()
+        ctx.translate(p.x, p.y)
+        ctx.rotate(t * 0.001 + p.ph)
+        ctx.beginPath()
+        ctx.moveTo(0, -sz)
+        ctx.lineTo(sz * 0.55, 0)
+        ctx.lineTo(0, sz)
+        ctx.lineTo(-sz * 0.55, 0)
+        ctx.closePath()
+        ctx.fillStyle = p.i % 2 === 0 ? 'rgba(186, 230, 253, 0.78)' : 'rgba(56, 189, 248, 0.55)'
+        ctx.fill()
+        ctx.restore()
+      }
+      break
     }
 
     case 'verdant-spores': {
-      const g = `pk-verdant-${uid}`
-      return (
-        <g>
-          <defs>
-            <radialGradient id={g} cx="80%" cy="60%" r="52%">
-              <stop offset="0%" stopColor="#22c55e" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#22c55e" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <rect width="360" height="140" fill={`url(#${g})`} />
-          <circle cx="272" cy="34" r="3.4" fill="#4ade80" opacity="0.75" className="pk-fx-float" />
-          <circle cx="308" cy="64" r="5" fill="#22c55e" opacity="0.55" className="pk-fx-float pk-fx-delay-1" />
-          <circle cx="244" cy="100" r="2.8" fill="#cff26b" opacity="0.8" className="pk-fx-float pk-fx-delay-2" />
-          <circle cx="332" cy="96" r="2.4" fill="#86efac" opacity="0.7" className="pk-fx-float pk-fx-delay-3" />
-          <circle cx="212" cy="52" r="2" fill="#bbf7d0" opacity="0.6" className="pk-fx-rise pk-fx-delay-1" />
-          <circle cx="294" cy="112" r="3" fill="#4ade80" opacity="0.65" className="pk-fx-rise pk-fx-delay-2" />
-          <circle cx="342" cy="34" r="2.2" fill="#cff26b" opacity="0.7" className="pk-fx-pulse" />
-        </g>
-      )
+      const g = ctx.createRadialGradient(w * 0.82, h * 0.45, 4, w * 0.82, h * 0.45, w * 0.55)
+      g.addColorStop(0, 'rgba(93, 174, 59, 0.22)')
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, w, h)
+      for (const p of pts.slice(0, mini ? 7 : 18)) {
+        p.y += p.vy * 0.35
+        p.x += Math.sin(t * 0.0015 + p.ph) * 0.45
+        if (p.y < -8) {
+          p.y = h + 6
+          p.x = leftEdge + Math.random() * (w - leftEdge)
+        }
+        const a = 0.35 + 0.55 * Math.abs(Math.sin(t * 0.002 + p.ph))
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, p.r * 1.1, 0, Math.PI * 2)
+        ctx.fillStyle = p.i % 3 === 0 ? `rgba(207, 242, 107, ${a})` : `rgba(74, 222, 128, ${a})`
+        ctx.fill()
+      }
+      break
     }
 
     case 'prism-nova': {
-      const g = `pk-prism-${uid}`
-      return (
-        <g>
-          <defs>
-            <radialGradient id={g} cx="84%" cy="50%" r="48%">
-              <stop offset="0%" stopColor="#facc15" stopOpacity="0.26" />
-              <stop offset="55%" stopColor="#cff26b" stopOpacity="0.1" />
-              <stop offset="100%" stopColor="#cff26b" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <rect width="360" height="140" fill={`url(#${g})`} />
-          <g className="pk-fx-orbit" style={{ transformOrigin: '304px 68px' }} fill="none" stroke="#cff26b" strokeWidth="1.2" opacity="0.45">
-            <circle cx="304" cy="68" r="42" strokeDasharray="6 6" />
-          </g>
-          <g className="pk-fx-spin" style={{ transformOrigin: '304px 68px' }} fill="none" stroke="#facc15" strokeWidth="1.9" opacity="0.72">
-            <polygon points="304,30 337,87 271,87" />
-            <polygon points="304,106 337,49 271,49" />
-          </g>
-          <circle cx="304" cy="68" r="5" fill="#fef08a" className="pk-fx-pulse" />
-          <circle cx="248" cy="36" r="2.2" fill="#fde047" className="pk-fx-float pk-fx-delay-1" />
-          <circle cx="256" cy="108" r="2.5" fill="#cff26b" className="pk-fx-float pk-fx-delay-2" />
-        </g>
-      )
+      const cx = w * (mini ? 0.5 : 0.8) + px * 0.4
+      const cy = h * 0.5 + py * 0.4
+      const rad = mini ? 18 : 42
+      ctx.save()
+      ctx.translate(cx, cy)
+      for (let k = 0; k < 2; k++) {
+        ctx.save()
+        ctx.rotate((k ? -1 : 1) * t * 0.00075)
+        ctx.beginPath()
+        for (let i = 0; i < 6; i++) {
+          const a = (Math.PI * 2 * i) / 6
+          const r = i % 2 === 0 ? rad : rad * 0.45
+          if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r)
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r)
+        }
+        ctx.closePath()
+        ctx.strokeStyle = k ? 'rgba(207, 242, 107, 0.65)' : 'rgba(250, 204, 21, 0.85)'
+        ctx.lineWidth = mini ? 1.5 : 2
+        ctx.stroke()
+        ctx.restore()
+      }
+      ctx.restore()
+      break
     }
 
     case 'tidal-mist': {
-      const g = `pk-tidal-${uid}`
-      return (
-        <g>
-          <defs>
-            <linearGradient id={g} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#a855f7" stopOpacity="0" />
-              <stop offset="55%" stopColor="#a855f7" stopOpacity="0.18" />
-              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.24" />
-            </linearGradient>
-          </defs>
-          <rect width="360" height="140" fill={`url(#${g})`} />
-          <g className="pk-fx-wave" fill="none" strokeLinecap="round">
-            <path d="M164 82 Q212 58 260 82 T356 76" stroke="#c084fc" strokeWidth="3.2" opacity="0.58" />
-            <path d="M180 100 Q228 76 276 100 T358 94" stroke="#38bdf8" strokeWidth="2.6" opacity="0.55" />
-          </g>
-          <g className="pk-fx-wave pk-fx-delay-2" fill="none" strokeLinecap="round">
-            <path d="M196 118 Q244 96 292 118 T358 112" stroke="#818cf8" strokeWidth="2" opacity="0.48" />
-          </g>
-          <circle cx="246" cy="46" r="2.4" fill="#7dd3fc" className="pk-fx-float" />
-          <circle cx="312" cy="38" r="2.8" fill="#d8b4fe" className="pk-fx-float pk-fx-delay-1" />
-          <circle cx="336" cy="116" r="2.2" fill="#38bdf8" className="pk-fx-float pk-fx-delay-3" />
-        </g>
-      )
+      for (let l = 0; l < 2; l++) {
+        ctx.beginPath()
+        for (let x = leftEdge * 0.6; x <= w; x += 10) {
+          const y = h * (0.55 + l * 0.16) + Math.sin(x * 0.022 + t * 0.002 + l * 2) * (mini ? 7 : 14)
+          if (x === leftEdge * 0.6) ctx.moveTo(x, y)
+          else ctx.lineTo(x, y)
+        }
+        ctx.strokeStyle = l ? 'rgba(56, 189, 248, 0.72)' : 'rgba(168, 85, 247, 0.72)'
+        ctx.lineWidth = mini ? 1.8 : 2.6
+        ctx.stroke()
+      }
+      break
     }
 
     case 'court-sparks': {
-      const g = `pk-court-${uid}`
-      return (
-        <g>
-          <defs>
-            <radialGradient id={g} cx="86%" cy="40%" r="50%">
-              <stop offset="0%" stopColor="#cff26b" stopOpacity="0.24" />
-              <stop offset="100%" stopColor="#cff26b" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <rect width="360" height="140" fill={`url(#${g})`} />
-          <g className="pk-fx-drift" stroke="#cff26b" strokeWidth="2" strokeLinecap="round" opacity="0.72">
-            <line x1="258" y1="30" x2="272" y2="20" />
-            <line x1="310" y1="48" x2="328" y2="36" />
-            <line x1="278" y1="98" x2="294" y2="86" />
-            <line x1="326" y1="106" x2="344" y2="94" />
-          </g>
-          <circle cx="242" cy="54" r="2.6" fill="#cff26b" className="pk-fx-pulse" />
-          <circle cx="298" cy="24" r="2.2" fill="#bef264" className="pk-fx-pulse pk-fx-delay-1" />
-          <circle cx="338" cy="68" r="3" fill="#a3e635" className="pk-fx-pulse pk-fx-delay-2" />
-          <circle cx="222" cy="108" r="2" fill="#ecfccb" className="pk-fx-rise pk-fx-delay-3" />
-        </g>
-      )
+      const prog = (t * 0.0008) % 1
+      ctx.beginPath()
+      ctx.arc(w * (mini ? 0.56 : 0.8), h * 0.48, (mini ? 5 : 10) + prog * (mini ? 18 : 44), 0, Math.PI * 2)
+      ctx.strokeStyle = `rgba(207, 242, 107, ${(1 - prog) * 0.8})`
+      ctx.lineWidth = 1.8
+      ctx.stroke()
+      for (const p of pts.slice(0, mini ? 5 : 14)) {
+        p.x += 1.8
+        p.y -= 0.85
+        if (p.x > w + 12 || p.y < -12) {
+          p.x = leftEdge + Math.random() * (w - leftEdge) * 0.45
+          p.y = h + 6
+        }
+        ctx.beginPath()
+        ctx.moveTo(p.x, p.y)
+        ctx.lineTo(p.x - (mini ? 8 : 14), p.y + (mini ? 4 : 7))
+        ctx.strokeStyle = 'rgba(207, 242, 107, 0.85)'
+        ctx.lineWidth = mini ? 1.5 : 2.1
+        ctx.lineCap = 'round'
+        ctx.stroke()
+      }
+      break
     }
 
     case 'fan-favorite': {
-      const g = `pk-fan-${uid}`
-      return (
-        <g>
-          <defs>
-            <radialGradient id={g} cx="84%" cy="35%" r="55%">
-              <stop offset="0%" stopColor="#fb7185" stopOpacity="0.24" />
-              <stop offset="60%" stopColor="#2dd4bf" stopOpacity="0.1" />
-              <stop offset="100%" stopColor="#2dd4bf" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <rect width="360" height="140" fill={`url(#${g})`} />
-          <path d="M294 26 L297 34 L305 37 L297 40 L294 48 L291 40 L283 37 L291 34 Z" fill="#fda4af" className="pk-fx-pulse" />
-          <path d="M332 76 L334 81 L339 83 L334 85 L332 90 L330 85 L325 83 L330 81 Z" fill="#5eead4" className="pk-fx-pulse pk-fx-delay-2" />
-          <circle cx="244" cy="94" r="3" fill="#fb7185" className="pk-fx-rise" />
-          <circle cx="272" cy="112" r="2.4" fill="#2dd4bf" className="pk-fx-rise pk-fx-delay-1" />
-          <circle cx="318" cy="114" r="3.2" fill="#fda4af" className="pk-fx-rise pk-fx-delay-2" />
-          <circle cx="228" cy="40" r="2.2" fill="#99f6e4" className="pk-fx-float pk-fx-delay-3" />
-        </g>
-      )
+      const g = ctx.createRadialGradient(w * 0.82, h * 0.45, 4, w * 0.82, h * 0.45, w * 0.55)
+      g.addColorStop(0, 'rgba(251, 113, 133, 0.22)')
+      g.addColorStop(0.6, 'rgba(45, 212, 191, 0.08)')
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, w, h)
+      for (const p of pts.slice(0, mini ? 6 : 16)) {
+        p.y += p.vy * 0.65
+        if (p.y < -6) {
+          p.y = h + 6
+          p.x = leftEdge + Math.random() * (w - leftEdge)
+        }
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
+        ctx.fillStyle = p.i % 2 === 0 ? 'rgba(251, 113, 133, 0.85)' : 'rgba(45, 212, 191, 0.82)'
+        ctx.fill()
+      }
+      break
     }
 
     case 'rivalry-clash': {
-      const g = `pk-rival-${uid}`
-      return (
-        <g>
-          <defs>
-            <linearGradient id={g} x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="40%" stopColor="#fb7185" stopOpacity="0" />
-              <stop offset="70%" stopColor="#fb7185" stopOpacity="0.18" />
-              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.22" />
-            </linearGradient>
-          </defs>
-          <rect width="360" height="140" fill={`url(#${g})`} />
-          <g className="pk-fx-arc" fill="none" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="200,42 238,56 232,68 272,72" stroke="#fb7185" strokeWidth="2.4" />
-            <polyline points="348,96 312,82 318,70 276,68" stroke="#38bdf8" strokeWidth="2.4" />
-          </g>
-          <circle cx="274" cy="70" r="5" fill="#fef08a" className="pk-fx-pulse" />
-          <circle cx="274" cy="70" r="11" fill="none" stroke="#fda4af" strokeWidth="1.5" opacity="0.6" className="pk-fx-pulse pk-fx-delay-1" />
-          <circle cx="232" cy="96" r="2.2" fill="#fb7185" className="pk-fx-float" />
-          <circle cx="324" cy="36" r="2.2" fill="#7dd3fc" className="pk-fx-float pk-fx-delay-2" />
-        </g>
-      )
+      const midX = w * (mini ? 0.5 : 0.78)
+      const midY = h * 0.5
+      ctx.beginPath()
+      ctx.moveTo(leftEdge, midY - 14)
+      ctx.lineTo(midX - 6, midY + Math.sin(t * 0.014) * 5)
+      ctx.strokeStyle = 'rgba(251, 113, 133, 0.88)'
+      ctx.lineWidth = 2.2
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(w, midY + 14)
+      ctx.lineTo(midX + 6, midY - Math.sin(t * 0.014) * 5)
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.88)'
+      ctx.lineWidth = 2.2
+      ctx.stroke()
+      const pulse = (mini ? 3 : 5) + Math.abs(Math.sin(t * 0.008)) * 4
+      ctx.beginPath()
+      ctx.arc(midX, midY, pulse, 0, Math.PI * 2)
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.9)'
+      ctx.fill()
+      break
     }
 
     case 'hot-streak': {
-      const g = `pk-streak-${uid}`
-      return (
-        <g>
-          <defs>
-            <linearGradient id={g} x1="20%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#f97316" stopOpacity="0" />
-              <stop offset="65%" stopColor="#f97316" stopOpacity="0.2" />
-              <stop offset="100%" stopColor="#ec4899" stopOpacity="0.24" />
-            </linearGradient>
-          </defs>
-          <rect width="360" height="140" fill={`url(#${g})`} />
-          <g className="pk-fx-wave" fill="none" strokeLinecap="round">
-            <path d="M180 124 Q246 84 342 26" stroke="#fb923c" strokeWidth="3" opacity="0.72" />
-            <path d="M210 130 Q272 94 352 48" stroke="#f472b6" strokeWidth="2.4" opacity="0.65" />
-          </g>
-          <circle cx="234" cy="112" r="3" fill="#facc15" className="pk-fx-rise" />
-          <circle cx="278" cy="94" r="3.4" fill="#fb923c" className="pk-fx-rise pk-fx-delay-1" />
-          <circle cx="316" cy="78" r="2.6" fill="#f472b6" className="pk-fx-rise pk-fx-delay-2" />
-          <circle cx="342" cy="26" r="4" fill="#fde047" className="pk-fx-pulse" />
-        </g>
-      )
+      const g = ctx.createLinearGradient(0, h, 0, h * 0.15)
+      g.addColorStop(0, 'rgba(239, 68, 68, 0.26)')
+      g.addColorStop(0.55, 'rgba(255, 122, 47, 0.12)')
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, w, h)
+      for (let l = 0; l < 2; l++) {
+        ctx.beginPath()
+        for (let x = leftEdge; x <= w; x += 10) {
+          const y = h * (0.72 - l * 0.16) + Math.sin(x * 0.028 - t * 0.003 + l * 2) * (mini ? 7 : 13)
+          if (x === leftEdge) ctx.moveTo(x, y)
+          else ctx.lineTo(x, y)
+        }
+        ctx.strokeStyle = l ? 'rgba(251, 146, 60, 0.85)' : 'rgba(244, 63, 94, 0.82)'
+        ctx.lineWidth = mini ? 1.8 : 2.5
+        ctx.stroke()
+      }
+      break
     }
 
     case 'crown-fall': {
-      const g = `pk-crown-${uid}`
-      return (
-        <g>
-          <defs>
-            <radialGradient id={g} cx="84%" cy="28%" r="55%">
-              <stop offset="0%" stopColor="#facc15" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#eab308" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <rect width="360" height="140" fill={`url(#${g})`} />
-          <g className="pk-fx-float" fill="none" stroke="#facc15" strokeWidth="2" strokeLinejoin="round">
-            <polygon points="286,50 290,32 300,41 308,28 316,41 326,32 330,50" fill="#facc15" fillOpacity="0.25" />
-          </g>
-          <polygon points="252,24 258,28 254,34 248,30" fill="#fde047" className="pk-fx-drift" />
-          <polygon points="342,68 348,72 344,78 338,74" fill="#cff26b" className="pk-fx-drift pk-fx-delay-1" />
-          <polygon points="266,98 272,102 268,108 262,104" fill="#fb923c" className="pk-fx-drift pk-fx-delay-2" />
-          <polygon points="312,96 318,100 314,106 308,102" fill="#facc15" className="pk-fx-drift pk-fx-delay-3" />
-          <circle cx="222" cy="76" r="2.2" fill="#fef08a" className="pk-fx-pulse" />
-        </g>
-      )
+      for (const p of pts.slice(0, mini ? 6 : 16)) {
+        p.y += 0.55
+        if (p.y > h + 8) {
+          p.y = -8
+          p.x = leftEdge + Math.random() * (w - leftEdge)
+        }
+        ctx.save()
+        ctx.translate(p.x, p.y)
+        ctx.rotate(t * 0.002 + p.ph)
+        ctx.fillStyle = p.i % 3 === 0 ? 'rgba(207, 242, 107, 0.85)' : 'rgba(250, 204, 21, 0.88)'
+        ctx.fillRect(-3, -1.8, 6, 3.6)
+        ctx.restore()
+      }
+      break
     }
 
     case 'void-aurora': {
-      const g = `pk-aurora-${uid}`
-      return (
-        <g>
-          <defs>
-            <linearGradient id={g} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#34d399" stopOpacity="0" />
-              <stop offset="50%" stopColor="#2dd4bf" stopOpacity="0.2" />
-              <stop offset="100%" stopColor="#a855f7" stopOpacity="0.28" />
-            </linearGradient>
-          </defs>
-          <rect width="360" height="140" fill={`url(#${g})`} />
-          <g className="pk-fx-wave" fill="none" strokeLinecap="round">
-            <path d="M148 48 Q210 18 272 50 T360 36" stroke="#34d399" strokeWidth="4" opacity="0.55" />
-            <path d="M168 78 Q232 48 292 78 T360 68" stroke="#a855f7" strokeWidth="3.5" opacity="0.55" />
-            <path d="M190 106 Q250 78 308 106 T360 98" stroke="#38bdf8" strokeWidth="2.5" opacity="0.5" />
-          </g>
-          <circle cx="236" cy="24" r="2" fill="#a7f3d0" className="pk-fx-pulse" />
-          <circle cx="298" cy="20" r="2.4" fill="#e9d5ff" className="pk-fx-pulse pk-fx-delay-1" />
-          <circle cx="336" cy="54" r="2" fill="#99f6e4" className="pk-fx-pulse pk-fx-delay-2" />
-          <circle cx="268" cy="112" r="2.2" fill="#c4b5fd" className="pk-fx-float pk-fx-delay-3" />
-        </g>
-      )
+      for (let l = 0; l < 3; l++) {
+        ctx.beginPath()
+        ctx.moveTo(0, h)
+        for (let x = 0; x <= w; x += 12) {
+          ctx.lineTo(x, h * (0.4 + l * 0.14) + Math.sin(x * 0.017 + t * 0.0015 + l * 1.5) * (mini ? 8 : 16))
+        }
+        ctx.lineTo(w, h)
+        ctx.closePath()
+        ctx.fillStyle = ['rgba(52, 211, 153, 0.2)', 'rgba(168, 85, 247, 0.18)', 'rgba(56, 189, 248, 0.13)'][l]!
+        ctx.fill()
+      }
+      for (const p of pts.slice(0, mini ? 6 : 16)) {
+        const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 0.003 + p.ph))
+        ctx.fillStyle = `rgba(233, 213, 255, ${tw})`
+        ctx.fillRect(p.x, p.y, 2, 2)
+      }
+      break
     }
-  }
-}
 
-export function ParticlePreviewIcon({ id }: { id: ParticleFxId }) {
-  return (
-    <svg viewBox="0 0 64 48" aria-hidden="true" className="h-11 w-14 shrink-0">
-      {previewMarkup(id)}
-    </svg>
-  )
-}
+    case 'carbon-elite': {
+      const step = mini ? 10 : 14
+      const sheenX = ((t * 0.06) % (w + 160)) - 80
+      for (let x = leftEdge; x < w + step; x += step) {
+        const hi = Math.max(0, 1 - Math.abs(x - sheenX) / (mini ? 40 : 72))
+        ctx.beginPath()
+        ctx.moveTo(x, 0)
+        ctx.lineTo(x - h * 0.45, h)
+        ctx.strokeStyle = `rgba(244, 241, 232, ${0.06 + hi * 0.24})`
+        ctx.lineWidth = mini ? 2 : 3
+        ctx.stroke()
+      }
+      break
+    }
 
-function previewMarkup(id: ParticleFxId) {
-  switch (id) {
-    case 'solar-embers':
-      return (
-        <g>
-          <circle cx="30" cy="26" r="10" fill="none" stroke="#eab308" strokeWidth="2" />
-          <path d="M32 10 L34 15 L39 17 L34 19 L32 24 L30 19 L25 17 L30 15 Z" fill="#facc15" />
-          <circle cx="19" cy="18" r="2" fill="#f59e0b" />
-          <circle cx="43" cy="24" r="2.4" fill="#fb923c" />
-          <circle cx="24" cy="37" r="1.8" fill="#fde047" />
-        </g>
-      )
-    case 'plasma-arcs':
-      return (
-        <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="16,32 26,22 30,27 42,14" stroke="#c084fc" strokeWidth="2.5" />
-          <polyline points="20,35 30,25 34,30 46,18" stroke="#38bdf8" strokeWidth="2" />
-          <circle cx="42" cy="14" r="2.5" fill="#e879f9" />
-        </g>
-      )
-    case 'frost-shards':
-      return (
-        <g fill="#38bdf8">
-          <polygon points="32,11 36,22 32,33 28,22" />
-          <polygon points="21,19 24,26 21,33 18,26" opacity="0.85" />
-          <polygon points="43,19 46,26 43,33 40,26" opacity="0.85" />
-        </g>
-      )
-    case 'verdant-spores':
-      return (
-        <g>
-          <circle cx="32" cy="26" r="4.5" fill="#22c55e" />
-          <circle cx="23" cy="19" r="2.2" fill="#4ade80" />
-          <circle cx="41" cy="18" r="2.4" fill="#86efac" />
-          <circle cx="43" cy="31" r="2.2" fill="#4ade80" />
-          <circle cx="20" cy="31" r="1.6" fill="#bbf7d0" />
-        </g>
-      )
-    case 'prism-nova':
-      return (
-        <g fill="none" stroke="#facc15" strokeWidth="2">
-          <polygon points="32,10 44,31 20,31" />
-          <polygon points="32,38 44,17 20,17" />
-          <circle cx="32" cy="24" r="2.5" fill="#fef08a" />
-        </g>
-      )
-    case 'tidal-mist':
-      return (
-        <g fill="none" strokeLinecap="round">
-          <path d="M14 23 Q23 15 32 23 T50 23" stroke="#a855f7" strokeWidth="2.6" />
-          <path d="M16 30 Q25 22 34 30 T48 30" stroke="#38bdf8" strokeWidth="2.2" />
-        </g>
-      )
-    case 'court-sparks':
-      return (
-        <g stroke="#cff26b" strokeWidth="2.4" strokeLinecap="round">
-          <line x1="18" y1="30" x2="28" y2="20" />
-          <line x1="28" y1="34" x2="40" y2="22" />
-          <line x1="36" y1="20" x2="46" y2="12" />
-          <circle cx="46" cy="12" r="2.2" fill="#cff26b" stroke="none" />
-        </g>
-      )
-    case 'fan-favorite':
-      return (
-        <g>
-          <path d="M32 10 L35 19 L44 22 L35 25 L32 34 L29 25 L20 22 L29 19 Z" fill="#fb7185" />
-          <circle cx="19" cy="33" r="2.4" fill="#2dd4bf" />
-          <circle cx="45" cy="14" r="2.2" fill="#99f6e4" />
-        </g>
-      )
-    case 'rivalry-clash':
-      return (
-        <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="14,18 24,23 22,27 31,26" stroke="#fb7185" strokeWidth="2.4" />
-          <polyline points="50,30 40,25 42,21 33,22" stroke="#38bdf8" strokeWidth="2.4" />
-          <circle cx="32" cy="24" r="3" fill="#fef08a" stroke="none" />
-        </g>
-      )
-    case 'hot-streak':
-      return (
-        <g fill="none" strokeLinecap="round">
-          <path d="M15 35 Q28 24 44 12" stroke="#fb923c" strokeWidth="3" />
-          <path d="M22 37 Q34 27 48 18" stroke="#f472b6" strokeWidth="2.4" />
-          <circle cx="44" cy="12" r="2.6" fill="#fde047" stroke="none" />
-        </g>
-      )
-    case 'crown-fall':
-      return (
-        <g>
-          <polygon points="18,32 21,18 28,25 32,14 36,25 43,18 46,32" fill="#facc15" fillOpacity="0.35" stroke="#facc15" strokeWidth="2" strokeLinejoin="round" />
-          <circle cx="16" cy="15" r="2" fill="#cff26b" />
-          <circle cx="48" cy="15" r="2" fill="#fde047" />
-        </g>
-      )
-    case 'void-aurora':
-      return (
-        <g fill="none" strokeLinecap="round">
-          <path d="M13 21 Q23 12 33 21 T51 19" stroke="#34d399" strokeWidth="2.6" />
-          <path d="M15 29 Q25 20 35 29 T49 27" stroke="#a855f7" strokeWidth="2.4" />
-          <circle cx="24" cy="14" r="1.6" fill="#e9d5ff" stroke="none" />
-          <circle cx="44" cy="34" r="1.6" fill="#a7f3d0" stroke="none" />
-        </g>
-      )
+    case 'holo-signature': {
+      const shift = ((t * 0.055) % (w + 180)) - 90
+      const colors = ['rgba(207, 242, 107, 0.24)', 'rgba(56, 189, 248, 0.22)', 'rgba(192, 132, 252, 0.22)', 'rgba(250, 204, 21, 0.24)']
+      for (let i = 0; i < colors.length; i++) {
+        const x = leftEdge * 0.7 + shift + i * (mini ? 16 : 28)
+        ctx.beginPath()
+        ctx.moveTo(x, 0)
+        ctx.lineTo(x - h * 0.55, h)
+        ctx.strokeStyle = colors[i]!
+        ctx.lineWidth = mini ? 10 : 18
+        ctx.stroke()
+      }
+      break
+    }
+
+    case 'impact-frame': {
+      const cx = w * (mini ? 0.56 : 0.8) + px * 0.4
+      const cy = h * 0.5 + py * 0.4
+      const rays = mini ? 10 : 16
+      const pulse = 0.55 + 0.45 * Math.sin(t * 0.006)
+      for (let i = 0; i < rays; i++) {
+        const a = (Math.PI * 2 * i) / rays + t * 0.0003
+        const inner = (mini ? 10 : 20) + (i % 2) * (mini ? 4 : 8)
+        const outer = (mini ? 30 : 68) + (i % 3) * (mini ? 6 : 14)
+        ctx.beginPath()
+        ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner)
+        ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer)
+        ctx.strokeStyle = i % 3 === 0 ? `rgba(255, 122, 47, ${0.75 * pulse})` : `rgba(207, 242, 107, ${0.65 * pulse})`
+        ctx.lineWidth = mini ? 1.3 : 2
+        ctx.lineCap = 'round'
+        ctx.stroke()
+      }
+      break
+    }
+
+    case 'rank-override': {
+      const cols = mini ? 3 : 5
+      for (let c = 0; c < cols; c++) {
+        const cx = leftEdge + ((c + 0.5) / cols) * (w - leftEdge)
+        const cy = h - (((t * 0.04) + c * 32) % (h + 24))
+        const sz = mini ? 5 : 9
+        ctx.beginPath()
+        ctx.moveTo(cx - sz, cy + sz * 0.6)
+        ctx.lineTo(cx, cy - sz * 0.5)
+        ctx.lineTo(cx + sz, cy + sz * 0.6)
+        ctx.strokeStyle = c % 2 === 0 ? 'rgba(250, 204, 21, 0.82)' : 'rgba(207, 242, 107, 0.72)'
+        ctx.lineWidth = mini ? 1.5 : 2.2
+        ctx.lineCap = 'round'
+        ctx.lineJoin = 'round'
+        ctx.stroke()
+      }
+      break
+    }
+
+    case 'stadium-spotlight': {
+      const sway = Math.sin(t * 0.0012) * (mini ? 12 : 28)
+      const bx = w * (mini ? 0.55 : 0.8) + px * 0.5
+      const grad = ctx.createLinearGradient(bx, 0, bx + sway, h)
+      grad.addColorStop(0, 'rgba(244, 241, 232, 0.28)')
+      grad.addColorStop(0.55, 'rgba(207, 242, 107, 0.12)')
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      ctx.fillStyle = grad
+      ctx.beginPath()
+      ctx.moveTo(bx - 6, 0)
+      ctx.lineTo(bx + 6, 0)
+      ctx.lineTo(bx + (mini ? 28 : 66) + sway, h)
+      ctx.lineTo(bx - (mini ? 28 : 66) + sway, h)
+      ctx.closePath()
+      ctx.fill()
+      for (const p of pts.slice(0, mini ? 5 : 14)) {
+        p.y += p.vy * 0.28
+        if (p.y < -4) {
+          p.y = h + 4
+          p.x = leftEdge + Math.random() * (w - leftEdge)
+        }
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, p.r * 0.85, 0, Math.PI * 2)
+        ctx.fillStyle = 'rgba(244, 241, 232, 0.65)'
+        ctx.fill()
+      }
+      break
+    }
+
+    case 'sunset-arena': {
+      const g = ctx.createLinearGradient(0, h, 0, 0)
+      g.addColorStop(0, 'rgba(255, 122, 47, 0.28)')
+      g.addColorStop(0.55, 'rgba(251, 113, 133, 0.14)')
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, w, h)
+      for (let l = 0; l < 2; l++) {
+        ctx.beginPath()
+        for (let x = leftEdge * 0.6; x <= w; x += 10) {
+          const y = h * (0.52 + l * 0.18) + Math.sin(x * 0.02 + t * 0.0018 + l * 2) * (mini ? 6 : 12)
+          if (x === leftEdge * 0.6) ctx.moveTo(x, y)
+          else ctx.lineTo(x, y)
+        }
+        ctx.strokeStyle = l ? 'rgba(250, 204, 21, 0.78)' : 'rgba(255, 122, 47, 0.8)'
+        ctx.lineWidth = mini ? 1.6 : 2.4
+        ctx.stroke()
+      }
+      break
+    }
   }
 }
