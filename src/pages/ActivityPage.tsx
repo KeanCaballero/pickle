@@ -1,12 +1,13 @@
-import { CalendarPlus, CalendarX, Medal, Trophy, UserPlus, Zap, type LucideIcon } from 'lucide-react'
+import { Bell, CalendarPlus, CalendarX, Medal, Trophy, UserPlus, Zap, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useActivity, useSeen } from '../app/activity'
 import { useMyGroups } from '../app/groups'
 import { usePlayersById } from '../app/hooks'
+import { useInbox } from '../app/inbox'
 import { gameWhenLocal } from '../components/GameBits'
 import type { ActivityItem } from '../domain/activity'
-import { EmptyState, PageHeader, Segmented } from '../ui'
+import { Button, EmptyState, PageHeader, Segmented } from '../ui'
 
 type View = 'all' | 'mine'
 
@@ -27,6 +28,7 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hou
 /** Activity (M12): what happened in your groups in the last 30 days. */
 export function ActivityPage() {
   const items = useActivity()
+  const { unread } = useInbox()
   const [, markSeen] = useSeen()
   const [view, setView] = useState<View>('all')
   const players = usePlayersById()
@@ -63,7 +65,15 @@ export function ActivityPage() {
 
   return (
     <div>
-      <PageHeader title="Activity" back={{ to: '/home', label: 'Home' }} />
+      <PageHeader
+        title="Activity"
+        back={{ to: '/home', label: 'Home' }}
+        action={
+          <Button variant="quiet" size="md" icon={Bell} to="/inbox">
+            {unread > 0 ? `Inbox (${unread})` : 'Inbox'}
+          </Button>
+        }
+      />
       <Segmented label="Show" value={view} onChange={setView} options={[['all', 'All'], ['mine', 'For you']]} />
       <div role="feed" aria-label="Activity" aria-busy={!loaded} className="mt-4 pb-8">
         {loaded && days.length === 0 && (
