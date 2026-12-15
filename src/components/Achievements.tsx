@@ -1,10 +1,12 @@
-import { Activity, Flame, Handshake, Medal, Shield, Trophy, Users, Zap, type LucideIcon } from 'lucide-react'
+import { Activity, Flame, Handshake, Medal, Share2, Shield, Trophy, Users, Zap, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { usePlayerGames } from '../app/analyticsHooks'
 import { achievements, type AchievementMatch, type Badge } from '../domain/achievements'
+import { buildAchievementCard, type ShareCardPayload } from '../domain/shareCard'
 import type { TeamId } from '../domain/types'
 import type { HistoryItem } from '../sync/overall'
-import { Button } from '../ui'
+import { Button, IconButton } from '../ui'
+import { ShareCardSheet } from './ShareCardSheet'
 import { Sheet } from './Sheet'
 
 const ICONS: Record<string, LucideIcon> = {
@@ -37,10 +39,12 @@ export const toAchievementMatch = (it: HistoryItem): AchievementMatch => ({
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
 /** Achievements (M11): earned badges, newest first, and "See all" with progress. */
-export function Achievements({ playerId }: { playerId: string }) {
+export function Achievements({ playerId, playerName }: { playerId: string; playerName?: string }) {
   const data = usePlayerGames(playerId)
   const [open, setOpen] = useState(false)
+  const [shareCard, setShareCard] = useState<ShareCardPayload | null>(null)
   if (!data) return null
+  const who = playerName ?? data.items.flatMap((it) => it.roster).find((r) => r.player_id === playerId)?.display_name ?? 'Player'
 
   const badges = achievements(data.items.map(toAchievementMatch), playerId)
   const earned = badges.filter((b) => b.earnedAt).sort((a, b) => b.earnedAt!.localeCompare(a.earnedAt!))
@@ -72,11 +76,28 @@ export function Achievements({ playerId }: { playerId: string }) {
                 <span className="numeric shrink-0 text-[0.8125rem] font-semibold text-muted">
                   {b.earnedAt ? `Earned ${day(b.earnedAt)}` : `${b.progress}/${b.goal}`}
                 </span>
+                {b.earnedAt && (
+                  <IconButton
+                    icon={Share2}
+                    label={`Share ${b.title} badge`}
+                    onClick={() =>
+                      setShareCard(
+                        buildAchievementCard({
+                          playerName: who,
+                          title: b.title,
+                          description: b.description,
+                          earnedAt: b.earnedAt,
+                        }),
+                      )
+                    }
+                  />
+                )}
               </li>
             )
           })}
         </ul>
       </Sheet>
+      <ShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
     </section>
   )
 }
