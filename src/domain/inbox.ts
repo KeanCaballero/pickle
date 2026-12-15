@@ -24,11 +24,19 @@ export interface TournamentCallItem {
   calledAt: string
 }
 
+export interface KudosInboxInput {
+  matchId: string
+  fromId: string
+  tagLabel: string
+  createdAt: string
+}
+
 export interface InboxInput {
   me: string
   activity: readonly ActivityItem[]
   liveMatches: readonly LiveInboxMatch[]
   tournamentCalls: readonly TournamentCallItem[]
+  kudos?: readonly KudosInboxInput[]
 }
 
 export interface InboxState {
@@ -52,6 +60,7 @@ export type InboxItem = Base & (
   | { kind: 'badge_earned'; badgeId: string; title: string }
   | { kind: 'match_result'; matchId: string; winners: string[]; losers: string[]; score: [number, number] }
   | { kind: 'tournament_win'; tournamentId: string; name: string }
+  | { kind: 'kudos_received'; matchId: string; fromId: string; tags: string[] }
 )
 
 export function buildInbox(input: InboxInput, state: InboxState): InboxItem[] {
@@ -146,6 +155,33 @@ export function buildInbox(input: InboxInput, state: InboxState): InboxItem[] {
           name: a.name,
         } as Omit<InboxItem, 'read'>)
         break
+    }
+  }
+
+  // Group received kudos per (matchId, fromId) into one clean notification
+  if (input.kudos?.length) {
+    const grouped = new Map<string, { matchId: string; fromId: string; tags: string[]; at: string }>()
+    for (const k of input.kudos) {
+      const key = `${k.matchId}:${k.fromId}`
+      const cur = grouped.get(key)
+      if (!cur) {
+        grouped.set(key, { matchId: k.matchId, fromId: k.fromId, tags: [k.tagLabel], at: k.createdAt })
+      } else {
+        if (!cur.tags.includes(k.tagLabel)) cur.tags.push(k.tagLabel)
+        if (k.createdAt > cur.at) cur.at = k.createdAt
+      }
+    }
+    for (const [key, g] of grouped) {
+      raw.push({
+        id: `kudos:${key}`,
+        kind: 'kudos_received',
+        at: g.at,
+        groupId: null,
+        actionable: false,
+        matchId: g.matchId,
+        fromId: g.fromId,
+        tags: g.tags,
+      } as Omit<InboxItem, 'read'>)
     }
   }
 

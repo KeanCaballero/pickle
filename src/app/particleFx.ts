@@ -36,24 +36,32 @@ export function useEquippedFx(playerId: string | undefined, auraOrCtx: ProfileAu
   }, [id])
 
   useEffect(() => {
-    if (!id || !supabase || !navigator.onLine) return
+    const sb = supabase
+    if (!id || !sb || !navigator.onLine) return
     let live = true
-    void supabase
+    const applyRemote = (remote: string | null | undefined) => {
+      if (!live || !remote) return
+      localStorage.setItem(storageKey(id), remote)
+      setRaw(remote as ParticleFxId | 'none')
+      void db.players.update(id, { equipped_fx: remote }).catch(() => {})
+    }
+    void sb
       .from('players')
       .select('equipped_fx')
       .eq('id', id)
       .maybeSingle()
-      .then(({ data }) => {
-        if (!live || !data) return
-        const remote = (data as { equipped_fx?: string | null }).equipped_fx
-        if (remote) {
-          localStorage.setItem(storageKey(id), remote)
-          setRaw(remote as ParticleFxId | 'none')
-          void db.players.update(id, { equipped_fx: remote }).catch(() => {})
-        }
-      })
+      .then(({ data }) => applyRemote((data as { equipped_fx?: string | null } | null)?.equipped_fx))
+    const channel = sb
+      .channel(`pickle-fx-${id}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'players', filter: `id=eq.${id}` },
+        (payload) => applyRemote((payload.new as { equipped_fx?: string | null } | null)?.equipped_fx),
+      )
+      .subscribe()
     return () => {
       live = false
+      void sb.removeChannel(channel)
     }
   }, [id])
 

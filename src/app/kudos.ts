@@ -49,35 +49,44 @@ export function useKudos() {
   }, [])
 
   useEffect(() => {
-    if (!supabase || !navigator.onLine) return
+    const sb = supabase
+    if (!sb || !navigator.onLine) return
     let live = true
-    void supabase
-      .from('player_kudos')
-      .select('id,match_id,from_id,to_id,tag_id,created_at')
-      .order('created_at', { ascending: false })
-      .limit(500)
-      .then(({ data }) => {
-        if (!live || !data) return
-        const remote: KudosRecord[] = (data as {
-          id: string
-          match_id: string
-          from_id: string
-          to_id: string
-          tag_id: string
-          created_at: string
-        }[]).map((r) => ({
-          id: r.id,
-          matchId: r.match_id,
-          fromId: r.from_id,
-          toId: r.to_id,
-          tagId: r.tag_id as KudosTagId,
-          createdAt: r.created_at,
-        }))
-        const merged = mergeKudos(loadKudos(), remote)
-        saveKudos(merged)
-      })
+    const refresh = () => {
+      void sb
+        .from('player_kudos')
+        .select('id,match_id,from_id,to_id,tag_id,created_at')
+        .order('created_at', { ascending: false })
+        .limit(500)
+        .then(({ data }) => {
+          if (!live || !data) return
+          const remote: KudosRecord[] = (data as {
+            id: string
+            match_id: string
+            from_id: string
+            to_id: string
+            tag_id: string
+            created_at: string
+          }[]).map((r) => ({
+            id: r.id,
+            matchId: r.match_id,
+            fromId: r.from_id,
+            toId: r.to_id,
+            tagId: r.tag_id as KudosTagId,
+            createdAt: r.created_at,
+          }))
+          const merged = mergeKudos(loadKudos(), remote)
+          saveKudos(merged)
+        })
+    }
+    refresh()
+    const channel = sb
+      .channel('pickle-kudos-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'player_kudos' }, () => refresh())
+      .subscribe()
     return () => {
       live = false
+      void sb.removeChannel(channel)
     }
   }, [])
 

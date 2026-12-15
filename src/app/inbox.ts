@@ -2,10 +2,14 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useCallback, useEffect, useState } from 'react'
 import { db } from '../db/schema'
 import { buildInbox, unreadCount, type InboxItem, type InboxState, type TournamentCallItem } from '../domain/inbox'
+import { KUDOS_TAGS } from '../domain/kudos'
 import { useActivity } from './activity'
 import { useMyGroups } from './groups'
+import { useKudos } from './kudos'
 import { useSession } from './session'
 import { useTournaments } from './tournaments'
+
+const TAG_LABEL = new Map(KUDOS_TAGS.map((t) => [t.id, t.label]))
 
 const storageKey = (playerId: string) => `pickle.inbox.v1.${playerId}`
 const CHANGE_EVENT = 'pickle:inbox-change'
@@ -43,6 +47,7 @@ export function useInbox() {
   const groups = useMyGroups()
   const groupIds = groups?.map((g) => g.id)
   const tournaments = useTournaments(groupIds)
+  const { records: kudosRecords } = useKudos()
 
   const live = useLiveQuery(async () => {
     if (!me) return []
@@ -101,8 +106,19 @@ export function useInbox() {
     readIds: new Set(stored.read),
     dismissedIds: new Set(stored.dismissed),
   }
+  const receivedKudos = me
+    ? kudosRecords
+        .filter((r) => r.toId === me)
+        .map((r) => ({
+          matchId: r.matchId,
+          fromId: r.fromId,
+          tagLabel: TAG_LABEL.get(r.tagId) ?? r.tagId,
+          createdAt: r.createdAt,
+        }))
+    : []
+
   const items: InboxItem[] | undefined = loaded
-    ? buildInbox({ me, activity, liveMatches: live, tournamentCalls: calls }, state)
+    ? buildInbox({ me, activity, liveMatches: live, tournamentCalls: calls, kudos: receivedKudos }, state)
     : undefined
 
   const markRead = useCallback(
