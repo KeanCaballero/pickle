@@ -11,6 +11,7 @@ import type { Result } from '../domain/stats'
 import type { TeamId } from '../domain/types'
 import { HISTORY_PAGE, overall, type HistoryItem } from '../sync/overall'
 import { Avatar, Card, FormStrip, List, ListRow } from '../ui'
+import { Achievements } from './Achievements'
 import { HistoryRow } from './HistoryRow'
 import { PlayerStats } from './PlayerStats'
 import { ChampionBadge } from './TournamentBits'
@@ -111,6 +112,8 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
           </dl>
         </section>
       )}
+
+      <Achievements playerId={id} />
 
       <section className="mt-6">
         <h2 className="mb-2 text-[0.9375rem] font-semibold">Groups</h2>

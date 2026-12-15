@@ -149,6 +149,15 @@ line: a member's phone sends it as leave + arrive, because the server (M5
 rules) lets only the organizer reorder the line. The saved session shape is
 unchanged.
 
+## Achievements (M11)
+
+Eleven badges (`src/domain/achievements.ts`), worked out on the phone from a
+player's finished games: no server table. Games are replayed in finish order
+(then match id), so each badge's "earned" date is the game that reached its
+goal. The section sits in `PlayerOverview` (Me and every player page): up to
+four earned badges, newest first, and "See all" with progress. If later history
+pages couldn't load, it says some games aren't loaded yet.
+
 ## Security headers
 
 `vercel.json` sends a CSP (`default-src 'self'`; `connect-src` only the app and
