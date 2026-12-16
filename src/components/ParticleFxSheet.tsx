@@ -91,7 +91,7 @@ export function ParticleFxSheet({
   const previewStatus = fxProgress(previewFx, ctx)
   const previewEquipped = activeFxId === previewFx.id
   const previewPct = Math.min(100, Math.round((previewStatus.current / Math.max(1, previewStatus.goal)) * 100))
-  const player = previewPlayer ?? { display_name: 'Player', avatar: '🥒', rating: 1000 }
+  const player = previewPlayer ?? { display_name: 'Player', avatar: 'P', rating: 1000 }
 
   function selectPreview(nextId: ParticleFxId) {
     if (nextId === previewId) return
@@ -163,7 +163,10 @@ export function ParticleFxSheet({
             <div className="relative z-10 mt-3">
               <div className="flex items-center gap-2">
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised">
-                  <div className="h-full rounded-full bg-ball transition-[width] duration-300" style={{ width: `${previewPct}%` }} />
+                  <div
+                    className="h-full w-full origin-left rounded-full bg-ball transition-transform duration-300"
+                    style={{ transform: `scaleX(${previewPct / 100})` }}
+                  />
                 </div>
                 <span className="numeric shrink-0 text-xs font-semibold text-muted">{previewStatus.progressLabel}</span>
               </div>

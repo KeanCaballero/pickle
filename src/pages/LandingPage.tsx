@@ -135,10 +135,9 @@ function Hero() {
         PICKLE
       </span>
       <div>
-        <h1 data-animate="hero-heading" className="brand-display text-[clamp(3.75rem,18vw,9.5rem)]">
-          <span className="hero-line block" style={at(0)}>Play.</span>
-          <span className="hero-line block text-accent" style={at(1)}>Compete.</span>
-          <span className="hero-line block" style={at(2)}>Improve.</span>
+        <h1 data-animate="hero-heading" className="brand-display text-[clamp(3rem,9vw,5.25rem)]">
+          <span className="hero-line block" style={at(0)}>Score every rally.</span>
+          <span className="hero-line block text-accent" style={at(1)}>Track every rank.</span>
         </h1>
         <p data-reveal style={at(3)} className="mt-5 max-w-md text-lg text-muted [text-wrap:pretty]">{HERO_LINE}</p>
         <div data-reveal style={at(4)} className="mt-7 flex flex-wrap gap-3">
@@ -261,7 +260,7 @@ function ResultPreview() {
   const [fa, fb] = DEMO.liveMatch.final
   return (
     <div className="text-center text-xs font-extrabold">
-      <span className="rounded-full bg-pickle px-2 py-0.5 text-ink">W {fa}–{fb}</span>
+      <span className="rounded-full bg-pickle px-2 py-0.5 text-ink">Win {fa} to {fb}</span>
       <p className="mt-2">{DEMO.teams.a.names}</p>
       <p className="mt-0.5 text-accent">▲ {DEMO.delta} each</p>
     </div>
@@ -358,7 +357,7 @@ function Rankings() {
             <span className={`grid size-10 place-items-center rounded-full text-xl ${i === 0 ? 'bg-ink/10' : 'bg-raised'}`}>{r.avatar}</span>
             <span>
               <span className="block font-extrabold">
-                {r.name} <span className={`numeric text-sm font-bold ${i === 0 ? 'opacity-70' : 'text-muted'}`}>{r.w}–{r.l}</span>
+                {r.name} <span className={`numeric text-sm font-bold ${i === 0 ? 'opacity-70' : 'text-muted'}`}>{r.w}-{r.l}</span>
               </span>
               <span role="img" className="mt-1 flex gap-1" aria-label={`Last five: ${[...r.form].map((f) => (f === 'W' ? 'win' : 'loss')).join(', ')}`}>
                 {[...r.form].map((f, j) => (
@@ -410,7 +409,7 @@ function Rivalry() {
         <article data-reveal style={at(1)} className="rounded-[var(--radius-panel)] bg-pickle p-5 text-ink sm:p-6">
           <p className="inline-flex rounded-full bg-ink/10 px-2.5 py-1 text-xs font-extrabold text-ink">Best duo</p>
           <p className="display mt-4 text-4xl sm:text-5xl">{d.a} + {d.b}</p>
-          <p className="brand-display numeric mt-5 text-7xl">{d.w}–{d.l}</p>
+          <p className="brand-display numeric mt-5 text-7xl">{d.w}-{d.l}</p>
           <p className="mt-3 text-sm font-semibold">Their record on the same team. {Math.round((d.w / (d.w + d.l)) * 100)}% wins together.</p>
         </article>
       </div>
@@ -431,7 +430,7 @@ function Spectator() {
           <p className={LEAD}>Sitting out this round? Open the live match and every point shows up as it is scored. One player keeps score, everyone else just watches.</p>
           <Ticks items={['See who is scoring and who is serving', 'Another player can take over scoring if needed']} />
         </div>
-        <div ref={ref} data-reveal style={at(1)} aria-hidden className="mx-auto w-64 rounded-[2.5rem] border-[6px] border-raised bg-page p-3 shadow-[0_30px_60px_rgba(0,0,0,0.5)]">
+        <div ref={ref} data-reveal style={at(1)} aria-hidden className="mx-auto w-64 rounded-[2.5rem] border-[6px] border-raised bg-page p-3 shadow-[var(--pk-shadow-phone)]">
           <div className="flex items-center justify-between px-2 py-2 text-[0.625rem] font-extrabold">
             <span>Match {s.number} · Court {s.court}</span>
             <span className="rounded-full bg-paddle px-2 py-0.5 text-ink"><span className="live-dot">●</span> Live</span>
@@ -446,7 +445,7 @@ function Spectator() {
               <span className="brand-display numeric text-7xl">{s.scoreB}</span>
             </div>
           </div>
-          <p className="px-2 pt-3 pb-1 text-center text-xs text-muted">You're watching · scored by {s.scorer}</p>
+          <p className="px-2 pt-3 pb-1 text-center text-xs text-muted">You’re watching · scored by {s.scorer}</p>
         </div>
       </div>
     </section>
@@ -514,7 +513,7 @@ function FinalCta() {
           <g fill="#8fb43a"><circle cx="34" cy="30" r="6" /><circle cx="62" cy="24" r="6" /><circle cx="72" cy="52" r="6" /><circle cx="50" cy="70" r="6" /><circle cx="26" cy="58" r="6" /><circle cx="50" cy="46" r="5" /></g>
         </svg>
         <h2 id="cta-title" data-reveal className="display text-[clamp(2.75rem,11vw,5.5rem)]">Ready to pickle?</h2>
-        <p data-reveal className="mx-auto mt-4 max-w-md text-lg text-muted [text-wrap:pretty]">Your next match is waiting. Grab your group's invite link and jump in.</p>
+        <p data-reveal className="mx-auto mt-4 max-w-md text-lg text-muted [text-wrap:pretty]">Your next match is waiting. Grab your group’s invite link and jump in.</p>
         <div data-reveal className="mt-8">
           <Button className="px-8" to="/profiles">Get started</Button>
         </div>

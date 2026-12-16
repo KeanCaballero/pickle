@@ -211,7 +211,7 @@ function ChampionCard({ season, groupName, auraTier }: { season: { id: string; c
           <Avatar avatar={c.player.avatar} size="lg" />
           <div className="min-w-0">
             <p className="truncate text-xl font-semibold">{c.player.display_name}</p>
-            <p className="numeric text-sm opacity-75">{c.record.wins}–{c.record.losses}, Season PickleRank {c.rating}</p>
+            <p className="numeric text-sm opacity-75">{c.record.wins}W {c.record.losses}L, Season PickleRank {c.rating}</p>
           </div>
         </div>
       ) : (
@@ -276,7 +276,7 @@ export function RankRow({ rank, player, rating, wins, losses, form, me, to, curr
             {me && <Chip tone="neutral">You</Chip>}
           </span>
           <span className="mt-0.5 flex items-center gap-2 whitespace-nowrap" data-rank-meta>
-            <span className={`numeric text-[0.8125rem] ${top ? 'opacity-70' : 'text-muted'}`}>{wins}–{losses}</span>
+            <span className={`numeric text-[0.8125rem] ${top ? 'opacity-70' : 'text-muted'}`}>{wins}-{losses}</span>
             <FormStrip form={form} />
           </span>
         </span>
