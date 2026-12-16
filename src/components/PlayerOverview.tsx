@@ -183,8 +183,7 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
       >
       <Card
         data-aura={displayTier}
-        style={activeFx ? { background: '#101310', color: '#f4f1e8' } : undefined}
-        className={`relative flex items-center gap-4 overflow-hidden p-4 ${auraCard} ${onStreak ? 'pk-victory-pulse' : ''} ${milestoneSweep ? 'pk-rally-sweep' : ''}`}
+        className={`relative flex items-center gap-4 overflow-hidden p-4 ${auraCard} ${activeFx ? 'pk-vfx-stage' : ''} ${onStreak ? 'pk-victory-pulse' : ''} ${milestoneSweep ? 'pk-rally-sweep' : ''}`}
       >
         {activeFx && (
           <>

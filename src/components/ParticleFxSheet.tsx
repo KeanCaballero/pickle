@@ -113,8 +113,7 @@ export function ParticleFxSheet({
         <Card
           aria-label={`Live preview: ${previewFx.name}`}
           data-preview-rarity={previewFx.rarity}
-          style={{ background: '#101310', color: '#f4f1e8' }}
-          className={`relative cursor-pointer overflow-hidden p-4 transition-shadow duration-300 pk-aura-${previewFx.rarity}`}
+          className={`relative cursor-pointer overflow-hidden p-4 transition-shadow duration-300 pk-aura-${previewFx.rarity} pk-vfx-stage`}
         >
           <ParticleOverlay
             id={previewFx.id}
