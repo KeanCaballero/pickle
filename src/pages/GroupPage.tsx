@@ -6,11 +6,14 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { auth } from '../app/auth'
 import { GroupCodeCard } from '../app/groups'
 import { GroupGames } from '../components/GameBits'
+import { GroupHallOfFame } from '../components/GroupHallOfFame'
 import { usePlayersById } from '../app/hooks'
+import { useKudos } from '../app/kudos'
 import { useGroupLeague } from '../app/league'
 import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
 import { MatchCard } from '../components/MatchCard'
+import { MonthlyChallengesCard } from '../components/MonthlyChallengesCard'
 import { ShareCardSheet } from '../components/ShareCardSheet'
 import { Sheet } from '../components/Sheet'
 import { GroupTournaments } from '../components/TournamentBits'
@@ -29,6 +32,7 @@ type Confirm =
 export function GroupPage() {
   const { id = '' } = useParams()
   const { playerId: me } = useSession()
+  const { summaryFor } = useKudos()
   const group = useLiveQuery(() => db.groups.get(id), [id], null)
   const data = useGroupLeague(id)
   const [tab, setTab] = useState<TabId>('rankings')
@@ -102,6 +106,21 @@ export function GroupPage() {
       <div role="tabpanel" id={`group-panel-${tab}`} aria-labelledby={`group-${tab}`}>
       {tab === 'rankings' && <GroupBoard groupId={id} />}
       {tab === 'rankings' && <BestDuos duos={bestDuos(league.completed.map((c) => c.rated))} nameOf={nameOf} groupName={group.name} />}
+      {tab === 'rankings' && <GroupHallOfFame league={league} />}
+      {tab === 'rankings' && me && (
+        <MonthlyChallengesCard
+          playerId={me}
+          kudosReceived={summaryFor(me).total}
+          matches={league.completed.map(({ match, rated }) => ({
+            finished_at: rated.finished_at,
+            winner: rated.winner,
+            teamA: rated.teams.A,
+            teamB: rated.teams.B,
+            scoreA: match.score_a,
+            scoreB: match.score_b,
+          }))}
+        />
+      )}
       {tab === 'matches' && <GroupMatches groupId={id} />}
       {tab === 'games' && <GroupGames groupId={id} />}
       {tab === 'tournaments' && <GroupTournaments groupId={id} nameOf={nameOf} />}
