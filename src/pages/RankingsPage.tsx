@@ -224,7 +224,7 @@ function ChampionCard({ season, groupName, auraTier }: { season: { id: string; c
           <Avatar avatar={c.player.avatar} size="lg" />
           <div className="min-w-0">
             <p className="truncate text-xl font-semibold">{c.player.display_name}</p>
-            <p className="numeric text-sm opacity-75">{c.record.wins}–{c.record.losses}, Season PickleRank {c.rating}</p>
+            <p className="numeric text-sm opacity-75">{c.record.wins}W {c.record.losses}L, Season PickleRank {c.rating}</p>
           </div>
         </div>
       ) : (
@@ -297,15 +297,14 @@ export function RankRow({ rank, player, rating, wins, losses, form, me, to, curr
         viewTransition
         data-rank-vfx={showVfx ? fxId : undefined}
         data-rank-aura={!showVfx && auraTier ? auraTier : undefined}
-        style={showVfx ? { background: '#101310' } : undefined}
-        className={`relative grid min-h-16 grid-cols-[2rem_auto_minmax(0,1fr)_auto] items-center gap-3 overflow-hidden rounded-2xl px-4 py-2.5 transition-transform duration-150 hover:brightness-[1.03] ${surfaceClass} ${current ? 'outline-2 outline-offset-2 outline-accent' : ''}`}
+        className={`relative grid min-h-16 grid-cols-[2rem_auto_minmax(0,1fr)_auto] items-center gap-3 overflow-hidden rounded-2xl px-4 py-2.5 transition-transform duration-150 hover:brightness-[1.03] ${surfaceClass} ${showVfx ? 'pk-vfx-stage' : ''} ${current ? 'outline-2 outline-offset-2 outline-accent' : ''}`}
       >
         {showVfx && (
           <>
             <ParticleOverlay id={fxId} mini className="opacity-95" />
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0c0e0c]/82 via-[#0c0e0c]/48 to-[#0c0e0c]/74"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-stage-deep/82 via-stage-deep/48 to-stage-deep/74"
             />
           </>
         )}
@@ -316,7 +315,7 @@ export function RankRow({ rank, player, rating, wins, losses, form, me, to, curr
               <span className="numeric text-xs font-extrabold">1</span>
             </span>
           ) : (
-            <span className={`numeric text-[1.25rem] font-semibold ${showVfx ? 'text-[#f4f1e8]/85' : ''}`}>{rank}</span>
+            <span className={`numeric text-[1.25rem] font-semibold ${showVfx ? 'text-stage-text/85' : ''}`}>{rank}</span>
           )}
         </span>
         <span className={`relative z-10 inline-flex ${fxRarity ? `pk-ring-${fxRarity}` : top ? 'pk-ring-mythic' : ''}`}>
@@ -324,20 +323,20 @@ export function RankRow({ rank, player, rating, wins, losses, form, me, to, curr
         </span>
         <span className="relative z-10 min-w-0">
           <span className="flex min-w-0 items-center gap-2">
-            <span className={`truncate font-semibold ${showVfx ? 'text-[#f4f1e8]' : ''}`}>{player.display_name}</span>
+            <span className={`truncate font-semibold ${showVfx ? 'text-stage-text' : ''}`}>{player.display_name}</span>
             {me && (
-              <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold ${showVfx ? 'bg-[#f4f1e8]/15 text-[#f4f1e8]' : 'bg-raised text-muted'}`}>
+              <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold ${showVfx ? 'bg-stage-text/15 text-stage-text' : 'bg-raised text-muted'}`}>
                 You
               </span>
             )}
           </span>
           <span className="mt-0.5 flex items-center gap-2 whitespace-nowrap" data-rank-meta>
-            <span className={`numeric text-[0.8125rem] ${showVfx ? 'text-[#f4f1e8]/75' : 'text-muted'}`}>{wins}–{losses}</span>
+            <span className={`numeric text-[0.8125rem] ${showVfx ? 'text-stage-text/75' : 'text-muted'}`}>{wins}-{losses}</span>
             <FormStrip form={form} />
           </span>
         </span>
         <span
-          className={`numeric relative z-10 text-[1.75rem] leading-none font-semibold ${showVfx ? 'text-[#f4f1e8] drop-shadow-[0_1px_6px_rgba(0,0,0,0.6)]' : ''}`}
+          className={`numeric relative z-10 text-[1.75rem] leading-none font-semibold ${showVfx ? 'text-stage-text drop-shadow-[var(--pk-shadow-stage)]' : ''}`}
           aria-label={`PickleRank ${rating}`}
         >
           {rating}

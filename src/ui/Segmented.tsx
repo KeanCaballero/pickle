@@ -17,8 +17,22 @@ export function Segmented<T extends string | number>({ label, value, options, on
     onChange(options[n]![0])
     refs.current[n]?.focus()
   }
+  const activeIdx = Math.max(0, options.findIndex(([v]) => v === value))
   return (
-    <div role="radiogroup" aria-label={label} className={`grid gap-1 rounded-full bg-raised p-1 ${className}`} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={`relative grid rounded-full bg-raised p-1 ${className}`}
+      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+    >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-1 left-1 rounded-full bg-surface shadow-[var(--pk-shadow)] transition-transform duration-200 ease-[var(--ease-spring)]"
+        style={{
+          width: `calc((100% - 0.5rem) / ${options.length})`,
+          transform: `translateX(${activeIdx * 100}%)`,
+        }}
+      />
       {options.map(([v, text], i) => {
         const on = v === value
         return (
@@ -31,7 +45,7 @@ export function Segmented<T extends string | number>({ label, value, options, on
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(v)}
             onKeyDown={(e) => onKey(e, i)}
-            className={`min-h-11 truncate rounded-full px-3 text-[0.9375rem] font-semibold transition-colors ${on ? 'bg-surface text-text shadow-[var(--pk-shadow)]' : 'text-muted hover:text-text'}`}
+            className={`pk-tab relative z-10 min-h-11 truncate rounded-full px-3 text-[0.9375rem] font-semibold ${on ? 'text-text' : 'text-muted hover:text-text'}`}
           >
             {text}
           </button>
@@ -62,7 +76,7 @@ export function Tabs({ label, tabs, value, onChange, idPrefix = 'tab' }: {
             aria-selected={on}
             aria-controls={`${idPrefix}-panel-${t.id}`}
             onClick={() => onChange(t.id)}
-            className={`min-h-11 shrink-0 rounded-full px-4 text-[0.9375rem] font-semibold whitespace-nowrap ${on ? 'bg-text text-page' : 'text-muted hover:bg-raised hover:text-text'}`}
+            className={`pk-tab min-h-11 shrink-0 rounded-full px-4 text-[0.9375rem] font-semibold whitespace-nowrap ${on ? 'bg-text text-page' : 'text-muted hover:bg-raised hover:text-text'}`}
           >
             {t.label}
           </button>
