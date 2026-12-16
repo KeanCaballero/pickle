@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeftRight, ChevronDown, ChevronUp, Minus, Plus, Shuffle, X } from 'lucide-react'
+import { ArrowLeftRight, ChevronDown, ChevronUp, Megaphone, Minus, Plus, Shuffle, SlidersHorizontal, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useGame } from '../app/games'
@@ -8,14 +8,17 @@ import { useGroupLeague } from '../app/league'
 import type { SharedState } from '../app/rouletteStore'
 import { LAST_GROUP_KEY, useSharedRoulette, type SharedRoulette } from '../app/sharedRoulette'
 import { useSession } from '../app/session'
+import { AnnouncerSheet } from '../components/AnnouncerSheet'
 import { Avatar } from '../components/Avatar'
 import { Sheet } from '../components/Sheet'
 import { startMatch } from '../db/repo'
 import { db, type MatchRow, type PlayerRow } from '../db/schema'
+import { announceRouletteRound } from '../domain/announcer'
 import { lineup } from '../domain/games'
 import { courtSize, pairKey, sessionPlayers, startSession, type RouletteMode } from '../domain/roulette'
 import { allowed, newSeed, type BaseOptions, type RouletteAction } from '../domain/rouletteActions'
 import type { MatchFormat, Teams } from '../domain/types'
+import { speak, useAnnouncerConfig } from '../lib/speech'
 import { ActionBar, Button, Card, Chip, PageHeader, Segmented } from '../ui'
 
 
@@ -295,9 +298,42 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
     if (!(await r.handover(id))) setError("Couldn't change the organizer. That needs a connection.")
   }
 
+  const { config: announcerCfg } = useAnnouncerConfig()
+  const [announcerOpen, setAnnouncerOpen] = useState(false)
+  const readyCourts = session.courts
+    .map((c, idx) =>
+      c.teams
+        ? { court: idx + 1, teamA: c.teams.A.map(name), teamB: c.teams.B.map(name) }
+        : null,
+    )
+    .filter((x): x is { court: number; teamA: string[]; teamB: string[] } => !!x)
+
+  const announceCourts = () => {
+    const line = announceRouletteRound(readyCourts, announcerCfg.style)
+    if (!line) return
+    speak(line, {
+      style: announcerCfg.style,
+      voiceURI: announcerCfg.voiceURI,
+      rate: announcerCfg.rate,
+      sfx: 'roulette',
+      sfxEnabled: announcerCfg.sfx,
+    })
+  }
+
+  const lastAnnouncedKey = useRef('')
+  useEffect(() => {
+    const sig = readyCourts.map((c) => `${c.court}:${c.teamA.join(',')}-${c.teamB.join(',')}`).join('|')
+    if (!sig || sig === lastAnnouncedKey.current) return
+    const hadPrevious = lastAnnouncedKey.current !== ''
+    lastAnnouncedKey.current = sig
+    if (hadPrevious && announcerCfg.enabled) {
+      announceCourts()
+    }
+  })
+
   return (
     <div>
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="display text-[1.875rem]">Today's courts</h1>
           <p className="mt-1 text-sm text-muted">
@@ -305,10 +341,27 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
           </p>
           <p className="mt-1 text-sm text-muted">Organizer: {name(shared.organizerId)}{isOrganizer ? ' (you)' : ''}</p>
         </div>
-        {isOrganizer && (
-          <Button variant="ghost" size="md" onClick={() => setSheet('end')}>End session</Button>
-        )}
+        <div className="flex items-center gap-2">
+          {readyCourts.length > 0 && (
+            <Button variant="quiet" size="md" icon={Megaphone} onClick={announceCourts}>
+              Announce
+            </Button>
+          )}
+          <button
+            type="button"
+            aria-label="Announcer settings"
+            title="Announcer voice & SFX"
+            onClick={() => setAnnouncerOpen(true)}
+            className="inline-flex size-11 items-center justify-center rounded-full bg-surface text-muted hover:bg-raised hover:text-text"
+          >
+            <SlidersHorizontal className="size-4" aria-hidden />
+          </button>
+          {isOrganizer && (
+            <Button variant="ghost" size="md" onClick={() => setSheet('end')}>End session</Button>
+          )}
+        </div>
       </div>
+      <AnnouncerSheet open={announcerOpen} onClose={() => setAnnouncerOpen(false)} />
 
       <div className="mt-4 flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2" aria-live="polite">
         <p className="font-bold">

@@ -230,9 +230,13 @@ export function ParticleOverlay({ id, mini = false, burst = null, pointer = null
     let raf = 0
     let inView = true
     let hidden = document.visibilityState === 'hidden'
+    let lastFrame = 0
 
     const loop = (t: number) => {
-      if (!hidden && inView) draw(t)
+      if (!hidden && inView && (!mini || t - lastFrame >= 32)) {
+        lastFrame = t
+        draw(t)
+      }
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)

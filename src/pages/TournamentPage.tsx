@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Share2, Trophy } from 'lucide-react'
+import { ArrowDown, ArrowUp, Megaphone, Share2, SlidersHorizontal, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useGroupLeague } from '../app/league'
@@ -7,8 +7,11 @@ import { useSession } from '../app/session'
 import { tournamentStore, type Tournament, type TournamentStore } from '../app/tournamentStore'
 import { formatStart, settingsLine, teamLabel } from '../app/tournamentText'
 import { organizerSave, useTournament, useTournamentMatches } from '../app/tournaments'
+import { AnnouncerSheet } from '../components/AnnouncerSheet'
 import { Sheet } from '../components/Sheet'
 import { TournamentBracket, TournamentStandings } from '../components/TournamentBoard'
+import { announceTournamentChampion, announceTournamentMatch } from '../domain/announcer'
+import { loadAnnouncerConfig, speak, useAnnouncerConfig } from '../lib/speech'
 import { Button, Card, PageHeader } from '../ui'
 import { startMatch } from '../db/repo'
 import { db, type MatchRow } from '../db/schema'
@@ -42,6 +45,8 @@ function TournamentView({ t, store }: { t: Tournament; store: TournamentStore })
   const { finished, matches } = useTournamentMatches(t)
   const [notice, setNotice] = useState<string | null>(null)
   const [linkStatus, setLinkStatus] = useState<string | null>(null)
+  const [announcerOpen, setAnnouncerOpen] = useState(false)
+  const { config: announcerCfg } = useAnnouncerConfig()
   const s = t.state
   const isOrganizer = t.organizerId === me
 
@@ -87,17 +92,44 @@ function TournamentView({ t, store }: { t: Tournament; store: TournamentStore })
         back={{ to: `/groups/${t.groupId}`, label: 'Group' }}
         status={<span className="flex items-center gap-1.5 text-sm font-semibold text-muted"><Trophy className="size-4" aria-hidden /> {formatStart(s.startsAt)}</span>}
         action={
-          <Button variant="quiet" size="md" icon={Share2} onClick={() => void shareLiveLink()}>
-            Share live link
-          </Button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="Announcer settings"
+              title="Announcer voice & SFX"
+              onClick={() => setAnnouncerOpen(true)}
+              className="inline-flex size-11 items-center justify-center rounded-full bg-surface text-muted hover:bg-raised hover:text-text"
+            >
+              <SlidersHorizontal className="size-4" aria-hidden />
+            </button>
+            <Button variant="quiet" size="md" icon={Share2} onClick={() => void shareLiveLink()}>
+              Share live link
+            </Button>
+          </div>
         }
       />
+      <AnnouncerSheet open={announcerOpen} onClose={() => setAnnouncerOpen(false)} />
       {linkStatus && <p role="status" className="mb-2 text-xs font-semibold text-accent">{linkStatus}</p>}
       <p className="text-sm font-semibold text-muted">{settingsLine(s)}</p>
       <p className="mt-1 text-sm text-muted">Run by {nameOf(t.organizerId)}{isOrganizer ? ' (you)' : ''}</p>
 
       {t.status === 'cancelled' && <Card className="mt-5 p-4 font-semibold">This tournament was cancelled.</Card>}
-      {t.status === 'done' && <ChampionBanner t={t} done={finished} label={label} />}
+      {t.status === 'done' && (
+        <ChampionBanner
+          t={t}
+          done={finished}
+          label={label}
+          onAnnounce={(winnerName) =>
+            speak(announceTournamentChampion([winnerName], s.name, announcerCfg.style), {
+              style: announcerCfg.style,
+              voiceURI: announcerCfg.voiceURI,
+              rate: announcerCfg.rate,
+              sfx: 'fanfare',
+              sfxEnabled: announcerCfg.sfx,
+            })
+          }
+        />
+      )}
 
       {t.status === 'upcoming' && (
         <Signup t={t} me={me} members={members.map((m) => m.player_id)} nameOf={nameOf} label={label} rating={rating}
@@ -269,7 +301,33 @@ function Live({ t, me, done, matches, label, isOrganizer, save, onNotice }: {
     <>
       {t.status === 'live' && (
         <section className="mt-6" aria-label="On court">
-          <h2 className="font-semibold">On court</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-semibold">On court</h2>
+            {onCourt.length > 0 && (
+              <Button
+                variant="quiet"
+                size="md"
+                icon={Megaphone}
+                onClick={() => {
+                  const cfg = loadAnnouncerConfig()
+                  const calls = onCourt.map((c) => {
+                    const fx = byId.get(c.fid)
+                    const roundLabel = fx?.stage === 'third' ? 'Third place' : fx?.stage === 'losers' ? 'Elimination match' : fx?.stage === 'bracket' ? 'Bracket match' : 'Next match'
+                    return announceTournamentMatch(roundLabel, [label(c.a)], [label(c.b)], cfg.style, c.court)
+                  })
+                  speak(calls.join(' '), {
+                    style: cfg.style,
+                    voiceURI: cfg.voiceURI,
+                    rate: cfg.rate,
+                    sfx: 'roulette',
+                    sfxEnabled: cfg.sfx,
+                  })
+                }}
+              >
+                Announce courts
+              </Button>
+            )}
+          </div>
           {onCourt.length === 0 ? (
             <p className="mt-2 text-sm text-muted">{isOrganizer ? 'Calling the next games…' : 'Waiting for the organizer to call the next games.'}</p>
           ) : (
@@ -309,12 +367,30 @@ function Live({ t, me, done, matches, label, isOrganizer, save, onNotice }: {
   )
 }
 
-function ChampionBanner({ t, done, label }: { t: Tournament; done: Finished; label: (team: string | null) => string }) {
+function ChampionBanner({
+  t,
+  done,
+  label,
+  onAnnounce,
+}: {
+  t: Tournament
+  done: Finished
+  label: (team: string | null) => string
+  onAnnounce?: (winnerName: string) => void
+}) {
   const winner = champion(t.state, done) ?? t.state.teams.find((x) => x.players.join() === [...t.championPlayers].sort().join())?.id ?? null
+  const winnerName = winner ? label(winner) : null
   return (
     <section className="mt-5 rounded-[var(--radius-panel)] bg-ball p-5 text-ink" aria-label="Champions">
-      <p className="flex items-center gap-1.5 text-sm font-semibold opacity-80"><Trophy className="size-4" aria-hidden /> {t.state.matchFormat === 'singles' ? 'Champion' : 'Champions'}</p>
-      <p className="mt-1 text-3xl font-semibold">{winner ? label(winner) : 'Decided'}</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="flex items-center gap-1.5 text-sm font-semibold opacity-80"><Trophy className="size-4" aria-hidden /> {t.state.matchFormat === 'singles' ? 'Champion' : 'Champions'}</p>
+        {winnerName && onAnnounce && (
+          <Button variant="quiet" size="md" icon={Megaphone} onClick={() => onAnnounce(winnerName)}>
+            Announce
+          </Button>
+        )}
+      </div>
+      <p className="mt-1 text-3xl font-semibold">{winnerName ?? 'Decided'}</p>
     </section>
   )
 }

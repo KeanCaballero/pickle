@@ -1,22 +1,23 @@
-import { ArrowLeft, MessageSquarePlus, Pause, PencilLine, Play, Undo2, Volume2, VolumeX } from 'lucide-react'
+import { ArrowLeft, MessageSquarePlus, Pause, PencilLine, Play, SlidersHorizontal, Undo2, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { matchNo, useMatch, usePlayersById } from '../app/hooks'
 import { useSession } from '../app/session'
+import { AnnouncerSheet } from '../components/AnnouncerSheet'
 import { GameOverCard, sideNames } from '../components/GameOverCard'
 import { Sheet } from '../components/Sheet'
 import { SyncIndicator } from '../ui/SyncIndicator'
 import { appendEvent } from '../db/repo'
 import { isDemoMode } from '../lib/env'
 import { db, type PlayerRow } from '../db/schema'
-import { announcement } from '../domain/announcer'
+import { announcement, sfxForAnnouncement } from '../domain/announcer'
 import type { ScoreState } from '../domain/scoring'
-import { speak, useAnnouncerSetting } from '../lib/speech'
+import { speak, useAnnouncerConfig } from '../lib/speech'
 import { buzz } from '../lib/vibration'
 import { useWakeLock } from '../lib/wakeLock'
 import type { EventPayload, TeamId } from '../domain/types'
 
-type SheetKind = 'correct' | 'note' | null
+type SheetKind = 'correct' | 'note' | 'announcer' | null
 
 /** Live scoring — designed for 360–390px phones. The score dominates. */
 export function ScorePage() {
@@ -28,19 +29,50 @@ export function ScorePage() {
   const [sheet, setSheet] = useState<SheetKind>(null)
   const saveRef = useRef<HTMLButtonElement>(null)
   const gameOver = !!view && view.state.winner !== null
-  const [announce, toggleAnnounce] = useAnnouncerSetting()
+  const { config: announcerCfg, toggle: toggleAnnounce } = useAnnouncerConfig()
+  const announce = announcerCfg.enabled
   // What the last tap was, so the next state change is called as a rally or a correction.
   const lastTap = useRef<'rally' | 'fix'>('rally')
   const lastState = useRef<ScoreState | null>(null)
+  const runRef = useRef<{ team: TeamId | null; count: number }>({ team: null, count: 0 })
+  const maxDeficitRef = useRef<{ A: number; B: number }>({ A: 0, B: 0 })
   const current = view?.state ?? null
   useEffect(() => {
     if (!current) return
     const prev = lastState.current
     lastState.current = current
-    if (!announce || !prev) return
-    const text = announcement(prev, current, lastTap.current, (pid) => players.get(pid)?.display_name ?? 'Player')
-    if (text) speak(text)
-  }, [current, announce, players])
+    const diffA = current.score.B - current.score.A
+    const diffB = current.score.A - current.score.B
+    if (diffA > maxDeficitRef.current.A) maxDeficitRef.current.A = diffA
+    if (diffB > maxDeficitRef.current.B) maxDeficitRef.current.B = diffB
+    if (!prev) return
+    if (current.score.A > prev.score.A) {
+      runRef.current = runRef.current.team === 'A' ? { team: 'A', count: runRef.current.count + 1 } : { team: 'A', count: 1 }
+    } else if (current.score.B > prev.score.B) {
+      runRef.current = runRef.current.team === 'B' ? { team: 'B', count: runRef.current.count + 1 } : { team: 'B', count: 1 }
+    } else if (prev.servingTeam !== current.servingTeam) {
+      runRef.current = { team: null, count: 0 }
+    }
+    if (!announce) return
+    const comeback = current.winner ? maxDeficitRef.current[current.winner] >= 4 : false
+    const text = announcement(
+      prev,
+      current,
+      lastTap.current,
+      (pid) => players.get(pid)?.display_name ?? 'Player',
+      { style: announcerCfg.style, run: runRef.current.count, comeback },
+    )
+    const sfx = sfxForAnnouncement(prev, current, lastTap.current)
+    if (text) {
+      speak(text, {
+        style: announcerCfg.style,
+        voiceURI: announcerCfg.voiceURI,
+        rate: announcerCfg.rate,
+        sfx,
+        sfxEnabled: announcerCfg.sfx,
+      })
+    }
+  }, [current, announce, announcerCfg.style, announcerCfg.voiceURI, announcerCfg.rate, announcerCfg.sfx, players])
 
   // The deciding rally disables the rally buttons, and browsers then drop focus to
   // <body>. Hand it to Save result so a keyboard or switch user keeps their place.
@@ -87,6 +119,15 @@ export function ScorePage() {
             className={`inline-flex size-11 items-center justify-center rounded-full ${announce ? 'bg-ball text-ink' : 'bg-surface text-muted'}`}
           >
             {announce ? <Volume2 className="size-5" aria-hidden /> : <VolumeX className="size-5" aria-hidden />}
+          </button>
+          <button
+            type="button"
+            aria-label="Announcer settings"
+            title="Announcer voice & SFX"
+            onClick={() => setSheet('announcer')}
+            className="inline-flex size-11 items-center justify-center rounded-full bg-surface text-muted hover:bg-raised hover:text-text"
+          >
+            <SlidersHorizontal className="size-4" aria-hidden />
           </button>
           <SyncIndicator />
         </div>
@@ -141,6 +182,7 @@ export function ScorePage() {
 
       <CorrectSheet open={sheet === 'correct'} state={state} name={name} side={(t) => sideNames(state.teams[t], players)} onClose={() => setSheet(null)} onSave={(d) => send({ type: 'SCORE_CORRECTED', data: d })} />
       <NoteSheet open={sheet === 'note'} onClose={() => setSheet(null)} onSave={(text) => send({ type: 'NOTE_ADDED', data: { text } })} />
+      <AnnouncerSheet open={sheet === 'announcer'} onClose={() => setSheet(null)} />
     </div>
   )
 }

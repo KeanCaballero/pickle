@@ -113,12 +113,16 @@ export function ParticleFxSheet({
         <Card
           aria-label={`Live preview: ${previewFx.name}`}
           data-preview-rarity={previewFx.rarity}
-          className={`relative cursor-pointer overflow-hidden p-4 transition-shadow duration-300 pk-aura-${previewFx.rarity}`}
+          className={`relative cursor-pointer overflow-hidden p-4 transition-shadow duration-300 pk-aura-${previewFx.rarity} pk-vfx-stage`}
         >
           <ParticleOverlay
             id={previewFx.id}
             burst={burst}
             className={`transition-opacity duration-200 ${switching ? 'opacity-0' : 'opacity-100'}`}
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0c0e0c]/70 via-[#0c0e0c]/28 to-transparent"
           />
           <div className="relative z-10 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-3">
@@ -126,11 +130,11 @@ export function ParticleFxSheet({
                 <Avatar avatar={player.avatar} size="md" />
               </span>
               <div className="min-w-0">
-                <p className="truncate font-bold">{player.display_name}</p>
-                <p className="numeric text-xs font-semibold text-muted">PickleRank {player.rating}</p>
+                <p className="truncate font-bold text-[#f4f1e8]">{player.display_name}</p>
+                <p className="numeric text-xs font-semibold text-[#f4f1e8]/70">PickleRank {player.rating}</p>
               </div>
             </div>
-            <span className="shrink-0 rounded-full border border-line/70 bg-page/75 px-2.5 py-0.5 text-xs font-bold text-accent backdrop-blur-xs">
+            <span className="shrink-0 rounded-full border border-[#f4f1e8]/20 bg-[#0c0e0c]/75 px-2.5 py-0.5 text-xs font-bold text-[#cff26b] backdrop-blur-xs">
               {previewEquipped ? 'Active on profile' : previewStatus.unlocked ? 'Unlocked' : 'Preview · Locked'}
             </span>
           </div>
@@ -139,12 +143,12 @@ export function ParticleFxSheet({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className={`size-2 shrink-0 rounded-full ${RARITY_DOT[previewFx.rarity]}`} aria-hidden />
-                <p className="truncate text-sm font-bold">{previewFx.name}</p>
-                <span className="text-xs font-semibold text-muted">
+                <p className="truncate text-sm font-bold text-[#f4f1e8]">{previewFx.name}</p>
+                <span className="text-xs font-semibold text-[#f4f1e8]/70">
                   {FX_FAMILY_LABEL[previewFx.family]} · {RARITY_LABEL[previewFx.rarity]}
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-muted">{previewFx.description}</p>
+              <p className="mt-0.5 text-xs text-[#f4f1e8]/75">{previewFx.description}</p>
             </div>
             {previewStatus.unlocked && !previewEquipped && (
               <Button

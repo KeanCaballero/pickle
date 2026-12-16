@@ -381,6 +381,11 @@
   border: 2px solid rgb(250 204 21 / 0.88);
   box-shadow: 0 0 0 2px rgb(250 204 21 / 0.45), 0 0 30px rgb(250 204 21 / 0.42), 0 0 54px -4px rgb(207 242 107 / 0.35);
 }
+/* Deep obsidian stage for live additive VFX banners so particles stay vibrant in Light Mode too. */
+.pk-vfx-stage {
+  background: #101310;
+  color: #f4f1e8;
+}
 
 /* Profile Micro-VFX (M22): Victory Pulse, Avatar Entrance, Duo Connection. */
 @keyframes pk-victory-pulse {
