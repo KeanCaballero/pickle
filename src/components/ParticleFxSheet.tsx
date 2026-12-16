@@ -91,7 +91,7 @@ export function ParticleFxSheet({
   const previewStatus = fxProgress(previewFx, ctx)
   const previewEquipped = activeFxId === previewFx.id
   const previewPct = Math.min(100, Math.round((previewStatus.current / Math.max(1, previewStatus.goal)) * 100))
-  const player = previewPlayer ?? { display_name: 'Player', avatar: '🥒', rating: 1000 }
+  const player = previewPlayer ?? { display_name: 'Player', avatar: 'P', rating: 1000 }
 
   function selectPreview(nextId: ParticleFxId) {
     if (nextId === previewId) return
@@ -122,7 +122,7 @@ export function ParticleFxSheet({
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0c0e0c]/70 via-[#0c0e0c]/28 to-transparent"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-stage-deep/70 via-stage-deep/28 to-transparent"
           />
           <div className="relative z-10 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-3">
@@ -130,11 +130,11 @@ export function ParticleFxSheet({
                 <Avatar avatar={player.avatar} size="md" />
               </span>
               <div className="min-w-0">
-                <p className="truncate font-bold text-[#f4f1e8]">{player.display_name}</p>
-                <p className="numeric text-xs font-semibold text-[#f4f1e8]/70">PickleRank {player.rating}</p>
+                <p className="truncate font-bold text-stage-text">{player.display_name}</p>
+                <p className="numeric text-xs font-semibold text-stage-text/70">PickleRank {player.rating}</p>
               </div>
             </div>
-            <span className="shrink-0 rounded-full border border-[#f4f1e8]/20 bg-[#0c0e0c]/75 px-2.5 py-0.5 text-xs font-bold text-[#cff26b] backdrop-blur-xs">
+            <span className="shrink-0 rounded-full border border-stage-text/20 bg-stage-deep/75 px-2.5 py-0.5 text-xs font-bold text-stage-accent backdrop-blur-xs">
               {previewEquipped ? 'Active on profile' : previewStatus.unlocked ? 'Unlocked' : 'Preview · Locked'}
             </span>
           </div>
@@ -143,12 +143,12 @@ export function ParticleFxSheet({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className={`size-2 shrink-0 rounded-full ${RARITY_DOT[previewFx.rarity]}`} aria-hidden />
-                <p className="truncate text-sm font-bold text-[#f4f1e8]">{previewFx.name}</p>
-                <span className="text-xs font-semibold text-[#f4f1e8]/70">
+                <p className="truncate text-sm font-bold text-stage-text">{previewFx.name}</p>
+                <span className="text-xs font-semibold text-stage-text/70">
                   {FX_FAMILY_LABEL[previewFx.family]} · {RARITY_LABEL[previewFx.rarity]}
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-[#f4f1e8]/75">{previewFx.description}</p>
+              <p className="mt-0.5 text-xs text-stage-text/75">{previewFx.description}</p>
             </div>
             {previewStatus.unlocked && !previewEquipped && (
               <Button
@@ -166,12 +166,15 @@ export function ParticleFxSheet({
           {!previewStatus.unlocked && (
             <div className="relative z-10 mt-3">
               <div className="flex items-center gap-2">
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised">
-                  <div className="h-full rounded-full bg-ball transition-[width] duration-300" style={{ width: `${previewPct}%` }} />
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-stage-text/15">
+                  <div
+                    className="h-full w-full origin-left rounded-full bg-ball transition-transform duration-300"
+                    style={{ transform: `scaleX(${previewPct / 100})` }}
+                  />
                 </div>
-                <span className="numeric shrink-0 text-xs font-semibold text-muted">{previewStatus.progressLabel}</span>
+                <span className="numeric shrink-0 text-xs font-semibold text-stage-text/75">{previewStatus.progressLabel}</span>
               </div>
-              <p className="mt-1 text-xs font-medium text-muted">{previewStatus.requirementText}</p>
+              <p className="mt-1 text-xs font-medium text-stage-text/75">{previewStatus.requirementText}</p>
             </div>
           )}
         </Card>

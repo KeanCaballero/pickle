@@ -35,18 +35,18 @@ export function ListRow({ to, href, onClick, leading, title, subtitle, trailing,
         {subtitle && <span className="mt-0.5 block truncate text-[0.8125rem] text-muted">{subtitle}</span>}
       </span>
       {trailing && <span className="shrink-0">{trailing}</span>}
-      {chevron && <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />}
+      {chevron && <ChevronRight className="pk-row-chevron size-5 shrink-0 text-muted" aria-hidden />}
     </>
   )
   const cls = 'flex min-h-15 w-full items-center gap-3 px-4 py-3 text-left'
   return (
     <li>
       {href ? (
-        <a href={href} target="_blank" rel="noreferrer" className={`${cls} hover:bg-raised`}>{body}</a>
+        <a href={href} target="_blank" rel="noreferrer" className={`pk-row-interactive ${cls} hover:bg-raised`}>{body}</a>
       ) : to ? (
-        <Link to={to} viewTransition aria-current={current ? 'page' : undefined} className={`${cls} ${current ? 'bg-raised' : 'hover:bg-raised'}`}>{body}</Link>
+        <Link to={to} viewTransition aria-current={current ? 'page' : undefined} className={`pk-row-interactive ${cls} ${current ? 'bg-raised' : 'hover:bg-raised'}`}>{body}</Link>
       ) : onClick ? (
-        <button type="button" onClick={onClick} className={`${cls} hover:bg-raised`}>{body}</button>
+        <button type="button" onClick={onClick} className={`pk-row-interactive ${cls} hover:bg-raised`}>{body}</button>
       ) : (
         <div className={cls}>{body}</div>
       )}

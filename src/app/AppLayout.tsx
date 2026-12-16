@@ -77,11 +77,11 @@ export function AppLayout() {
                     to={to}
                     viewTransition
                     aria-current={on ? 'page' : undefined}
-                    className={`pressable flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors md:min-h-14 md:rounded-2xl ${
+                    className={`pk-nav-tab pressable flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold md:min-h-14 md:rounded-2xl ${
                       on ? 'text-text md:bg-raised md:shadow-[var(--pk-shadow)]' : 'text-muted hover:text-text md:hover:bg-surface'
                     }`}
                   >
-                    <Icon className={`size-6 ${on ? 'text-accent' : ''}`} aria-hidden />
+                    <Icon className={`pk-nav-ico size-6 ${on ? 'text-accent' : ''}`} aria-hidden />
                     {label}
                   </Link>
                 </li>

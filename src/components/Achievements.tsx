@@ -110,7 +110,7 @@ export function Achievements({ playerId, playerName }: { playerId: string; playe
           {burstBadge.note}
         </p>
       )}
-      {!data.complete && <p className="mt-2 text-[0.8125rem] text-muted">Some games aren't loaded yet. Connect to see every badge.</p>}
+      {!data.complete && <p className="mt-2 text-[0.8125rem] text-muted">Some games aren’t loaded yet. Connect to see every badge.</p>}
 
       <Sheet open={open} onClose={() => setOpen(false)} title="Achievements">
         <div className="mb-3 rounded-2xl border border-line/70 bg-surface/90 p-3">
@@ -119,7 +119,10 @@ export function Achievements({ playerId, playerName }: { playerId: string; playe
             <span className="numeric text-accent">{aura.xp.toLocaleString()} XP</span>
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-raised">
-            <div className="h-full rounded-full bg-ball transition-[width] duration-300" style={{ width: `${Math.round(((aura.xp % 250) / 250) * 100)}%` }} />
+            <div
+              className="h-full w-full origin-left rounded-full bg-ball transition-transform duration-300"
+              style={{ transform: `scaleX(${(aura.xp % 250) / 250})` }}
+            />
           </div>
         </div>
         <Segmented<BadgeTab>

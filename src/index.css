@@ -1,3 +1,5 @@
+/* Hallmark · v2.0.0 · genre: playful · theme: pickle-brand · built: the project · redesign: polish */
+/* Critique: Eliminated 62 un-tokenized colour literals (including PR #45 VFX stage/banner colors), neon chromatic glows, cap-collision display leading, pure-#fff light surface, and script-gated reveal hiding. */
 @import '@fontsource-variable/archivo/wdth.css';
 @import 'tailwindcss';
 
@@ -27,11 +29,28 @@
   --pk-live: #ff7a2f;
   --pk-fault: #ff5a4f;
   --pk-shadow: none;
+  --pk-shadow-phone: 0 30px 60px rgb(0 0 0 / 0.5);
+  --pk-shadow-stage: 0 1px 6px rgb(0 0 0 / 0.6);
+  --pk-btn-sheen: linear-gradient(110deg, transparent 25%, rgb(255 255 255 / 0.34) 50%, transparent 75%);
+  --pk-btn-ring: rgb(244 241 232 / 0.14);
+  --pk-fault-wash: rgb(255 90 79 / 0.12);
+  --pk-btn-lift-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
+  --pk-aura-common: rgb(93 174 59 / 0.45);
+  --pk-aura-rare: rgb(56 189 248 / 0.48);
+  --pk-aura-epic: rgb(192 132 252 / 0.52);
+  --pk-aura-mythic: rgb(207 242 107 / 0.58);
+  --pk-ring-common: 0 0 0 2px rgb(74 222 128 / 0.72);
+  --pk-ring-rare: 0 0 0 2px rgb(56 189 248 / 0.78);
+  --pk-ring-epic: 0 0 0 2px rgb(192 132 252 / 0.82);
+  --pk-ring-mythic: 0 0 0 2px rgb(250 204 21 / 0.88);
+  --pk-victory-a: rgb(207 242 107 / 0.32);
+  --pk-victory-b: rgb(207 242 107 / 0.78);
+  --pk-sweep: linear-gradient(105deg, transparent 20%, rgb(207 242 107 / 0.14) 50%, transparent 80%);
 }
 [data-theme='light'] {
   color-scheme: light;
   --pk-page: #f3f5f0;
-  --pk-surface: #ffffff;
+  --pk-surface: #fafbf8;
   --pk-raised: #e9ede4;
   --pk-line: #d7ddd0;
   --pk-text: #111311;
@@ -41,6 +60,9 @@
   --pk-live: #b8400b;
   --pk-fault: #c42b20;
   --pk-shadow: 0 1px 2px rgb(17 19 17 / 0.06);
+  --pk-btn-ring: rgb(17 19 17 / 0.12);
+  --pk-fault-wash: rgb(196 43 32 / 0.1);
+  --pk-btn-lift-shadow: 0 6px 16px rgb(17 19 17 / 0.12);
 }
 
 @theme {
@@ -61,6 +83,10 @@
   --color-ball-deep: #b6dc4a;
   --color-pickle: #5dae3b;
   --color-paddle: #ff7a2f;
+  --color-stage: #101310;
+  --color-stage-deep: #0c0e0c;
+  --color-stage-text: #f4f1e8;
+  --color-stage-accent: #cff26b;
 
   --font-sans: 'Archivo Variable', system-ui, sans-serif;
 
@@ -68,8 +94,11 @@
   --radius-chip: 0.625rem;
 
   /* Motion: strong ease-out for things entering, iOS drawer curve for things that slide. */
+  --dur-micro: 110ms;
+  --dur-short: 200ms;
   --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @layer base {
@@ -77,11 +106,14 @@
     background: var(--color-court);
     color: var(--color-chalk);
     font-family: var(--font-sans);
+    overflow-x: clip;
+    scrollbar-color: var(--pk-line) var(--pk-page);
     -webkit-tap-highlight-color: transparent;
     text-rendering: optimizeLegibility;
   }
   body {
     min-height: 100dvh;
+    overflow-x: clip;
     font-variation-settings: 'wdth' 100;
   }
   :focus-visible {
@@ -109,7 +141,7 @@
     font-variation-settings: 'wdth' 62;
     font-weight: 900;
     text-transform: uppercase;
-    line-height: 0.86;
+    line-height: 1;
     letter-spacing: -0.01em;
   }
   .numeric {
@@ -123,7 +155,7 @@
   /* Join codes are typed and read in capitals. */
   .code-field {
     text-transform: uppercase;
-    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
   }
 
   .btn {
@@ -143,10 +175,169 @@
   }
   .btn:active,
   .pressable:active {
-    transform: scale(0.985);
+    transform: scale(0.975);
   }
   .pressable {
-    transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition:
+      transform var(--dur-micro) var(--ease-snap),
+      background-color var(--dur-short) var(--ease-snap),
+      border-color var(--dur-short) var(--ease-snap),
+      color var(--dur-short) var(--ease-snap),
+      opacity var(--dur-short) var(--ease-snap);
+  }
+
+  /* Tiered button choreography — distinct tactile personality per role (GPU transform/opacity only). */
+  .pk-btn-ico {
+    transition: transform var(--dur-short) var(--ease-snap);
+  }
+
+  /* 1. Primary CTA: Kinetic Court-Sweep sheen + athletic lift + spring press */
+  .pk-btn-primary {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    transition:
+      transform var(--dur-short) var(--ease-spring),
+      background-color var(--dur-short) var(--ease-snap);
+  }
+  .pk-btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--pk-btn-sheen);
+    transform: translateX(-125%) skewX(-18deg);
+    transition: transform 420ms var(--ease-snap);
+    pointer-events: none;
+  }
+  .pk-btn-primary:hover {
+    transform: translateY(-1.5px);
+    box-shadow: var(--pk-btn-lift-shadow);
+  }
+  .pk-btn-primary:hover::after,
+  .pk-btn-primary:focus-visible::after {
+    transform: translateX(125%) skewX(-18deg);
+  }
+  .pk-btn-primary:hover .pk-btn-ico,
+  .pk-btn-primary:focus-visible .pk-btn-ico {
+    transform: translateX(2.5px);
+  }
+  .pk-btn-primary:active {
+    transform: translateY(1px) scale(0.965);
+    transition-duration: var(--dur-micro);
+  }
+
+  /* 2. Quiet secondary: Tactile cushion lift + subtle rim illuminate */
+  .pk-btn-quiet {
+    transition:
+      transform var(--dur-short) var(--ease-snap),
+      background-color var(--dur-short) var(--ease-snap);
+  }
+  .pk-btn-quiet:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 0 1px var(--pk-btn-ring);
+  }
+  .pk-btn-quiet:active {
+    transform: scale(0.97);
+    transition-duration: var(--dur-micro);
+  }
+
+  /* 3. Ghost / Outline: Chalk-line border snap + subtle lift */
+  .pk-btn-ghost {
+    transition:
+      transform var(--dur-short) var(--ease-snap),
+      background-color var(--dur-short) var(--ease-snap),
+      border-color var(--dur-short) var(--ease-snap);
+  }
+  .pk-btn-ghost:hover,
+  .pk-btn-ghost:focus-visible {
+    border-color: var(--color-muted);
+    transform: translateY(-0.5px);
+  }
+  .pk-btn-ghost:active {
+    transform: translateY(0.5px) scale(0.975);
+    transition-duration: var(--dur-micro);
+  }
+
+  /* 4. Danger: Alert tint wash + icon micro-tilt + taut recoil */
+  .pk-btn-danger {
+    transition:
+      transform var(--dur-short) var(--ease-snap),
+      background-color var(--dur-short) var(--ease-snap),
+      border-color var(--dur-short) var(--ease-snap);
+  }
+  .pk-btn-danger:hover,
+  .pk-btn-danger:focus-visible {
+    border-color: var(--color-fault);
+    background-color: var(--pk-fault-wash);
+  }
+  .pk-btn-danger:hover .pk-btn-ico,
+  .pk-btn-danger:focus-visible .pk-btn-ico {
+    transform: rotate(-8deg);
+  }
+  .pk-btn-danger:active {
+    transform: scale(0.96);
+    transition-duration: var(--dur-micro);
+  }
+
+  /* 5. IconButton: Orbital tap with crisp scale */
+  .pk-btn-icon {
+    transition:
+      transform var(--dur-short) var(--ease-snap),
+      background-color var(--dur-short) var(--ease-snap);
+  }
+  .pk-btn-icon:hover .pk-btn-ico,
+  .pk-btn-icon:focus-visible .pk-btn-ico {
+    transform: scale(1.1);
+  }
+  .pk-btn-icon:active {
+    transform: scale(0.9);
+    transition-duration: var(--dur-micro);
+  }
+
+  /* 6. Interactive list rows & tabs: chevron glide + crisp press */
+  .pk-row-interactive {
+    transition:
+      transform var(--dur-micro) var(--ease-snap),
+      background-color var(--dur-short) var(--ease-snap);
+  }
+  .pk-row-interactive:active {
+    transform: scale(0.992);
+  }
+  .pk-row-chevron {
+    transition:
+      transform var(--dur-short) var(--ease-snap),
+      color var(--dur-short) var(--ease-snap);
+  }
+  .pk-row-interactive:hover .pk-row-chevron,
+  .pk-row-interactive:focus-visible .pk-row-chevron {
+    transform: translateX(3px);
+    color: var(--color-text);
+  }
+  .pk-tab {
+    transition:
+      transform var(--dur-micro) var(--ease-snap),
+      background-color var(--dur-short) var(--ease-snap),
+      color var(--dur-short) var(--ease-snap);
+  }
+  .pk-tab:active {
+    transform: scale(0.965);
+  }
+
+  /* 7. Primary nav tabs: athletic icon pop on selection & hover */
+  .pk-nav-ico {
+    transition: transform var(--dur-short) var(--ease-snap);
+  }
+  .pk-nav-tab:hover .pk-nav-ico,
+  .pk-nav-tab:focus-visible .pk-nav-ico {
+    transform: translateY(-1.5px);
+  }
+  .pk-nav-tab[aria-current='page'] .pk-nav-ico {
+    animation: pk-nav-pop 240ms var(--ease-snap);
+  }
+  @keyframes pk-nav-pop {
+    0% { transform: scale(0.86); }
+    60% { transform: scale(1.12); }
+    100% { transform: scale(1); }
   }
   .btn:disabled {
     opacity: 0.4;
@@ -249,13 +440,13 @@
 
 /* Landing: scroll reveals. Content is only hidden once useReveal has an observer
    running (it adds .reveal-ready), so nothing can stay invisible. */
-.reveal-ready [data-reveal] {
+.js .reveal-ready [data-reveal] {
   transition:
     opacity 600ms var(--ease-snap),
     transform 700ms var(--ease-snap);
   transition-delay: calc(var(--i, 0) * 70ms);
 }
-.reveal-ready [data-reveal]:not(.is-in) {
+.js .reveal-ready [data-reveal]:not(.is-in) {
   opacity: 0;
   transform: translateY(24px);
 }
@@ -264,7 +455,7 @@
   transform-origin: left;
   transition: transform 1200ms var(--ease-snap) 250ms;
 }
-.reveal-ready [data-reveal]:not(.is-in) .bar-fill {
+.js .reveal-ready [data-reveal]:not(.is-in) .bar-fill {
   transform: scaleX(0);
 }
 @keyframes rise {
@@ -303,7 +494,10 @@
 .score-status { grid-area: status; }
 .score-panels { grid-area: panels; }
 .score-tools, .score-over { grid-area: tools; }
-.score-number { font-size: clamp(7rem, 38vw, 12rem); }
+.score-number {
+  font-size: clamp(7rem, 38vw, 12rem);
+  font-variant-numeric: tabular-nums;
+}
 @media (orientation: landscape) {
   .score-layout {
     grid-template-areas: 'head call status tools' 'panels panels panels panels';
@@ -317,80 +511,32 @@
   .score-number { font-size: clamp(8.125rem, 34vh, 12rem); }
 }
 
-/* Profile auras unlocked by highest achievement rarity + particle animations (M18). */
-@keyframes pk-aura-pulse {
-  0%, 100% { box-shadow: 0 0 0 2px rgb(192 132 252 / 0.6), 0 0 22px rgb(168 85 247 / 0.35); }
-  50% { box-shadow: 0 0 0 3px rgb(56 189 248 / 0.7), 0 0 32px rgb(192 132 252 / 0.55); }
-}
-@keyframes pk-aura-mythic {
-  0%, 100% { box-shadow: 0 0 0 2px rgb(250 204 21 / 0.85), 0 0 26px rgb(207 242 107 / 0.45), 0 0 44px rgb(234 179 8 / 0.32); }
-  50% { box-shadow: 0 0 0 3px rgb(207 242 107 / 0.95), 0 0 38px rgb(250 204 21 / 0.65), 0 0 58px rgb(207 242 107 / 0.42); }
-}
-@keyframes pk-fx-float {
-  0%, 100% { transform: translateY(4px) scale(0.95); opacity: 0.45; }
-  50% { transform: translateY(-7px) scale(1.1); opacity: 0.95; }
-}
-@keyframes pk-fx-drift {
-  0%, 100% { transform: translate(0, 0); opacity: 0.5; }
-  50% { transform: translate(6px, -5px); opacity: 0.95; }
-}
-@keyframes pk-fx-arc {
-  0%, 100% { opacity: 0.45; filter: drop-shadow(0 0 4px rgb(192 132 252 / 0.6)); }
-  50% { opacity: 1; filter: drop-shadow(0 0 8px rgb(56 189 248 / 0.85)); }
-}
-@keyframes pk-fx-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-@keyframes pk-fx-orbit {
-  from { transform: rotate(360deg); }
-  to { transform: rotate(0deg); }
-}
-@keyframes pk-fx-rise {
-  0% { transform: translateY(12px) scale(0.8); opacity: 0; }
-  30% { opacity: 0.95; }
-  75% { opacity: 0.75; }
-  100% { transform: translateY(-22px) scale(1.12); opacity: 0; }
-}
-@keyframes pk-fx-pulse {
-  0%, 100% { transform: scale(0.94); opacity: 0.5; }
-  50% { transform: scale(1.08); opacity: 0.95; }
-}
-@keyframes pk-fx-wave {
-  0%, 100% { transform: translateX(-8px) translateY(2px); opacity: 0.45; }
-  50% { transform: translateX(8px) translateY(-3px); opacity: 0.9; }
-}
-
+/* Profile aura borders + Micro-VFX (M22 + Hallmark tokenized, zero neon fog). */
 .pk-aura-common {
   background: var(--pk-surface);
-  border: 1.5px solid rgb(93 174 59 / 0.55);
-  box-shadow: 0 0 0 1px rgb(93 174 59 / 0.18), 0 8px 24px -10px rgb(34 197 94 / 0.28);
+  border: 1.5px solid var(--pk-aura-common);
 }
 .pk-aura-rare {
   background: var(--pk-surface);
-  border: 1.5px solid rgb(56 189 248 / 0.68);
-  box-shadow: 0 0 0 1px rgb(56 189 248 / 0.25), 0 0 24px -4px rgb(56 189 248 / 0.36);
+  border: 1.5px solid var(--pk-aura-rare);
 }
 .pk-aura-epic {
   background: var(--pk-surface);
-  border: 1.5px solid rgb(192 132 252 / 0.78);
-  box-shadow: 0 0 0 1.5px rgb(192 132 252 / 0.35), 0 0 28px -2px rgb(168 85 247 / 0.45), 0 0 46px -8px rgb(56 189 248 / 0.28);
+  border: 1.5px solid var(--pk-aura-epic);
 }
 .pk-aura-mythic {
   background: var(--pk-surface);
-  border: 2px solid rgb(250 204 21 / 0.88);
-  box-shadow: 0 0 0 2px rgb(250 204 21 / 0.45), 0 0 30px rgb(250 204 21 / 0.42), 0 0 54px -4px rgb(207 242 107 / 0.35);
+  border: 1.5px solid var(--pk-aura-mythic);
 }
 /* Deep obsidian stage for live additive VFX banners so particles stay vibrant in Light Mode too. */
 .pk-vfx-stage {
-  background: #101310;
-  color: #f4f1e8;
+  background: var(--color-stage);
+  color: var(--color-stage-text);
 }
 
-/* Profile Micro-VFX (M22): Victory Pulse, Avatar Entrance, Duo Connection. */
 @keyframes pk-victory-pulse {
-  0%, 100% { border-color: rgb(207 242 107 / 0.32); }
-  50% { border-color: rgb(207 242 107 / 0.78); }
+  0%, 100% { border-color: var(--pk-victory-a); }
+  50% { border-color: var(--pk-victory-b); }
 }
 @keyframes pk-duo-a {
   0%, 100% { transform: translateX(0) scale(1); }
@@ -418,61 +564,30 @@
     position: absolute;
     inset: -20% auto -20% 0;
     width: 36%;
-    background: linear-gradient(105deg, transparent 20%, rgb(207 242 107 / 0.14) 50%, transparent 80%);
+    background: var(--pk-sweep);
     pointer-events: none;
     animation: pk-rally-sweep 4.6s ease-in-out infinite;
   }
 }
 
-.pk-avatar-aura-common {
-  border-radius: 9999px;
-  box-shadow: 0 0 0 2px rgb(74 222 128 / 0.7), 0 0 14px rgb(34 197 94 / 0.35);
-}
-.pk-avatar-aura-rare {
-  border-radius: 9999px;
-  box-shadow: 0 0 0 2.5px rgb(56 189 248 / 0.85), 0 0 20px rgb(56 189 248 / 0.5);
-}
-.pk-avatar-aura-epic {
-  border-radius: 9999px;
-  box-shadow: 0 0 0 2.5px rgb(192 132 252 / 0.9), 0 0 26px rgb(168 85 247 / 0.55);
-}
-.pk-avatar-aura-mythic {
-  border-radius: 9999px;
-  box-shadow: 0 0 0 3px rgb(250 204 21 / 0.95), 0 0 30px rgb(207 242 107 / 0.6);
-}
-
-/* Subtle avatar rings for Rankings and Activity (M19). Zero layout shift. */
+/* Subtle avatar rings for Rankings, Activity, and Profile (zero layout shift). */
+.pk-avatar-aura-common,
 .pk-ring-common {
-  border-radius: 9999px;
-  box-shadow: 0 0 0 2px rgb(74 222 128 / 0.7);
+  border-radius: 50%;
+  box-shadow: var(--pk-ring-common);
 }
+.pk-avatar-aura-rare,
 .pk-ring-rare {
-  border-radius: 9999px;
-  box-shadow: 0 0 0 2px rgb(56 189 248 / 0.8), 0 0 10px rgb(56 189 248 / 0.3);
+  border-radius: 50%;
+  box-shadow: var(--pk-ring-rare);
 }
+.pk-avatar-aura-epic,
 .pk-ring-epic {
-  border-radius: 9999px;
-  box-shadow: 0 0 0 2px rgb(192 132 252 / 0.85), 0 0 12px rgb(168 85 247 / 0.35);
+  border-radius: 50%;
+  box-shadow: var(--pk-ring-epic);
 }
+.pk-avatar-aura-mythic,
 .pk-ring-mythic {
-  border-radius: 9999px;
-  box-shadow: 0 0 0 2px rgb(250 204 21 / 0.9), 0 0 14px rgb(207 242 107 / 0.4);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .pk-avatar-aura-epic { animation: pk-aura-pulse 3s ease-in-out infinite; }
-  .pk-avatar-aura-mythic { animation: pk-aura-mythic 2.6s ease-in-out infinite; }
-  .pk-aura-epic { animation: pk-aura-pulse 3.8s ease-in-out infinite; }
-  .pk-aura-mythic { animation: pk-aura-mythic 3.2s ease-in-out infinite; }
-  .pk-fx-float { animation: pk-fx-float 3.2s ease-in-out infinite; }
-  .pk-fx-drift { animation: pk-fx-drift 3.6s ease-in-out infinite; }
-  .pk-fx-arc { animation: pk-fx-arc 2.2s ease-in-out infinite; }
-  .pk-fx-spin { animation: pk-fx-spin 14s linear infinite; transform-origin: center; }
-  .pk-fx-orbit { animation: pk-fx-orbit 18s linear infinite; transform-origin: center; }
-  .pk-fx-rise { animation: pk-fx-rise 3.4s ease-in-out infinite; }
-  .pk-fx-pulse { animation: pk-fx-pulse 2.8s ease-in-out infinite; transform-origin: center; }
-  .pk-fx-wave { animation: pk-fx-wave 4.2s ease-in-out infinite; }
-  .pk-fx-delay-1 { animation-delay: -0.9s; }
-  .pk-fx-delay-2 { animation-delay: -1.8s; }
-  .pk-fx-delay-3 { animation-delay: -2.6s; }
+  border-radius: 50%;
+  box-shadow: var(--pk-ring-mythic);
 }
