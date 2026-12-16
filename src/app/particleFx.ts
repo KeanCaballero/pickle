@@ -109,6 +109,76 @@ export function useEquippedFx(playerId: string | undefined, auraOrCtx: ProfileAu
   return { equippedId: effectiveRaw, activeFx, setEquippedFx }
 }
 
+export interface PlayerFxProfile {
+  fxId: ParticleFxId | null
+  rarity: BadgeRarity | null
+}
+
+/**
+ * Top-N equipped VFX + rarity profile map for Rankings banner flex (M26).
+ * Reads local Dexie + localStorage immediately and batch-hydrates equipped_fx
+ * from Supabase for online players so Overall rankings flex live VFX too.
+ */
+export function usePlayersFxProfiles(playerIds: readonly string[], limit = 10): Map<string, PlayerFxProfile> {
+  const capped = playerIds.slice(0, limit)
+  const key = capped.join(',')
+  const [remote, setRemote] = useState<Record<string, ParticleFxId | 'none'>>({})
+  const [tick, setTick] = useState(0)
+
+  useEffect(() => {
+    const bump = () => setTick((n) => n + 1)
+    window.addEventListener(FX_EVENT, bump)
+    window.addEventListener('storage', bump)
+    return () => {
+      window.removeEventListener(FX_EVENT, bump)
+      window.removeEventListener('storage', bump)
+    }
+  }, [])
+
+  useEffect(() => {
+    const sb = supabase
+    if (!capped.length || !sb || !navigator.onLine) return
+    let live = true
+    void sb
+      .from('players')
+      .select('id, equipped_fx')
+      .in('id', capped)
+      .then(({ data }) => {
+        if (!live || !data) return
+        const next: Record<string, ParticleFxId | 'none'> = {}
+        for (const row of data as { id: string; equipped_fx?: string | null }[]) {
+          if (row.equipped_fx) next[row.id] = row.equipped_fx as ParticleFxId | 'none'
+        }
+        setRemote(next)
+      })
+    return () => {
+      live = false
+    }
+  }, [key])
+
+  const players = useLiveQuery(
+    () => (capped.length ? db.players.bulkGet([...capped]) : Promise.resolve([] as (PlayerRow | undefined)[])),
+    [key, tick],
+    [] as (PlayerRow | undefined)[],
+  )
+
+  const byId = new Map<string, PlayerRow>()
+  for (const p of players ?? []) {
+    if (p) byId.set(p.id, p)
+  }
+
+  const map = new Map<string, PlayerFxProfile>()
+  for (const id of capped) {
+    const local = loadFx(id)
+    const dbVal = byId.get(id)?.equipped_fx as ParticleFxId | 'none' | undefined
+    const raw = local ?? remote[id] ?? dbVal ?? null
+    if (!raw || raw === 'none') continue
+    const rarity = fxRarityOf(raw)
+    if (rarity) map.set(id, { fxId: raw, rarity })
+  }
+  return map
+}
+
 /** Subtle avatar tier ring map for Rankings and Activity (from local DB + localStorage). */
 export function usePlayersFxMap(playerIds: readonly string[]): Map<string, BadgeRarity> {
   const key = playerIds.join(',')

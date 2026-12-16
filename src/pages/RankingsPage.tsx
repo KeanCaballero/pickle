@@ -3,18 +3,20 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { FindGroupCard, useMyGroups } from '../app/groups'
 import { useGroupLeague, useGroupSeasons, type League } from '../app/league'
 import { timeAgo, useOverall } from '../app/overallHooks'
-import { usePlayersFxMap } from '../app/particleFx'
+import { usePlayersFxProfiles } from '../app/particleFx'
 import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
+import { ParticleOverlay } from '../components/ParticleOverlay'
 import { PlayerOverview } from '../components/PlayerOverview'
 import { ShareCardSheet } from '../components/ShareCardSheet'
 import type { BadgeRarity } from '../domain/achievements'
+import type { ParticleFxId } from '../domain/particleFx'
 import { useWide } from '../lib/useWide'
 import { useState, type ReactNode } from 'react'
 import { Crown, Share2 } from 'lucide-react'
 import { CHAMPION_MIN_MATCHES, seasonLabel, seasonRange } from '../domain/seasons'
 import { buildSeasonChampionCard, type ShareCardPayload } from '../domain/shareCard'
-import { Button, Chip, FormStrip, PageHeader, Tabs } from '../ui'
+import { Button, FormStrip, PageHeader, Tabs } from '../ui'
 import { db } from '../db/schema'
 import type { PlayerRow } from '../db/schema'
 import type { Result } from '../domain/stats'
@@ -66,7 +68,7 @@ function WithPlayer({ wide, pick, people, children }: { wide: boolean; pick: Boa
 function OverallBoard({ pick, wide }: { pick: BoardPick; wide: boolean }) {
   const cached = useOverall()
   const { playerId } = useSession()
-  const fxMap = usePlayersFxMap((cached?.data ?? []).map((r) => r.player.id))
+  const fxProfiles = usePlayersFxProfiles((cached?.data ?? []).map((r) => r.player.id), 10)
   if (!cached) return null
   if (!cached.data) {
     return (
@@ -85,13 +87,17 @@ function OverallBoard({ pick, wide }: { pick: BoardPick; wide: boolean }) {
         {cached.stale && cached.updatedAt && <span>Updated {timeAgo(cached.updatedAt)}</span>}
       </p>
       {rows.length === 0 ? <NoOneYet /> : (
-        <ol className="mt-2 flex flex-col gap-2">
-          {rows.map((r, i) => (
-            <RankRow key={r.player.id} rank={i + 1} player={r.player} rating={r.rating} wins={r.wins} losses={r.losses}
-              form={[...r.form].reverse() as Result[]} me={r.player.id === playerId} to={pick.link(r.player.id)}
-              fxRarity={fxMap.get(r.player.id)}
-              current={wide && r.player.id === (pick.selected ?? rows[0]?.player.id)} />
-          ))}
+        <ol className="mt-2 flex flex-col gap-2.5">
+          {rows.map((r, i) => {
+            const fx = fxProfiles.get(r.player.id)
+            return (
+              <RankRow key={r.player.id} rank={i + 1} player={r.player} rating={r.rating} wins={r.wins} losses={r.losses}
+                form={[...r.form].reverse() as Result[]} me={r.player.id === playerId} to={pick.link(r.player.id)}
+                fxId={fx?.fxId}
+                fxRarity={fx?.rarity}
+                current={wide && r.player.id === (pick.selected ?? rows[0]?.player.id)} />
+            )
+          })}
         </ol>
       )}
     </WithPlayer>
@@ -105,7 +111,7 @@ export function GroupBoard({ groupId, pick, wide = false }: { groupId: string; p
   const seasons = useGroupSeasons(groupId)
   const [choice, setChoice] = useState<string>('current')
   const { playerId } = useSession()
-  const fxMap = usePlayersFxMap((all?.league.ranked ?? []).map((r) => r.player.id))
+  const fxProfiles = usePlayersFxProfiles((all?.league.ranked ?? []).map((r) => r.player.id), 10)
   if (!all || !seasons) return null
   const past = seasons.past.find((s) => s.id === choice)
   const season = choice === 'all' ? 'all' : past ? past.id : 'current'
@@ -128,15 +134,20 @@ export function GroupBoard({ groupId, pick, wide = false }: { groupId: string; p
         </select>
         <p className="text-[0.8125rem] text-muted">{note}</p>
       </div>
-      {past && <ChampionCard season={past} groupName={group?.name ?? 'Group'} auraTier={past.champion ? fxMap.get(past.champion.player.id) : undefined} />}
+      {past && <ChampionCard season={past} groupName={group?.name ?? 'Group'} auraTier={past.champion ? fxProfiles.get(past.champion.player.id)?.rarity ?? undefined : undefined} />}
       {league.ranked.length > 0 && <p className="mt-4 text-sm font-semibold text-muted">{league.ranked.length} ranked</p>}
       {league.ranked.length === 0 ? (season === 'current' ? <NoSeasonYet id={seasons.current.id} /> : <NoOneYet />) : (
-        <ol className="mt-2 flex flex-col gap-2">
-          {league.ranked.map(({ player, rating, record }, i) => (
-            <RankRow key={player.id} rank={i + 1} player={player} rating={rating} wins={record.wins} losses={record.losses}
-              form={record.form} me={player.id === playerId} to={pick?.link(player.id)} fxRarity={fxMap.get(player.id)}
-              current={wide && player.id === (pick?.selected ?? top)} />
-          ))}
+        <ol className="mt-2 flex flex-col gap-2.5">
+          {league.ranked.map(({ player, rating, record }, i) => {
+            const fx = fxProfiles.get(player.id)
+            return (
+              <RankRow key={player.id} rank={i + 1} player={player} rating={rating} wins={record.wins} losses={record.losses}
+                form={record.form} me={player.id === playerId} to={pick?.link(player.id)}
+                fxId={fx?.fxId}
+                fxRarity={fx?.rarity}
+                current={wide && player.id === (pick?.selected ?? top)} />
+            )
+          })}
         </ol>
       )}
       {unranked.length > 0 && (
@@ -242,7 +253,9 @@ function NoOneYet() {
   )
 }
 
-export function RankRow({ rank, player, rating, wins, losses, form, me, to, current, fxRarity }: {
+const TOP_VFX_LIMIT = 10
+
+export function RankRow({ rank, player, rating, wins, losses, form, me, to, current, fxId, fxRarity }: {
   rank: number
   player: Pick<PlayerRow, 'id' | 'display_name' | 'avatar'>
   rating: number
@@ -254,9 +267,25 @@ export function RankRow({ rank, player, rating, wins, losses, form, me, to, curr
   to?: string
   /** Shown beside the list on tablets. */
   current?: boolean
+  fxId?: ParticleFxId | null
   fxRarity?: BadgeRarity | null
 }) {
   const top = rank === 1
+  const allowVfx = rank <= TOP_VFX_LIMIT
+  const showVfx = allowVfx && !!fxId
+  const auraTier: BadgeRarity | null = allowVfx ? (fxRarity ?? (top ? 'mythic' : null)) : null
+  const surfaceClass = showVfx
+    ? `bg-[#101310] text-[#f4f1e8] ${auraTier ? `pk-aura-${auraTier}` : ''}`
+    : top
+      ? `bg-surface text-text ${auraTier ? `pk-aura-${auraTier}` : 'ring-2 ring-accent'}`
+      : auraTier
+        ? `bg-surface text-text pk-aura-${auraTier}`
+        : me
+          ? 'bg-surface ring-2 ring-accent'
+          : current
+            ? 'bg-raised'
+            : 'bg-surface hover:bg-raised'
+
   return (
     <li>
       <Link
@@ -264,23 +293,53 @@ export function RankRow({ rank, player, rating, wins, losses, form, me, to, curr
         replace={!!to?.startsWith('?')}
         aria-current={current ? 'page' : undefined}
         viewTransition
-        className={`grid min-h-15 grid-cols-[1.75rem_auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-4 py-2.5 ${top ? 'bg-ball text-ink' : me ? 'bg-surface ring-2 ring-accent' : current ? 'bg-raised' : 'bg-surface hover:bg-raised'} ${current && (top || me) ? 'outline-2 outline-offset-2 outline-text' : ''}`}
+        data-rank-vfx={showVfx ? fxId : undefined}
+        data-rank-aura={!showVfx && auraTier ? auraTier : undefined}
+        style={showVfx ? { background: '#101310' } : undefined}
+        className={`relative grid min-h-16 grid-cols-[2rem_auto_minmax(0,1fr)_auto] items-center gap-3 overflow-hidden rounded-2xl px-4 py-2.5 transition-transform duration-150 hover:brightness-[1.03] ${surfaceClass} ${current ? 'outline-2 outline-offset-2 outline-accent' : ''}`}
       >
-        <span className="numeric text-[1.25rem] font-semibold">{rank}</span>
-        <span className={fxRarity ? `inline-flex pk-ring-${fxRarity}` : 'inline-flex'}>
+        {showVfx && (
+          <>
+            <ParticleOverlay id={fxId} mini className="opacity-95" />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0c0e0c]/82 via-[#0c0e0c]/48 to-[#0c0e0c]/74"
+            />
+          </>
+        )}
+        <span className="relative z-10 flex flex-col items-center justify-center leading-none">
+          {top ? (
+            <span aria-label="Rank 1 champion" className="inline-flex flex-col items-center gap-0.5 text-amber-400">
+              <Crown className="size-4 fill-amber-400/25" aria-hidden />
+              <span className="numeric text-xs font-extrabold">1</span>
+            </span>
+          ) : (
+            <span className={`numeric text-[1.25rem] font-semibold ${showVfx ? 'text-[#f4f1e8]/85' : ''}`}>{rank}</span>
+          )}
+        </span>
+        <span className={`relative z-10 inline-flex ${fxRarity ? `pk-ring-${fxRarity}` : top ? 'pk-ring-mythic' : ''}`}>
           <Avatar avatar={player.avatar} />
         </span>
-        <span className="min-w-0">
+        <span className="relative z-10 min-w-0">
           <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate font-semibold">{player.display_name}</span>
-            {me && <Chip tone="neutral">You</Chip>}
+            <span className={`truncate font-semibold ${showVfx ? 'text-[#f4f1e8]' : ''}`}>{player.display_name}</span>
+            {me && (
+              <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold ${showVfx ? 'bg-[#f4f1e8]/15 text-[#f4f1e8]' : 'bg-raised text-muted'}`}>
+                You
+              </span>
+            )}
           </span>
           <span className="mt-0.5 flex items-center gap-2 whitespace-nowrap" data-rank-meta>
-            <span className={`numeric text-[0.8125rem] ${top ? 'opacity-70' : 'text-muted'}`}>{wins}–{losses}</span>
+            <span className={`numeric text-[0.8125rem] ${showVfx ? 'text-[#f4f1e8]/75' : 'text-muted'}`}>{wins}–{losses}</span>
             <FormStrip form={form} />
           </span>
         </span>
-        <span className="numeric text-[1.75rem] leading-none font-semibold" aria-label={`PickleRank ${rating}`}>{rating}</span>
+        <span
+          className={`numeric relative z-10 text-[1.75rem] leading-none font-semibold ${showVfx ? 'text-[#f4f1e8] drop-shadow-[0_1px_6px_rgba(0,0,0,0.6)]' : ''}`}
+          aria-label={`PickleRank ${rating}`}
+        >
+          {rating}
+        </span>
       </Link>
     </li>
   )
