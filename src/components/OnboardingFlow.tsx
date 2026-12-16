@@ -42,6 +42,8 @@ export function OnboardingWalkthrough({
   const slide = ONBOARDING_SLIDES[step] ?? ONBOARDING_SLIDES[0]!
   const isLast = step === ONBOARDING_SLIDES.length - 1
 
+  if (!open) return null
+
   function finish() {
     markOnboardingSeen(playerId)
     onClose()

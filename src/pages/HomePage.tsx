@@ -91,7 +91,7 @@ export function HomePage() {
       <GroupChoiceSheet />
       {playerId && (
         <OnboardingWalkthrough
-          open={tourOpen && !!games && games.length === 0}
+          open={tourOpen && !!groups && groups.length > 0 && !!games && games.length === 0}
           playerId={playerId}
           onClose={() => setTourOpen(false)}
         />

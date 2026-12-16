@@ -1,4 +1,4 @@
-import { Download, KeyRound, Shield, Sparkles, Trash2 } from 'lucide-react'
+import { Download, Eye, KeyRound, Shield, Sparkles, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { auth } from '../app/auth'
@@ -25,6 +25,7 @@ export function AccountPrivacySection() {
   const navigate = useNavigate()
   const [privacy, setPrivacy] = useState<PrivacySettings>(() => loadPrivacySettings(player?.id ?? ''))
   const [exportStatus, setExportStatus] = useState<string | null>(null)
+  const [privacyOpen, setPrivacyOpen] = useState(false)
   const [manageOpen, setManageOpen] = useState(false)
   const [tourOpen, setTourOpen] = useState(false)
   const [confirmText, setConfirmText] = useState('')
@@ -96,67 +97,78 @@ export function AccountPrivacySection() {
     }
   }
 
-  return (
-    <section aria-labelledby="privacy-account-title" className="flex flex-col gap-4">
-      <div>
-        <h3 id="privacy-account-title" className="label mb-2">Privacy &amp; visibility</h3>
-        <div className="flex flex-col gap-2">
-          <Switch
-            label="Show on Overall Rankings"
-            hint="Let players in your groups compare your all-time PickleRank"
-            checked={privacy.showOnOverallRankings}
-            onChange={(v) => updatePrivacy({ showOnOverallRankings: v })}
-          />
-          <Switch
-            label="Show live VFX on Rankings"
-            hint="Turn off to show a clean standard card on leaderboards"
-            checked={privacy.showRankingsVfx}
-            onChange={(v) => updatePrivacy({ showRankingsVfx: v })}
-          />
-          <Switch
-            label="Allow post-game kudos"
-            hint="Let teammates and opponents send skill & sportsmanship kudos"
-            checked={privacy.allowKudos}
-            onChange={(v) => updatePrivacy({ allowKudos: v })}
-          />
-        </div>
-      </div>
+  const enabledCount = [privacy.showOnOverallRankings, privacy.showRankingsVfx, privacy.allowKudos].filter(Boolean).length
 
-      <div>
-        <h3 className="label mb-2">Data &amp; account</h3>
-        <List label="Data and account">
-          <ListRow
-            onClick={() => void handleExport()}
-            leading={<Download className="size-5 text-muted" aria-hidden />}
-            title="Export my data"
-            subtitle="Download your profile and matches (JSON)"
-          />
-          <ListRow
-            onClick={() => setTourOpen(true)}
-            leading={<Sparkles className="size-5 text-muted" aria-hidden />}
-            title="Replay welcome tour"
-            subtitle="View the 3-step getting started walkthrough"
-            chevron
-          />
-          <ListRow
-            onClick={() => {
-              setConfirmText('')
-              setManageOpen(true)
-            }}
-            leading={<Shield className="size-5 text-muted" aria-hidden />}
-            title="Account recovery & deletion"
-            subtitle="PIN reset guide or clear local device data"
-            chevron
-          />
-        </List>
-        {exportStatus && (
-          <p role="status" className="mt-2 text-xs font-semibold text-accent">
-            {exportStatus}
-          </p>
-        )}
-      </div>
+  return (
+    <section aria-labelledby="privacy-account-title">
+      <h3 id="privacy-account-title" className="label mb-2">Privacy &amp; account</h3>
+      <List label="Privacy and account">
+        <ListRow
+          onClick={() => setPrivacyOpen(true)}
+          leading={<Eye className="size-5 text-muted" aria-hidden />}
+          title="Profile visibility"
+          subtitle={`${enabledCount} of 3 visibility options on`}
+          chevron
+        />
+        <ListRow
+          onClick={() => void handleExport()}
+          leading={<Download className="size-5 text-muted" aria-hidden />}
+          title="Export my data"
+          subtitle="Download your profile and matches (JSON)"
+        />
+        <ListRow
+          onClick={() => setTourOpen(true)}
+          leading={<Sparkles className="size-5 text-muted" aria-hidden />}
+          title="Replay welcome tour"
+          subtitle="View the 3-step getting started walkthrough"
+          chevron
+        />
+        <ListRow
+          onClick={() => {
+            setConfirmText('')
+            setManageOpen(true)
+          }}
+          leading={<Shield className="size-5 text-muted" aria-hidden />}
+          title="Account recovery & deletion"
+          subtitle="PIN reset guide or clear local device data"
+          chevron
+        />
+      </List>
+      {exportStatus && (
+        <p role="status" className="mt-2 text-xs font-semibold text-accent">
+          {exportStatus}
+        </p>
+      )}
 
       <OnboardingWalkthrough open={tourOpen} playerId={player.id} onClose={() => setTourOpen(false)} />
+
+      <Sheet open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Profile visibility">
+        {privacyOpen && (
+          <div className="flex flex-col gap-2.5 pb-2">
+            <Switch
+              label="Show on Overall Rankings"
+              hint="Let players in your groups compare your all-time PickleRank"
+              checked={privacy.showOnOverallRankings}
+              onChange={(v) => updatePrivacy({ showOnOverallRankings: v })}
+            />
+            <Switch
+              label="Show live VFX on Rankings"
+              hint="Turn off to show a clean standard card on leaderboards"
+              checked={privacy.showRankingsVfx}
+              onChange={(v) => updatePrivacy({ showRankingsVfx: v })}
+            />
+            <Switch
+              label="Allow post-game kudos"
+              hint="Let teammates and opponents send skill & sportsmanship kudos"
+              checked={privacy.allowKudos}
+              onChange={(v) => updatePrivacy({ allowKudos: v })}
+            />
+            <Button variant="primary" size="md" className="mt-2 w-full" onClick={() => setPrivacyOpen(false)}>
+              Done
+            </Button>
+          </div>
+        )}
+      </Sheet>
 
       <Sheet open={manageOpen} onClose={() => setManageOpen(false)} title="Account recovery & deletion">
         <div className="flex flex-col gap-4 pb-2">
