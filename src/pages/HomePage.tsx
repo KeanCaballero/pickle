@@ -17,6 +17,7 @@ import { LiveSessionCard } from '../components/LiveSessionCard'
 import { BrandIcon } from '../components/Logo'
 import { OnboardingWalkthrough, QuickStartCard } from '../components/OnboardingFlow'
 import { TournamentCards } from '../components/TournamentBits'
+import { WeeklyRecapCard } from '../components/WeeklyRecapCard'
 import { listMatches } from '../db/repo'
 import { db } from '../db/schema'
 import { formatDelta } from '../domain/gameLine'
@@ -165,6 +166,23 @@ export function HomePage() {
         <div className="min-w-0 lg:col-span-5">
           <FindGroupCard />
           {playerId && <NextGameCard />}
+
+          {player && games && games.length > 0 && (
+            <WeeklyRecapCard
+              player={player}
+              rating={entry?.rating ?? 1000}
+              rank={entry ? entryIndex + 1 : null}
+              players={players}
+              matches={games.map((g) => ({
+                id: g.match.id,
+                finished_at: g.match.finished_at,
+                winner: g.match.winner,
+                teamA: g.roster.filter((r) => r.team === 'A').map((r) => r.player_id),
+                teamB: g.roster.filter((r) => r.team === 'B').map((r) => r.player_id),
+                delta: g.delta,
+              }))}
+            />
+          )}
 
           {cards && cards.length > 0 && (
             <section aria-labelledby="groups-title" className="mt-5 lg:mt-0">

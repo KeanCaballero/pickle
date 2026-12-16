@@ -9,6 +9,7 @@ import { useSession } from '../app/session'
 import { useOrganizesSession } from '../app/sharedRoulette'
 import { Avatar } from '../components/Avatar'
 import { KudosSheet } from '../components/KudosSheet'
+import { MatchReplayCard } from '../components/MatchReplayCard'
 import { ShareCardSheet } from '../components/ShareCardSheet'
 import { Sheet } from '../components/Sheet'
 import { sideNames } from '../components/GameOverCard'
@@ -132,6 +133,14 @@ export function MatchDetailPage() {
           </div>
         )
       })()}
+
+      {!live && (
+        <MatchReplayCard
+          events={events}
+          teamALabel={sideNames(state.teams.A, players)}
+          teamBLabel={sideNames(state.teams.B, players)}
+        />
+      )}
 
       {live && match.scorer_id === playerId && (
         <div className="mt-6 flex flex-col gap-2">
