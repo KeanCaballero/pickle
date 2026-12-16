@@ -1,4 +1,4 @@
-import { Calendar, Flame, Share2, Swords, Trophy, Users } from 'lucide-react'
+import { Calendar, ChevronRight, Flame, Share2, Swords, Trophy, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { PlayerRow } from '../db/schema'
@@ -6,11 +6,12 @@ import { buildPlayerProfileCard, type ShareCardPayload } from '../domain/shareCa
 import { buildWeeklyRecap, type WeeklyMatchInput } from '../domain/weeklyRecap'
 import { Button } from '../ui'
 import { ShareCardSheet } from './ShareCardSheet'
+import { Sheet } from './Sheet'
 
 /**
- * Weekly Player Recap Card on /home (M29).
- * Summarizes the last 7 days of matches, PickleRank delta, best partner,
- * closest rivalry, and lets players share a branded recap card in 1 tap.
+ * Compact Weekly Player Recap Card on /home (M29).
+ * Shows 7-day W–L, PickleRank net delta, and games completed inline, with a
+ * 1-tap Details sheet for Best partner, Top rivalry, and New badges + Share Card.
  */
 export function WeeklyRecapCard({
   player,
@@ -25,6 +26,7 @@ export function WeeklyRecapCard({
   matches: readonly WeeklyMatchInput[]
   players: Map<string, PlayerRow>
 }) {
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const [shareCard, setShareCard] = useState<ShareCardPayload | null>(null)
   const recap = useMemo(
     () => buildWeeklyRecap({ playerId: player.id, matches }),
@@ -36,6 +38,22 @@ export function WeeklyRecapCard({
   const nameOf = (id: string) => players.get(id)?.display_name ?? 'Player'
   const deltaText = recap.ratingDelta > 0 ? `+${recap.ratingDelta}` : `${recap.ratingDelta}`
   const deltaTone = recap.ratingDelta > 0 ? 'text-win' : recap.ratingDelta < 0 ? 'text-fault' : 'text-muted'
+
+  const openShare = () =>
+    setShareCard(
+      buildPlayerProfileCard({
+        playerName: player.display_name,
+        avatar: player.avatar,
+        rating,
+        rank,
+        wins: recap.wins,
+        losses: recap.losses,
+        level: 1,
+        auraLabel: `Weekly ${deltaText} PR`,
+        titles: 0,
+        topKudos: [],
+      }),
+    )
 
   return (
     <section
@@ -50,29 +68,11 @@ export function WeeklyRecapCard({
           </h2>
           <p className="text-xs font-medium text-muted">{recap.weekLabel}</p>
         </div>
-        <Button
-          variant="quiet"
-          size="md"
-          icon={Share2}
-          onClick={() =>
-            setShareCard(
-              buildPlayerProfileCard({
-                playerName: player.display_name,
-                avatar: player.avatar,
-                rating,
-                rank,
-                wins: recap.wins,
-                losses: recap.losses,
-                level: 1,
-                auraLabel: `Weekly ${deltaText} PR`,
-                titles: 0,
-                topKudos: [],
-              }),
-            )
-          }
-        >
-          Share
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <Button variant="quiet" size="md" icon={Share2} onClick={openShare}>
+            Share
+          </Button>
+        </div>
       </div>
 
       <dl className="mt-3 grid grid-cols-3 gap-2">
@@ -95,53 +95,71 @@ export function WeeklyRecapCard({
         </div>
       </dl>
 
-      <div className="mt-3 flex flex-col gap-2">
-        {recap.bestPartner && (
-          <Link
-            to={`/players/${recap.bestPartner.playerId}`}
-            className="flex items-center justify-between gap-2 rounded-xl border border-line/70 bg-page/55 px-3 py-2 text-xs transition-colors hover:bg-raised"
-          >
-            <span className="flex items-center gap-2 font-semibold text-muted">
-              <Users className="size-3.5 text-accent" aria-hidden />
-              Best partner
-            </span>
-            <span className="truncate font-bold text-text">
-              {nameOf(recap.bestPartner.playerId)} ({recap.bestPartner.wins}W in {recap.bestPartner.games})
-            </span>
-          </Link>
-        )}
-        {recap.closestRival && (
-          <Link
-            to={`/players/${recap.closestRival.playerId}`}
-            className="flex items-center justify-between gap-2 rounded-xl border border-line/70 bg-page/55 px-3 py-2 text-xs transition-colors hover:bg-raised"
-          >
-            <span className="flex items-center gap-2 font-semibold text-muted">
-              <Swords className="size-3.5 text-accent" aria-hidden />
-              Top rivalry
-            </span>
-            <span className="truncate font-bold text-text">
-              {nameOf(recap.closestRival.playerId)} ({recap.closestRival.wins}–{recap.closestRival.losses})
-            </span>
-          </Link>
-        )}
-        {recap.newAchievements.length > 0 && (
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-line/70 bg-page/55 px-3 py-2 text-xs">
-            <span className="flex items-center gap-2 font-semibold text-muted">
-              <Trophy className="size-3.5 text-amber-400" aria-hidden />
-              New badges
-            </span>
-            <span className="truncate font-bold text-text">
-              {recap.newAchievements.map((a) => a.title).join(', ')}
-            </span>
+      {(recap.bestPartner || recap.closestRival || recap.newAchievements.length > 0) && (
+        <button
+          type="button"
+          onClick={() => setDetailsOpen(true)}
+          className="mt-3 flex min-h-10 w-full items-center justify-between rounded-xl border border-line/70 bg-page/55 px-3 text-xs font-bold text-text transition-colors hover:bg-raised"
+        >
+          <span className="flex items-center gap-1.5">
+            {recap.winRate >= 70 && recap.matchesPlayed >= 3 && <Flame className="size-3.5 text-accent" aria-hidden />}
+            See weekly highlights
+          </span>
+          <ChevronRight className="size-4 text-muted" aria-hidden />
+        </button>
+      )}
+
+      <Sheet open={detailsOpen} onClose={() => setDetailsOpen(false)} title="Weekly highlights">
+        {detailsOpen && (
+          <div className="flex flex-col gap-2.5 pb-2">
+            <p className="text-xs font-semibold text-muted">{recap.weekLabel}</p>
+            {recap.bestPartner && (
+              <Link
+                to={`/players/${recap.bestPartner.playerId}`}
+                onClick={() => setDetailsOpen(false)}
+                className="flex items-center justify-between gap-2 rounded-xl border border-line/70 bg-page/55 px-3.5 py-3 text-sm transition-colors hover:bg-raised"
+              >
+                <span className="flex items-center gap-2 font-semibold text-muted">
+                  <Users className="size-4 text-accent" aria-hidden />
+                  Best partner
+                </span>
+                <span className="truncate font-bold text-text">
+                  {nameOf(recap.bestPartner.playerId)} ({recap.bestPartner.wins}W in {recap.bestPartner.games})
+                </span>
+              </Link>
+            )}
+            {recap.closestRival && (
+              <Link
+                to={`/players/${recap.closestRival.playerId}`}
+                onClick={() => setDetailsOpen(false)}
+                className="flex items-center justify-between gap-2 rounded-xl border border-line/70 bg-page/55 px-3.5 py-3 text-sm transition-colors hover:bg-raised"
+              >
+                <span className="flex items-center gap-2 font-semibold text-muted">
+                  <Swords className="size-4 text-accent" aria-hidden />
+                  Top rivalry
+                </span>
+                <span className="truncate font-bold text-text">
+                  {nameOf(recap.closestRival.playerId)} ({recap.closestRival.wins}–{recap.closestRival.losses})
+                </span>
+              </Link>
+            )}
+            {recap.newAchievements.length > 0 && (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-line/70 bg-page/55 px-3.5 py-3 text-sm">
+                <span className="flex items-center gap-2 font-semibold text-muted">
+                  <Trophy className="size-4 text-amber-400" aria-hidden />
+                  New badges
+                </span>
+                <span className="truncate font-bold text-text">
+                  {recap.newAchievements.map((a) => a.title).join(', ')}
+                </span>
+              </div>
+            )}
+            <Button variant="primary" size="md" icon={Share2} className="mt-1 w-full" onClick={() => { setDetailsOpen(false); openShare() }}>
+              Share weekly recap
+            </Button>
           </div>
         )}
-        {recap.winRate >= 70 && recap.matchesPlayed >= 3 && (
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-accent">
-            <Flame className="size-3.5" aria-hidden />
-            Hot week — keep the momentum rolling!
-          </p>
-        )}
-      </div>
+      </Sheet>
 
       <ShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
     </section>
