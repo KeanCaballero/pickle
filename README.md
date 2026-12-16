@@ -67,6 +67,14 @@ tournament over. Tournament games count for PickleRank and show 🏆 in history;
 winners get a 🏆 ×N badge and a place in the group's Champions list. Players who
 turn on **Tournament reminders** get an alert 30 minutes before the start.
 
+## Recent milestones (M15–M30)
+
+- **Rivalries & Branded Share Cards (M15):** Head-to-head comparison (together vs. against, singles vs. doubles) and local client-side PNG Share Card export.
+- **Inbox, Kudos & Pro VFX Locker (M16–M27):** Realtime Inbox, 22 post-game skill & community Kudos tags, 18 prestige achievement badges, 27 studio Canvas VFX banners (including Top-10 Rankings VFX flex), and the upgraded **Courtside Announcer** with offline Web Audio SFX across Live Scoring, Roulette, and Tournaments.
+- **Onboarding, Privacy & Community Progression (M28–M30):** 3-slide first-time onboarding + Quick Start checklist, Profile Visibility controls & safe JSON Data Export, **Match Replay & Momentum Timeline**, **Weekly Player Recap**, **Group Hall of Fame**, and **Monthly Challenges**.
+
+See [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) for the full deployment checklist, environment variables, and verification matrix.
+
 ## Run locally
 
 ```bash
