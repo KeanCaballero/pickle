@@ -213,12 +213,12 @@ export function ParticleFxSheet({
           </Card>
         </div>
 
-        {/* Cosmetic Family Filter Bar (horizontal scroll on phone, clean wrapped row on tablet/desktop) */}
-        <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        {/* Cosmetic Family Filter Bar (cleanly wrapped on phone, tablet, and desktop — zero cut-off pills) */}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
           <div
             role="radiogroup"
             aria-label="Filter effects"
-            className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [scrollbar-width:none]"
+            className="flex flex-wrap gap-1.5"
           >
             {filterChips.map(({ id, label }) => {
               const active = filter === id
@@ -229,7 +229,7 @@ export function ParticleFxSheet({
                   role="radio"
                   aria-checked={active}
                   onClick={() => setFilter(id)}
-                  className={`inline-flex min-h-10 shrink-0 items-center rounded-full border px-3.5 text-xs font-bold transition-colors sm:min-h-9 ${
+                  className={`inline-flex min-h-9 shrink-0 items-center rounded-full border px-3 text-xs font-bold transition-colors ${
                     active
                       ? 'border-text bg-text text-page'
                       : 'border-line bg-page/50 text-muted hover:border-muted hover:text-text'
@@ -244,7 +244,7 @@ export function ParticleFxSheet({
             <button
               type="button"
               onClick={() => onEquip('none')}
-              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 self-start rounded-full border border-line px-3 text-xs font-semibold text-muted transition-colors hover:border-muted hover:text-text sm:min-h-9 sm:self-auto"
+              className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-line px-3 text-xs font-semibold text-muted transition-colors hover:border-muted hover:text-text"
             >
               <VolumeX className="size-3.5" aria-hidden />
               Turn off FX
@@ -252,13 +252,13 @@ export function ParticleFxSheet({
           )}
         </div>
 
-        {/* AAA Responsive Gallery: 2-col Phone -> 3-col Tablet & Desktop */}
+        {/* AAA Responsive Gallery: 2-col Phone -> 3-col Tablet & Desktop (auto-rows-max prevents mobile flex/grid squish) */}
         {shown.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-muted">
             No effects unlocked in this family yet. Tap All to preview any effect live.
           </p>
         ) : (
-          <ul className="grid min-h-0 flex-1 grid-cols-2 gap-2.5 overflow-y-auto pr-0.5 pb-1 sm:max-h-[46vh] sm:grid-cols-3 [scrollbar-width:thin]">
+          <ul className="grid max-h-[42dvh] min-h-0 flex-1 auto-rows-max content-start grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain pr-0.5 pb-2 sm:max-h-[46vh] sm:grid-cols-3 [scrollbar-width:thin]">
             {shown.map((fx) => {
               const status = fxProgress(fx, ctx)
               const equipped = activeFxId === fx.id
@@ -278,7 +278,7 @@ export function ParticleFxSheet({
                     type="button"
                     onClick={() => selectPreview(fx.id)}
                     aria-label={status.unlocked ? `Preview ${fx.name} card` : `Preview ${fx.name}`}
-                    className="relative block w-full overflow-hidden bg-[#101310] text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+                    className="relative block shrink-0 w-full overflow-hidden bg-[#101310] text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
                   >
                     <ParticlePreviewIcon id={fx.id} />
                     <span className="pointer-events-none absolute top-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-[#0c0e0c]/82 px-2 py-0.5 text-xs font-bold backdrop-blur-xs">
