@@ -1,4 +1,4 @@
-import { Eye, Lock } from 'lucide-react'
+import { Check, Lock, Sparkles, VolumeX } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { BadgeRarity, ProfileAura } from '../domain/achievements'
 import {
@@ -7,7 +7,6 @@ import {
   fxProgress,
   isFxUnlocked,
   PARTICLE_FX,
-  type FxFamily,
   type FxUnlockContext,
   type ParticleFxId,
 } from '../domain/particleFx'
@@ -15,22 +14,27 @@ import { Avatar, Button, Card } from '../ui'
 import { ParticleOverlay, ParticlePreviewIcon, type FxBurst } from './ParticleOverlay'
 import { Sheet } from './Sheet'
 
-type Filter = 'all' | 'unlocked' | FxFamily
-
-const FILTER_OPTIONS: [Filter, string][] = [
-  ['all', 'All'],
-  ['unlocked', 'Unlocked'],
-  ['court', 'Court'],
-  ['champion', 'Champion'],
-  ['prestige', 'Prestige'],
-  ['motion', 'Motion'],
-]
+type Filter = 'all' | 'unlocked' | BadgeRarity
 
 const RARITY_DOT: Record<BadgeRarity, string> = {
   common: 'bg-win',
   rare: 'bg-sky-400',
   epic: 'bg-purple-400',
   mythic: 'bg-amber-400',
+}
+
+const RARITY_PILL: Record<BadgeRarity, string> = {
+  common: 'border-win/35 bg-win/12 text-win',
+  rare: 'border-sky-400/35 bg-sky-400/12 text-sky-400',
+  epic: 'border-purple-400/40 bg-purple-400/15 text-purple-400',
+  mythic: 'border-amber-400/45 bg-amber-400/15 text-amber-400',
+}
+
+const RARITY_CARD_RING: Record<BadgeRarity, string> = {
+  common: 'border-win/70 ring-1 ring-win/40',
+  rare: 'border-sky-400/75 ring-1 ring-sky-400/40',
+  epic: 'border-purple-400/80 ring-1 ring-purple-400/45',
+  mythic: 'border-amber-400/85 ring-1 ring-amber-400/50',
 }
 
 const RARITY_LABEL: Record<BadgeRarity, string> = {
@@ -57,10 +61,10 @@ interface Props {
 }
 
 /**
- * Pro Locker Visual FX Sheet (M22):
- * - Unobstructed 60fps Canvas preview banner with smooth FX transitions & tap bursts
- * - Cosmetic Family filters (Court, Champion, Prestige, Motion)
- * - Clean flat 2-column grid with live mini-canvas swatches and 7px rarity dots
+ * AAA Studio Particle FX Locker (M27):
+ * - Cinematic wide layout (sm:max-w-2xl) with interactive tap-to-burst Hero Stage
+ * - Clean rarity & unlock filters with live counts (zero clipped pills)
+ * - Tap-anywhere 2-col / 3-col live swatch cards with crisp rarity badges and zero truncation clutter
  */
 export function ParticleFxSheet({
   open,
@@ -76,15 +80,18 @@ export function ParticleFxSheet({
   const [previewId, setPreviewId] = useState<ParticleFxId>(activeFxId ?? PARTICLE_FX[0]!.id)
   const [switching, setSwitching] = useState(false)
   const [burst, setBurst] = useState<FxBurst | null>(null)
+  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
     if (open) setPreviewId(activeFxId ?? PARTICLE_FX[0]!.id)
   }, [open, activeFxId])
 
+  const unlockedCount = PARTICLE_FX.filter((f) => isFxUnlocked(f, ctx)).length
+
   const shown = PARTICLE_FX.filter((f) => {
     if (filter === 'all') return true
     if (filter === 'unlocked') return isFxUnlocked(f, ctx)
-    return f.family === filter
+    return f.rarity === filter
   })
 
   const previewFx = PARTICLE_FX.find((f) => f.id === previewId) ?? PARTICLE_FX[0]!
@@ -97,116 +104,156 @@ export function ParticleFxSheet({
     if (nextId === previewId) return
     setSwitching(true)
     setPreviewId(nextId)
-    window.setTimeout(() => setSwitching(false), 180)
+    window.setTimeout(() => setSwitching(false), 160)
   }
 
+  const filterChips: { id: Filter; label: string; dot?: string }[] = [
+    { id: 'all', label: `All (${PARTICLE_FX.length})` },
+    { id: 'unlocked', label: `Unlocked (${unlockedCount})` },
+    { id: 'mythic', label: 'Mythic', dot: RARITY_DOT.mythic },
+    { id: 'epic', label: 'Epic', dot: RARITY_DOT.epic },
+    { id: 'rare', label: 'Rare', dot: RARITY_DOT.rare },
+    { id: 'common', label: 'Common', dot: RARITY_DOT.common },
+  ]
+
   return (
-    <Sheet open={open} onClose={onClose} title="Particle FX">
-      <div className="flex flex-col gap-3">
-        {/* Unobstructed 60fps Live Preview Stage */}
+    <Sheet open={open} onClose={onClose} title="Particle FX" wide>
+      <div className="flex flex-col gap-3.5">
+        {/* Cinematic Interactive Hero Stage */}
         <div
           onClick={(e) => {
+            if ((e.target as HTMLElement).closest('button')) return
             const r = e.currentTarget.getBoundingClientRect()
             setBurst((b) => ({ x: e.clientX - r.left, y: e.clientY - r.top, seq: (b?.seq ?? 0) + 1 }))
           }}
+          onPointerMove={(e) => {
+            if (e.pointerType !== 'mouse') return
+            const r = e.currentTarget.getBoundingClientRect()
+            setPointer({ x: (e.clientX - r.left) / Math.max(1, r.width), y: (e.clientY - r.top) / Math.max(1, r.height) })
+          }}
+          onPointerLeave={() => setPointer(null)}
         >
-        <Card
-          aria-label={`Live preview: ${previewFx.name}`}
-          data-preview-rarity={previewFx.rarity}
-          className={`relative cursor-pointer overflow-hidden p-4 transition-shadow duration-300 pk-aura-${previewFx.rarity} pk-vfx-stage`}
-        >
-          <ParticleOverlay
-            id={previewFx.id}
-            burst={burst}
-            className={`transition-opacity duration-200 ${switching ? 'opacity-0' : 'opacity-100'}`}
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0c0e0c]/70 via-[#0c0e0c]/28 to-transparent"
-          />
-          <div className="relative z-10 flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className={`shrink-0 pk-avatar-aura-${previewFx.rarity}`}>
-                <Avatar avatar={player.avatar} size="md" />
-              </span>
-              <div className="min-w-0">
-                <p className="truncate font-bold text-[#f4f1e8]">{player.display_name}</p>
-                <p className="numeric text-xs font-semibold text-[#f4f1e8]/70">PickleRank {player.rating}</p>
-              </div>
-            </div>
-            <span className="shrink-0 rounded-full border border-[#f4f1e8]/20 bg-[#0c0e0c]/75 px-2.5 py-0.5 text-xs font-bold text-[#cff26b] backdrop-blur-xs">
-              {previewEquipped ? 'Active on profile' : previewStatus.unlocked ? 'Unlocked' : 'Preview · Locked'}
-            </span>
-          </div>
+          <Card
+            aria-label={`Live preview: ${previewFx.name}`}
+            data-preview-rarity={previewFx.rarity}
+            className={`relative cursor-pointer overflow-hidden p-4 sm:p-5 transition-shadow duration-300 pk-aura-${previewFx.rarity} pk-vfx-stage`}
+          >
+            <ParticleOverlay
+              id={previewFx.id}
+              burst={burst}
+              pointer={pointer}
+              className={`transition-opacity duration-200 ${switching ? 'opacity-0' : 'opacity-100'}`}
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0c0e0c]/80 via-[#0c0e0c]/36 to-[#0c0e0c]/20"
+            />
 
-          <div className="relative z-10 mt-4 flex items-end justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className={`size-2 shrink-0 rounded-full ${RARITY_DOT[previewFx.rarity]}`} aria-hidden />
-                <p className="truncate text-sm font-bold text-[#f4f1e8]">{previewFx.name}</p>
-                <span className="text-xs font-semibold text-[#f4f1e8]/70">
-                  {FX_FAMILY_LABEL[previewFx.family]} · {RARITY_LABEL[previewFx.rarity]}
+            <div className="relative z-10 flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className={`shrink-0 pk-avatar-aura-${previewFx.rarity}`}>
+                  <Avatar avatar={player.avatar} size="md" />
                 </span>
-              </div>
-              <p className="mt-0.5 text-xs text-[#f4f1e8]/75">{previewFx.description}</p>
-            </div>
-            {previewStatus.unlocked && !previewEquipped && (
-              <Button
-                size="md"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onEquip(previewFx.id)
-                }}
-              >
-                Equip
-              </Button>
-            )}
-          </div>
-
-          {!previewStatus.unlocked && (
-            <div className="relative z-10 mt-3">
-              <div className="flex items-center gap-2">
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised">
-                  <div className="h-full rounded-full bg-ball transition-[width] duration-300" style={{ width: `${previewPct}%` }} />
+                <div className="min-w-0">
+                  <p className="truncate text-base font-bold text-[#f4f1e8]">{player.display_name}</p>
+                  <p className="numeric text-xs font-semibold text-[#f4f1e8]/72">PickleRank {player.rating}</p>
                 </div>
-                <span className="numeric shrink-0 text-xs font-semibold text-muted">{previewStatus.progressLabel}</span>
               </div>
-              <p className="mt-1 text-xs font-medium text-muted">{previewStatus.requirementText}</p>
+              <span className="shrink-0 rounded-full border border-[#f4f1e8]/20 bg-[#0c0e0c]/80 px-3 py-1 text-xs font-bold text-[#cff26b] backdrop-blur-xs">
+                {previewEquipped ? 'Active on profile' : previewStatus.unlocked ? 'Unlocked' : 'Preview · Locked'}
+              </span>
             </div>
+
+            <div className="relative z-10 mt-4 flex flex-wrap items-end justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-base font-bold text-[#f4f1e8]">{previewFx.name}</p>
+                  <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${RARITY_PILL[previewFx.rarity]}`}>
+                    <span className={`size-1.5 rounded-full ${RARITY_DOT[previewFx.rarity]}`} aria-hidden />
+                    {RARITY_LABEL[previewFx.rarity]}
+                  </span>
+                  <span className="text-xs font-semibold text-[#f4f1e8]/65">{FX_FAMILY_LABEL[previewFx.family]}</span>
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-[#f4f1e8]/80">{previewFx.description}</p>
+              </div>
+              {previewStatus.unlocked && !previewEquipped && (
+                <Button
+                  variant="primary"
+                  size="md"
+                  icon={Sparkles}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onEquip(previewFx.id)
+                  }}
+                >
+                  Equip FX
+                </Button>
+              )}
+            </div>
+
+            {!previewStatus.unlocked && (
+              <div className="relative z-10 mt-3.5 rounded-xl border border-[#f4f1e8]/12 bg-[#0c0e0c]/65 px-3 py-2.5 backdrop-blur-xs">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="flex items-center gap-1.5 font-semibold text-[#f4f1e8]/90">
+                    <Lock className="size-3.5 text-amber-400" aria-hidden />
+                    {previewStatus.requirementText}
+                  </span>
+                  <span className="numeric shrink-0 font-bold text-[#cff26b]">{previewStatus.progressLabel}</span>
+                </div>
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#f4f1e8]/15">
+                  <div
+                    className="h-full rounded-full bg-[#cff26b] transition-[width] duration-300"
+                    style={{ width: `${previewPct}%` }}
+                  />
+                </div>
+              </div>
+            )}
+          </Card>
+        </div>
+
+        {/* Clean Wrapped Filter Bar + Turn Off Action */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div role="radiogroup" aria-label="Filter effects" className="flex flex-wrap gap-1.5">
+            {filterChips.map(({ id, label, dot }) => {
+              const active = filter === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setFilter(id)}
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors ${
+                    active
+                      ? 'border-text bg-text text-page'
+                      : 'border-line bg-page/50 text-muted hover:border-muted hover:text-text'
+                  }`}
+                >
+                  {dot && <span className={`size-1.5 rounded-full ${dot}`} aria-hidden />}
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+          {activeFxId && (
+            <button
+              type="button"
+              onClick={() => onEquip('none')}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line px-3 text-xs font-semibold text-muted transition-colors hover:border-muted hover:text-text"
+            >
+              <VolumeX className="size-3.5" aria-hidden />
+              Turn off FX
+            </button>
           )}
-        </Card>
         </div>
 
-        {/* Scrollable Cosmetic Family Filter Strip (never clipped on 390px) */}
-        <div role="radiogroup" aria-label="Filter effects" className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
-          {FILTER_OPTIONS.map(([val, label]) => {
-            const active = filter === val
-            return (
-              <button
-                key={val}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => setFilter(val)}
-                className={`min-h-9 shrink-0 rounded-full border px-3.5 text-xs font-bold transition-colors ${
-                  active
-                    ? 'border-text bg-text text-page'
-                    : 'border-line bg-transparent text-muted hover:text-text'
-                }`}
-              >
-                {label}
-              </button>
-            )
-          })}
-        </div>
-
-        {/* Pro Locker 2-Column Live Swatch Grid */}
+        {/* AAA Studio 2-col (phone) -> 3-col (tablet/desktop) Tap-Anywhere Gallery */}
         {shown.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-line p-5 text-center text-sm text-muted">
-            No effects unlocked in this family yet. Tap All to preview any effect live.
+          <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-muted">
+            No effects unlocked in this tier yet. Tap All to preview any effect live.
           </p>
         ) : (
-          <ul className="grid max-h-[42vh] grid-cols-2 gap-2.5 overflow-y-auto pr-0.5">
+          <ul className="grid max-h-[44vh] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3 [scrollbar-width:thin]">
             {shown.map((fx) => {
               const status = fxProgress(fx, ctx)
               const equipped = activeFxId === fx.id
@@ -214,75 +261,66 @@ export function ParticleFxSheet({
               return (
                 <li
                   key={fx.id}
-                  className={`flex flex-col justify-between rounded-2xl border bg-surface p-2.5 transition-colors ${
+                  className={`group flex flex-col overflow-hidden rounded-2xl border bg-page/60 transition-all ${
                     equipped
-                      ? 'border-accent'
+                      ? 'border-accent ring-1 ring-accent/50'
                       : previewing
-                        ? 'border-muted'
-                        : 'border-line'
+                        ? RARITY_CARD_RING[fx.rarity]
+                        : 'border-line hover:border-muted'
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => selectPreview(fx.id)}
-                    aria-label={`Preview ${fx.name} card`}
-                    className="block w-full overflow-hidden rounded-xl border border-line/70 text-left"
+                    aria-label={status.unlocked ? `Preview ${fx.name} card` : `Preview ${fx.name}`}
+                    className="relative block w-full overflow-hidden bg-[#101310] text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
                   >
                     <ParticlePreviewIcon id={fx.id} />
-                  </button>
-
-                  <div className="mt-2">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <p className="truncate text-sm font-bold">{fx.name}</p>
-                      <span className="flex shrink-0 items-center gap-1">
-                        {!status.unlocked && <Lock className="size-3 text-muted" aria-hidden />}
-                        <span className={`size-2 rounded-full ${RARITY_DOT[fx.rarity]}`} aria-hidden />
-                      </span>
-                    </div>
-                    <p className="mt-0.5 truncate text-xs font-medium text-muted">
-                      {FX_FAMILY_LABEL[fx.family]} · {status.progressLabel}
-                    </p>
-
-                    <div className="mt-2">
-                      {!status.unlocked ? (
-                        <button
-                          type="button"
-                          onClick={() => selectPreview(fx.id)}
-                          aria-label={`Preview ${fx.name}`}
-                          className="inline-flex min-h-10 w-full items-center justify-center gap-1 rounded-full bg-raised px-3 text-xs font-bold text-text transition-transform active:scale-[0.98]"
-                        >
-                          <Eye className="size-3.5" aria-hidden />
-                          Preview
-                        </button>
-                      ) : equipped ? (
-                        <span className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-ball/15 px-3 text-xs font-bold text-accent">
+                    <span className="pointer-events-none absolute top-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-[#0c0e0c]/80 px-2 py-0.5 text-xs font-bold backdrop-blur-xs">
+                      {equipped ? (
+                        <span className="inline-flex items-center gap-1 text-[#cff26b]">
+                          <Check className="size-3" aria-hidden />
                           Equipped
                         </span>
+                      ) : status.unlocked ? (
+                        <span className={`size-2 rounded-full ${RARITY_DOT[fx.rarity]}`} aria-hidden />
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            selectPreview(fx.id)
-                            onEquip(fx.id)
-                          }}
-                          aria-label={`Equip ${fx.name}`}
-                          className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-raised px-3 text-xs font-bold text-text transition-transform active:scale-[0.98]"
-                        >
-                          Equip
-                        </button>
+                        <Lock className="size-3 text-[#f4f1e8]/75" aria-hidden />
                       )}
+                    </span>
+                  </button>
+
+                  <div className="flex flex-1 flex-col justify-between gap-2 p-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold leading-snug">{fx.name}</p>
+                      <div className="mt-1 flex items-center justify-between gap-1.5">
+                        <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${RARITY_PILL[fx.rarity]}`}>
+                          {RARITY_LABEL[fx.rarity]}
+                        </span>
+                        <span className="numeric truncate text-xs font-medium text-muted">
+                          {status.progressLabel}
+                        </span>
+                      </div>
                     </div>
+
+                    {status.unlocked && !equipped && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          selectPreview(fx.id)
+                          onEquip(fx.id)
+                        }}
+                        aria-label={`Equip ${fx.name}`}
+                        className="inline-flex min-h-9 w-full items-center justify-center rounded-xl bg-raised px-3 text-xs font-bold text-text transition-colors hover:bg-text hover:text-page active:scale-[0.98]"
+                      >
+                        Equip
+                      </button>
+                    )}
                   </div>
                 </li>
               )
             })}
           </ul>
-        )}
-
-        {activeFxId && (
-          <Button variant="quiet" className="w-full" onClick={() => onEquip('none')}>
-            Turn off FX
-          </Button>
         )}
       </div>
     </Sheet>

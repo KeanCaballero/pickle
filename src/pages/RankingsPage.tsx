@@ -10,7 +10,7 @@ import { ParticleOverlay } from '../components/ParticleOverlay'
 import { PlayerOverview } from '../components/PlayerOverview'
 import { ShareCardSheet } from '../components/ShareCardSheet'
 import type { BadgeRarity } from '../domain/achievements'
-import type { ParticleFxId } from '../domain/particleFx'
+import { defaultRankBannerFx, type ParticleFxId } from '../domain/particleFx'
 import { useWide } from '../lib/useWide'
 import { useState, type ReactNode } from 'react'
 import { Crown, Share2 } from 'lucide-react'
@@ -90,11 +90,12 @@ function OverallBoard({ pick, wide }: { pick: BoardPick; wide: boolean }) {
         <ol className="mt-2 flex flex-col gap-2.5">
           {rows.map((r, i) => {
             const fx = fxProfiles.get(r.player.id)
+            const fallback = i < TOP_VFX_LIMIT && !fx?.explicitNone && !fx?.fxId ? defaultRankBannerFx(r.wins, r.losses) : null
             return (
               <RankRow key={r.player.id} rank={i + 1} player={r.player} rating={r.rating} wins={r.wins} losses={r.losses}
                 form={[...r.form].reverse() as Result[]} me={r.player.id === playerId} to={pick.link(r.player.id)}
-                fxId={fx?.fxId}
-                fxRarity={fx?.rarity}
+                fxId={fx?.explicitNone ? null : (fx?.fxId ?? fallback?.fxId ?? null)}
+                fxRarity={fx?.explicitNone ? null : (fx?.rarity ?? fallback?.rarity ?? null)}
                 current={wide && r.player.id === (pick.selected ?? rows[0]?.player.id)} />
             )
           })}
@@ -140,11 +141,12 @@ export function GroupBoard({ groupId, pick, wide = false }: { groupId: string; p
         <ol className="mt-2 flex flex-col gap-2.5">
           {league.ranked.map(({ player, rating, record }, i) => {
             const fx = fxProfiles.get(player.id)
+            const fallback = i < TOP_VFX_LIMIT && !fx?.explicitNone && !fx?.fxId ? defaultRankBannerFx(record.wins, record.losses) : null
             return (
               <RankRow key={player.id} rank={i + 1} player={player} rating={rating} wins={record.wins} losses={record.losses}
                 form={record.form} me={player.id === playerId} to={pick?.link(player.id)}
-                fxId={fx?.fxId}
-                fxRarity={fx?.rarity}
+                fxId={fx?.explicitNone ? null : (fx?.fxId ?? fallback?.fxId ?? null)}
+                fxRarity={fx?.explicitNone ? null : (fx?.rarity ?? fallback?.rarity ?? null)}
                 current={wide && player.id === (pick?.selected ?? top)} />
             )
           })}

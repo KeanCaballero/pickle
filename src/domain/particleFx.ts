@@ -503,3 +503,15 @@ export function resolveEquippedFx(
   }
   return defaultFxForAura(ctx.aura)
 }
+
+/**
+ * Automatic record-based banner VFX for Top-10 ranked players who have not
+ * explicitly customized or disabled their equipped VFX yet.
+ */
+export function defaultRankBannerFx(wins: number, losses: number): { fxId: ParticleFxId; rarity: BadgeRarity } {
+  const games = wins + losses
+  if (wins >= 10) return { fxId: 'solar-embers', rarity: 'mythic' }
+  if (wins >= 5 || games >= 12) return { fxId: 'frost-shards', rarity: 'rare' }
+  if (wins >= 2 || games >= 5) return { fxId: 'verdant-spores', rarity: 'common' }
+  return { fxId: 'court-sparks', rarity: 'common' }
+}

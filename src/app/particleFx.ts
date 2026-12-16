@@ -112,10 +112,12 @@ export function useEquippedFx(playerId: string | undefined, auraOrCtx: ProfileAu
 export interface PlayerFxProfile {
   fxId: ParticleFxId | null
   rarity: BadgeRarity | null
+  /** True when the player explicitly selected "Turn off FX". */
+  explicitNone?: boolean
 }
 
 /**
- * Top-N equipped VFX + rarity profile map for Rankings banner flex (M26).
+ * Top-N equipped VFX + rarity profile map for Rankings banner flex (M26/M27).
  * Reads local Dexie + localStorage immediately and batch-hydrates equipped_fx
  * from Supabase for online players so Overall rankings flex live VFX too.
  */
@@ -172,7 +174,11 @@ export function usePlayersFxProfiles(playerIds: readonly string[], limit = 10): 
     const local = loadFx(id)
     const dbVal = byId.get(id)?.equipped_fx as ParticleFxId | 'none' | undefined
     const raw = local ?? remote[id] ?? dbVal ?? null
-    if (!raw || raw === 'none') continue
+    if (raw === 'none') {
+      map.set(id, { fxId: null, rarity: null, explicitNone: true })
+      continue
+    }
+    if (!raw) continue
     const rarity = fxRarityOf(raw)
     if (rarity) map.set(id, { fxId: raw, rarity })
   }
