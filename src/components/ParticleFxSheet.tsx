@@ -7,6 +7,7 @@ import {
   fxProgress,
   isFxUnlocked,
   PARTICLE_FX,
+  type FxFamily,
   type FxUnlockContext,
   type ParticleFxId,
 } from '../domain/particleFx'
@@ -14,7 +15,7 @@ import { Avatar, Button, Card } from '../ui'
 import { ParticleOverlay, ParticlePreviewIcon, type FxBurst } from './ParticleOverlay'
 import { Sheet } from './Sheet'
 
-type Filter = 'all' | 'unlocked' | BadgeRarity
+type Filter = 'all' | 'unlocked' | FxFamily
 
 const RARITY_DOT: Record<BadgeRarity, string> = {
   common: 'bg-win',
@@ -62,9 +63,9 @@ interface Props {
 
 /**
  * AAA Studio Particle FX Locker (M27):
- * - Cinematic wide layout (sm:max-w-2xl) with interactive tap-to-burst Hero Stage
- * - Clean rarity & unlock filters with live counts (zero clipped pills)
- * - Tap-anywhere 2-col / 3-col live swatch cards with crisp rarity badges and zero truncation clutter
+ * - Responsive Phone (390px), Tablet (768px), and Desktop (1280px) studio layout
+ * - Cosmetic Family filters (All, Unlocked, Court, Champion, Prestige, Motion)
+ * - Interactive tap-to-burst Hero Stage + tap-anywhere 2-col (phone) / 3-col (tablet+) gallery
  */
 export function ParticleFxSheet({
   open,
@@ -91,7 +92,7 @@ export function ParticleFxSheet({
   const shown = PARTICLE_FX.filter((f) => {
     if (filter === 'all') return true
     if (filter === 'unlocked') return isFxUnlocked(f, ctx)
-    return f.rarity === filter
+    return f.family === filter
   })
 
   const previewFx = PARTICLE_FX.find((f) => f.id === previewId) ?? PARTICLE_FX[0]!
@@ -107,20 +108,21 @@ export function ParticleFxSheet({
     window.setTimeout(() => setSwitching(false), 160)
   }
 
-  const filterChips: { id: Filter; label: string; dot?: string }[] = [
+  const filterChips: { id: Filter; label: string }[] = [
     { id: 'all', label: `All (${PARTICLE_FX.length})` },
     { id: 'unlocked', label: `Unlocked (${unlockedCount})` },
-    { id: 'mythic', label: 'Mythic', dot: RARITY_DOT.mythic },
-    { id: 'epic', label: 'Epic', dot: RARITY_DOT.epic },
-    { id: 'rare', label: 'Rare', dot: RARITY_DOT.rare },
-    { id: 'common', label: 'Common', dot: RARITY_DOT.common },
+    { id: 'court', label: 'Court' },
+    { id: 'champion', label: 'Champion' },
+    { id: 'prestige', label: 'Prestige' },
+    { id: 'motion', label: 'Motion' },
   ]
 
   return (
     <Sheet open={open} onClose={onClose} title="Particle FX" wide>
-      <div className="flex flex-col gap-3.5">
-        {/* Cinematic Interactive Hero Stage */}
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        {/* Cinematic Interactive Hero Stage (compact on phones, spacious on tablet/desktop) */}
         <div
+          className="shrink-0"
           onClick={(e) => {
             if ((e.target as HTMLElement).closest('button')) return
             const r = e.currentTarget.getBoundingClientRect()
@@ -136,7 +138,7 @@ export function ParticleFxSheet({
           <Card
             aria-label={`Live preview: ${previewFx.name}`}
             data-preview-rarity={previewFx.rarity}
-            className={`relative cursor-pointer overflow-hidden p-4 sm:p-5 transition-shadow duration-300 pk-aura-${previewFx.rarity} pk-vfx-stage`}
+            className={`relative cursor-pointer overflow-hidden p-3.5 sm:p-5 transition-shadow duration-300 pk-aura-${previewFx.rarity} pk-vfx-stage`}
           >
             <ParticleOverlay
               id={previewFx.id}
@@ -146,35 +148,35 @@ export function ParticleFxSheet({
             />
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0c0e0c]/80 via-[#0c0e0c]/36 to-[#0c0e0c]/20"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0c0e0c]/82 via-[#0c0e0c]/40 to-[#0c0e0c]/20"
             />
 
-            <div className="relative z-10 flex items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-3">
+            <div className="relative z-10 flex items-center justify-between gap-2.5">
+              <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                 <span className={`shrink-0 pk-avatar-aura-${previewFx.rarity}`}>
                   <Avatar avatar={player.avatar} size="md" />
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-base font-bold text-[#f4f1e8]">{player.display_name}</p>
+                  <p className="truncate text-sm font-bold text-[#f4f1e8] sm:text-base">{player.display_name}</p>
                   <p className="numeric text-xs font-semibold text-[#f4f1e8]/72">PickleRank {player.rating}</p>
                 </div>
               </div>
-              <span className="shrink-0 rounded-full border border-[#f4f1e8]/20 bg-[#0c0e0c]/80 px-3 py-1 text-xs font-bold text-[#cff26b] backdrop-blur-xs">
+              <span className="shrink-0 rounded-full border border-[#f4f1e8]/20 bg-[#0c0e0c]/80 px-2.5 py-1 text-xs font-bold text-[#cff26b] backdrop-blur-xs">
                 {previewEquipped ? 'Active on profile' : previewStatus.unlocked ? 'Unlocked' : 'Preview · Locked'}
               </span>
             </div>
 
-            <div className="relative z-10 mt-4 flex flex-wrap items-end justify-between gap-3">
+            <div className="relative z-10 mt-3 flex flex-wrap items-end justify-between gap-2.5 sm:mt-4">
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-base font-bold text-[#f4f1e8]">{previewFx.name}</p>
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <p className="text-sm font-bold text-[#f4f1e8] sm:text-base">{previewFx.name}</p>
                   <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${RARITY_PILL[previewFx.rarity]}`}>
                     <span className={`size-1.5 rounded-full ${RARITY_DOT[previewFx.rarity]}`} aria-hidden />
                     {RARITY_LABEL[previewFx.rarity]}
                   </span>
                   <span className="text-xs font-semibold text-[#f4f1e8]/65">{FX_FAMILY_LABEL[previewFx.family]}</span>
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-[#f4f1e8]/80">{previewFx.description}</p>
+                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#f4f1e8]/80">{previewFx.description}</p>
               </div>
               {previewStatus.unlocked && !previewEquipped && (
                 <Button
@@ -192,15 +194,15 @@ export function ParticleFxSheet({
             </div>
 
             {!previewStatus.unlocked && (
-              <div className="relative z-10 mt-3.5 rounded-xl border border-[#f4f1e8]/12 bg-[#0c0e0c]/65 px-3 py-2.5 backdrop-blur-xs">
+              <div className="relative z-10 mt-3 rounded-xl border border-[#f4f1e8]/12 bg-[#0c0e0c]/68 px-3 py-2 backdrop-blur-xs">
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="flex items-center gap-1.5 font-semibold text-[#f4f1e8]/90">
-                    <Lock className="size-3.5 text-amber-400" aria-hidden />
-                    {previewStatus.requirementText}
+                  <span className="flex min-w-0 items-center gap-1.5 font-semibold text-[#f4f1e8]/90">
+                    <Lock className="size-3.5 shrink-0 text-amber-400" aria-hidden />
+                    <span className="truncate">{previewStatus.requirementText}</span>
                   </span>
                   <span className="numeric shrink-0 font-bold text-[#cff26b]">{previewStatus.progressLabel}</span>
                 </div>
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#f4f1e8]/15">
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#f4f1e8]/15">
                   <div
                     className="h-full rounded-full bg-[#cff26b] transition-[width] duration-300"
                     style={{ width: `${previewPct}%` }}
@@ -211,10 +213,14 @@ export function ParticleFxSheet({
           </Card>
         </div>
 
-        {/* Clean Wrapped Filter Bar + Turn Off Action */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="radiogroup" aria-label="Filter effects" className="flex flex-wrap gap-1.5">
-            {filterChips.map(({ id, label, dot }) => {
+        {/* Cosmetic Family Filter Bar (horizontal scroll on phone, clean wrapped row on tablet/desktop) */}
+        <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div
+            role="radiogroup"
+            aria-label="Filter effects"
+            className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [scrollbar-width:none]"
+          >
+            {filterChips.map(({ id, label }) => {
               const active = filter === id
               return (
                 <button
@@ -223,13 +229,12 @@ export function ParticleFxSheet({
                   role="radio"
                   aria-checked={active}
                   onClick={() => setFilter(id)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors ${
+                  className={`inline-flex min-h-10 shrink-0 items-center rounded-full border px-3.5 text-xs font-bold transition-colors sm:min-h-9 ${
                     active
                       ? 'border-text bg-text text-page'
                       : 'border-line bg-page/50 text-muted hover:border-muted hover:text-text'
                   }`}
                 >
-                  {dot && <span className={`size-1.5 rounded-full ${dot}`} aria-hidden />}
                   {label}
                 </button>
               )
@@ -239,7 +244,7 @@ export function ParticleFxSheet({
             <button
               type="button"
               onClick={() => onEquip('none')}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line px-3 text-xs font-semibold text-muted transition-colors hover:border-muted hover:text-text"
+              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 self-start rounded-full border border-line px-3 text-xs font-semibold text-muted transition-colors hover:border-muted hover:text-text sm:min-h-9 sm:self-auto"
             >
               <VolumeX className="size-3.5" aria-hidden />
               Turn off FX
@@ -247,13 +252,13 @@ export function ParticleFxSheet({
           )}
         </div>
 
-        {/* AAA Studio 2-col (phone) -> 3-col (tablet/desktop) Tap-Anywhere Gallery */}
+        {/* AAA Responsive Gallery: 2-col Phone -> 3-col Tablet & Desktop */}
         {shown.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-muted">
-            No effects unlocked in this tier yet. Tap All to preview any effect live.
+            No effects unlocked in this family yet. Tap All to preview any effect live.
           </p>
         ) : (
-          <ul className="grid max-h-[44vh] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3 [scrollbar-width:thin]">
+          <ul className="grid min-h-0 flex-1 grid-cols-2 gap-2.5 overflow-y-auto pr-0.5 pb-1 sm:max-h-[46vh] sm:grid-cols-3 [scrollbar-width:thin]">
             {shown.map((fx) => {
               const status = fxProgress(fx, ctx)
               const equipped = activeFxId === fx.id
@@ -276,7 +281,7 @@ export function ParticleFxSheet({
                     className="relative block w-full overflow-hidden bg-[#101310] text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
                   >
                     <ParticlePreviewIcon id={fx.id} />
-                    <span className="pointer-events-none absolute top-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-[#0c0e0c]/80 px-2 py-0.5 text-xs font-bold backdrop-blur-xs">
+                    <span className="pointer-events-none absolute top-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-[#0c0e0c]/82 px-2 py-0.5 text-xs font-bold backdrop-blur-xs">
                       {equipped ? (
                         <span className="inline-flex items-center gap-1 text-[#cff26b]">
                           <Check className="size-3" aria-hidden />
@@ -294,7 +299,7 @@ export function ParticleFxSheet({
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold leading-snug">{fx.name}</p>
                       <div className="mt-1 flex items-center justify-between gap-1.5">
-                        <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${RARITY_PILL[fx.rarity]}`}>
+                        <span className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-bold ${RARITY_PILL[fx.rarity]}`}>
                           {RARITY_LABEL[fx.rarity]}
                         </span>
                         <span className="numeric truncate text-xs font-medium text-muted">
@@ -311,7 +316,7 @@ export function ParticleFxSheet({
                           onEquip(fx.id)
                         }}
                         aria-label={`Equip ${fx.name}`}
-                        className="inline-flex min-h-9 w-full items-center justify-center rounded-xl bg-raised px-3 text-xs font-bold text-text transition-colors hover:bg-text hover:text-page active:scale-[0.98]"
+                        className="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-raised px-3 text-xs font-bold text-text transition-colors hover:bg-text hover:text-page active:scale-[0.98] sm:min-h-9"
                       >
                         Equip
                       </button>

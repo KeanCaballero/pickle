@@ -331,7 +331,7 @@ export function RankRow({ rank, player, rating, wins, losses, form, me, to, curr
             )}
           </span>
           <span className="mt-0.5 flex items-center gap-2 whitespace-nowrap" data-rank-meta>
-            <span className={`numeric text-[0.8125rem] ${showVfx ? 'text-stage-text/75' : 'text-muted'}`}>{wins}-{losses}</span>
+            <span className={`numeric text-[0.8125rem] ${showVfx ? 'text-stage-text/75' : 'text-muted'}`}>{wins}–{losses}</span>
             <FormStrip form={form} />
           </span>
         </span>

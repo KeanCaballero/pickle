@@ -29,7 +29,7 @@ const at = (path: string) =>
 describe('landing', () => {
   it('renders the hero headline and demo banner', () => {
     at('/')
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/play\.\s*compete\.\s*improve\./i)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/score every rally\.\s*track every rank\./i)
     expect(screen.getByRole('note')).toHaveTextContent(/demo mode/i)
   })
 
