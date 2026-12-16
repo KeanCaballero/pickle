@@ -23,6 +23,7 @@ export function useReveal(root: RefObject<HTMLElement | null>) {
       { rootMargin: '0px 0px -8% 0px' },
     )
     el.querySelectorAll('[data-reveal]').forEach((t) => io.observe(t))
+    document.documentElement.classList.add('js')
     el.classList.add('reveal-ready')
     return () => io.disconnect()
   }, [root])

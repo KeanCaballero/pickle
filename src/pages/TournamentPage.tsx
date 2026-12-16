@@ -340,7 +340,7 @@ function Live({ t, me, done, matches, label, isOrganizer, save, onNotice }: {
                       <span className="text-xs font-bold opacity-70">Court {c.court}</span>
                       <span className="mt-1 flex items-center gap-3">
                         <span className="min-w-0 flex-1 text-sm font-bold">{label(c.a)} <span className="opacity-60">vs</span> {label(c.b)}</span>
-                        {m && <span className="numeric display text-2xl">{m.score_a}–{m.score_b}</span>}
+                        {m && <span className="numeric display text-2xl">{m.score_a}-{m.score_b}</span>}
                       </span>
                     </Link>
                   </li>

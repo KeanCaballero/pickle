@@ -278,7 +278,7 @@ export function ParticleOverlay({ id, mini = false, burst = null, pointer = null
 /** High-contrast miniature live-canvas swatch for Pro Locker gallery cards. */
 export function ParticlePreviewIcon({ id }: { id: ParticleFxId }) {
   return (
-    <div className="relative h-16 w-full overflow-hidden rounded-xl border border-line/60 bg-[#0c0e0c]">
+    <div className="relative h-16 w-full overflow-hidden rounded-xl border border-line/60 bg-stage-deep">
       <ParticleOverlay id={id} mini />
     </div>
   )

@@ -6,10 +6,10 @@ import { Link } from 'react-router-dom'
 export type ButtonVariant = 'primary' | 'quiet' | 'ghost' | 'danger'
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: 'bg-ball text-ink hover:bg-ball-deep',
-  quiet: 'bg-raised text-text hover:brightness-110',
-  ghost: 'border border-line text-text hover:bg-raised',
-  danger: 'border border-line text-fault hover:bg-raised',
+  primary: 'pk-btn-primary bg-ball text-ink hover:bg-ball-deep',
+  quiet: 'pk-btn-quiet bg-raised text-text hover:brightness-110',
+  ghost: 'pk-btn-ghost border border-line text-text hover:bg-raised',
+  danger: 'pk-btn-danger border border-line text-fault',
 }
 const SIZE = { md: 'min-h-11 px-4 text-[0.9375rem]', lg: 'min-h-13 px-5 text-base' }
 
@@ -33,7 +33,7 @@ export function Button({ variant = 'primary', size = 'lg', loading, icon: Icon, 
   const cls = buttonClass(variant, size, className)
   const inner = (
     <>
-      {loading ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : Icon && <Icon className="size-5" aria-hidden />}
+      {loading ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : Icon && <Icon className="pk-btn-ico size-5" aria-hidden />}
       {children}
     </>
   )
@@ -47,11 +47,11 @@ export function Button({ variant = 'primary', size = 'lg', loading, icon: Icon, 
 }
 
 export function IconButton({ label, icon: Icon, to, onClick, className = '', pressed }: { label: string; icon: LucideIcon; to?: string; onClick?: () => void; className?: string; pressed?: boolean }) {
-  const cls = `pressable inline-grid size-11 shrink-0 place-items-center rounded-full text-text hover:bg-raised ${className}`
-  if (to) return <Link to={to} viewTransition aria-label={label} className={cls}><Icon className="size-5" aria-hidden /></Link>
+  const cls = `pk-btn-icon inline-grid size-11 shrink-0 place-items-center rounded-full text-text hover:bg-raised ${className}`
+  if (to) return <Link to={to} viewTransition aria-label={label} className={cls}><Icon className="pk-btn-ico size-5" aria-hidden /></Link>
   return (
     <button type="button" aria-label={label} aria-pressed={pressed} onClick={onClick} className={cls}>
-      <Icon className="size-5" aria-hidden />
+      <Icon className="pk-btn-ico size-5" aria-hidden />
     </button>
   )
 }

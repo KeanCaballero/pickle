@@ -195,14 +195,14 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
             />
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0c0e0c]/72 via-[#0c0e0c]/28 to-transparent"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-stage-deep/72 via-stage-deep/28 to-transparent"
             />
           </>
         )}
         <AvatarWithRing avatar={who.avatar} winRate={winRate} />
         <div className="relative z-10 min-w-0 flex-1">
           {self && <p className="truncate text-[1.25rem] font-semibold">{who.display_name}</p>}
-          <p className={`text-[0.8125rem] font-semibold ${activeFx ? 'text-[#f4f1e8]/75' : 'text-muted'}`}>
+          <p className={`text-[0.8125rem] font-semibold ${activeFx ? 'text-stage-text/75' : 'text-muted'}`}>
             {entry ? `#${entryIndex + 1} overall · ` : 'Not ranked yet · '}PickleRank
             {aura.label ? ` · Lvl ${aura.level} ${aura.label}` : ''}
           </p>
@@ -218,7 +218,7 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
               variant="quiet"
               size="md"
               icon={Share2}
-              className={activeFx ? '!bg-[#f4f1e8]/15 !text-[#f4f1e8] hover:!bg-[#f4f1e8]/25' : undefined}
+              className={activeFx ? '!bg-stage-text/15 !text-stage-text hover:!bg-stage-text/25' : undefined}
               onClick={() =>
                 setShareCard(
                   buildPlayerProfileCard({
