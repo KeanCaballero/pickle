@@ -15,10 +15,12 @@ import { NextGameCard } from '../components/GameBits'
 import { LiveGameCard } from '../components/LiveGameCard'
 import { LiveSessionCard } from '../components/LiveSessionCard'
 import { BrandIcon } from '../components/Logo'
+import { OnboardingWalkthrough, QuickStartCard } from '../components/OnboardingFlow'
 import { TournamentCards } from '../components/TournamentBits'
 import { listMatches } from '../db/repo'
 import { db } from '../db/schema'
 import { formatDelta } from '../domain/gameLine'
+import { hasSeenOnboarding } from '../domain/onboarding'
 import { playerRecord } from '../domain/stats'
 import { Button, EmptyState, List, ListRow, PageHeader, Stat } from '../ui'
 
@@ -37,6 +39,7 @@ export function HomePage() {
   const board = useOverall()
   const games = useMyGames()
   const [showAllLive, setShowAllLive] = useState(false)
+  const [tourOpen, setTourOpen] = useState(() => !!playerId && !hasSeenOnboarding(playerId))
 
   const live = useLiveQuery(async () => {
     const me = playerId ?? ''
@@ -86,9 +89,26 @@ export function HomePage() {
       />
 
       <GroupChoiceSheet />
+      {playerId && (
+        <OnboardingWalkthrough
+          open={tourOpen && !!games && games.length === 0}
+          playerId={playerId}
+          onClose={() => setTourOpen(false)}
+        />
+      )}
 
       <div className="lg:mt-2 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
         <div className="min-w-0 lg:col-span-7">
+          {playerId && groups && games && (
+            <QuickStartCard
+              playerId={playerId}
+              hasGroup={groups.length > 0}
+              firstGroupId={groups[0]?.id ?? null}
+              maxGroupMembers={Math.max(0, ...(cards ?? []).map((c) => c.members))}
+              matchCount={games.length}
+              onReplayTour={() => setTourOpen(true)}
+            />
+          )}
           {games && games.length > 0 && record && (
             <Link to="/rankings" viewTransition className="pressable mt-4 grid grid-cols-3 gap-2 lg:mt-0">
               {/* Named by its content, so screen readers hear the numbers too. */}

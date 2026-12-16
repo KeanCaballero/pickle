@@ -4,6 +4,7 @@ import { useIsAdmin } from '../app/admin'
 import { auth } from '../app/auth'
 import { useSession } from '../app/session'
 import { useTheme, type ThemePref } from '../app/theme'
+import { AccountPrivacySection } from '../components/AccountPrivacySection'
 import { AlertsSettings } from '../components/AlertsSettings'
 import { PlayerOverview } from '../components/PlayerOverview'
 import { useInstall } from '../lib/install'
@@ -39,8 +40,11 @@ export function ProfilePage() {
       <section id="me-settings" className="mt-7 scroll-mt-20">
         <h2 className="mb-3 text-[0.9375rem] font-semibold">Settings</h2>
         <div className="grid gap-5 md:grid-cols-2 md:items-start">
-          <AlertsSettings />
-          <div className="flex flex-col gap-5">
+          <div className="flex min-w-0 flex-col gap-5">
+            <AlertsSettings />
+            <AccountPrivacySection />
+          </div>
+          <div className="flex min-w-0 flex-col gap-5">
             <section aria-labelledby="appearance-title">
               <h3 id="appearance-title" className="label mb-2">Appearance</h3>
               <Segmented<ThemePref> label="Appearance" value={theme.pref} onChange={theme.setPref} options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} />
