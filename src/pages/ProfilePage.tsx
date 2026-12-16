@@ -34,7 +34,7 @@ export function ProfilePage() {
   return (
     <div className="pb-6">
       <PageHeader title="Me" />
-      <PlayerOverview playerId={player.id} self />
+      <PlayerOverview playerId={player.id} self showSettingsJump />
       <p className="mt-4 text-[0.8125rem] text-muted">Playing since {new Date(player.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</p>
 
       <section id="me-settings" className="mt-7 scroll-mt-20">

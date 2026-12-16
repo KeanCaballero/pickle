@@ -73,7 +73,16 @@ function longestWinStreak(items: readonly HistoryItem[], playerId: string): numb
  * "You vs", groups, stats and charts, games, partners and rivals.
  * `self` is the Me page: a short recent list and your top partner and rival.
  */
-export function PlayerOverview({ playerId: id, self }: { playerId: string; self: boolean }) {
+export function PlayerOverview({
+  playerId: id,
+  self,
+  showSettingsJump = false,
+}: {
+  playerId: string
+  self: boolean
+  /** Only true on /me where #me-settings exists; hidden on /rankings self-preview. */
+  showSettingsJump?: boolean
+}) {
   const { playerId: me } = useSession()
   const local = useLiveQuery(() => db.players.get(id), [id], null)
   const board = useOverall()
@@ -263,7 +272,7 @@ export function PlayerOverview({ playerId: id, self }: { playerId: string; self:
             ['me-overview', 'Overview'],
             ['me-stats', 'Stats'],
             ['me-games', 'Games'],
-            ...(self ? ([['me-settings', 'Settings']] as const) : []),
+            ...(showSettingsJump ? ([['me-settings', 'Settings']] as const) : []),
           ] as const
         ).map(([targetId, label]) => (
           <button
