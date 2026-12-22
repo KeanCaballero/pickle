@@ -29,8 +29,8 @@ const FILTER_OPTIONS: [Filter, string][] = [
 const RARITY_DOT: Record<BadgeRarity, string> = {
   common: 'bg-win',
   rare: 'bg-sky-400',
-  epic: 'bg-purple-400',
-  mythic: 'bg-amber-400',
+  epic: 'bg-paddle',
+  mythic: 'bg-ball',
 }
 
 const RARITY_LABEL: Record<BadgeRarity, string> = {
@@ -122,7 +122,7 @@ export function ParticleFxSheet({
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-stage-deep/70 via-stage-deep/28 to-transparent"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-stage-deep/90 via-stage-deep/45 to-stage-deep/20"
           />
           <div className="relative z-10 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-3">
@@ -134,7 +134,7 @@ export function ParticleFxSheet({
                 <p className="numeric text-xs font-semibold text-stage-text/70">PickleRank {player.rating}</p>
               </div>
             </div>
-            <span className="shrink-0 rounded-full border border-stage-text/20 bg-stage-deep/75 px-2.5 py-0.5 text-xs font-bold text-stage-accent backdrop-blur-xs">
+            <span className="shrink-0 rounded-full border border-stage-text/20 bg-stage-deep/90 px-2.5 py-0.5 text-xs font-bold text-stage-accent">
               {previewEquipped ? 'Active on profile' : previewStatus.unlocked ? 'Unlocked' : 'Preview · Locked'}
             </span>
           </div>
@@ -191,7 +191,7 @@ export function ParticleFxSheet({
                 role="radio"
                 aria-checked={active}
                 onClick={() => setFilter(val)}
-                className={`min-h-9 shrink-0 rounded-full border px-3.5 text-xs font-bold transition-colors ${
+                className={`pressable min-h-9 shrink-0 rounded-full border px-3.5 text-xs font-bold transition-colors ${
                   active
                     ? 'border-text bg-text text-page'
                     : 'border-line bg-transparent text-muted hover:text-text'

@@ -169,8 +169,8 @@
     font-weight: 700;
     font-size: 1rem;
     transition:
-      transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      background-color 160ms ease;
+      transform var(--dur-micro) var(--ease-snap),
+      background-color var(--dur-short) ease;
     user-select: none;
   }
   .btn:active,
@@ -206,18 +206,12 @@
     inset: 0;
     background: var(--pk-btn-sheen);
     transform: translateX(-125%) skewX(-18deg);
-    transition: transform 420ms var(--ease-snap);
+    transition: transform 280ms var(--ease-snap);
     pointer-events: none;
   }
-  .pk-btn-primary:hover {
-    transform: translateY(-1.5px);
-    box-shadow: var(--pk-btn-lift-shadow);
-  }
-  .pk-btn-primary:hover::after,
   .pk-btn-primary:focus-visible::after {
     transform: translateX(125%) skewX(-18deg);
   }
-  .pk-btn-primary:hover .pk-btn-ico,
   .pk-btn-primary:focus-visible .pk-btn-ico {
     transform: translateX(2.5px);
   }
@@ -232,10 +226,6 @@
       transform var(--dur-short) var(--ease-snap),
       background-color var(--dur-short) var(--ease-snap);
   }
-  .pk-btn-quiet:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 0 0 1px var(--pk-btn-ring);
-  }
   .pk-btn-quiet:active {
     transform: scale(0.97);
     transition-duration: var(--dur-micro);
@@ -248,7 +238,6 @@
       background-color var(--dur-short) var(--ease-snap),
       border-color var(--dur-short) var(--ease-snap);
   }
-  .pk-btn-ghost:hover,
   .pk-btn-ghost:focus-visible {
     border-color: var(--color-muted);
     transform: translateY(-0.5px);
@@ -265,12 +254,10 @@
       background-color var(--dur-short) var(--ease-snap),
       border-color var(--dur-short) var(--ease-snap);
   }
-  .pk-btn-danger:hover,
   .pk-btn-danger:focus-visible {
     border-color: var(--color-fault);
     background-color: var(--pk-fault-wash);
   }
-  .pk-btn-danger:hover .pk-btn-ico,
   .pk-btn-danger:focus-visible .pk-btn-ico {
     transform: rotate(-8deg);
   }
@@ -285,12 +272,11 @@
       transform var(--dur-short) var(--ease-snap),
       background-color var(--dur-short) var(--ease-snap);
   }
-  .pk-btn-icon:hover .pk-btn-ico,
   .pk-btn-icon:focus-visible .pk-btn-ico {
     transform: scale(1.1);
   }
   .pk-btn-icon:active {
-    transform: scale(0.9);
+    transform: scale(0.92);
     transition-duration: var(--dur-micro);
   }
 
@@ -308,7 +294,6 @@
       transform var(--dur-short) var(--ease-snap),
       color var(--dur-short) var(--ease-snap);
   }
-  .pk-row-interactive:hover .pk-row-chevron,
   .pk-row-interactive:focus-visible .pk-row-chevron {
     transform: translateX(3px);
     color: var(--color-text);
@@ -327,9 +312,47 @@
   .pk-nav-ico {
     transition: transform var(--dur-short) var(--ease-snap);
   }
-  .pk-nav-tab:hover .pk-nav-ico,
   .pk-nav-tab:focus-visible .pk-nav-ico {
     transform: translateY(-1.5px);
+  }
+
+  /* Gate pointer-only hover transforms so touch taps never stick in hover state. */
+  @media (hover: hover) and (pointer: fine) {
+    .pk-btn-primary:hover {
+      transform: translateY(-1.5px);
+      box-shadow: var(--pk-btn-lift-shadow);
+    }
+    .pk-btn-primary:hover::after {
+      transform: translateX(125%) skewX(-18deg);
+    }
+    .pk-btn-primary:hover .pk-btn-ico {
+      transform: translateX(2.5px);
+    }
+    .pk-btn-quiet:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 1px var(--pk-btn-ring);
+    }
+    .pk-btn-ghost:hover {
+      border-color: var(--color-muted);
+      transform: translateY(-0.5px);
+    }
+    .pk-btn-danger:hover {
+      border-color: var(--color-fault);
+      background-color: var(--pk-fault-wash);
+    }
+    .pk-btn-danger:hover .pk-btn-ico {
+      transform: rotate(-8deg);
+    }
+    .pk-btn-icon:hover .pk-btn-ico {
+      transform: scale(1.1);
+    }
+    .pk-row-interactive:hover .pk-row-chevron {
+      transform: translateX(3px);
+      color: var(--color-text);
+    }
+    .pk-nav-tab:hover .pk-nav-ico {
+      transform: translateY(-1.5px);
+    }
   }
   .pk-nav-tab[aria-current='page'] .pk-nav-ico {
     animation: pk-nav-pop 240ms var(--ease-snap);
@@ -382,27 +405,117 @@
     border: 1px solid var(--color-line);
     border-radius: var(--radius-panel);
   }
+
+  /* Toast open/close: smooth @starting-style rise + subtle blur bridge (Emil / Sonner). */
+  .pk-toast {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+    transition:
+      opacity 200ms var(--ease-snap),
+      transform 220ms var(--ease-snap),
+      filter 200ms var(--ease-snap);
+  }
+  @starting-style {
+    .pk-toast {
+      opacity: 0;
+      transform: translateY(10px) scale(0.96);
+      filter: blur(2px);
+    }
+  }
+
+  /* Bottom sheet / modal entrance: drawer slide on phones, scale(0.96) centered on desktop. */
+  .pk-sheet-panel {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition:
+      opacity 200ms var(--ease-snap),
+      transform 240ms var(--ease-drawer);
+  }
+  @starting-style {
+    .pk-sheet-panel {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+  }
+  @media (min-width: 640px) {
+    @starting-style {
+      .pk-sheet-panel {
+        opacity: 0;
+        transform: translateY(0) scale(0.96);
+      }
+    }
+  }
+
+  /* Organic GPU skeleton shimmer. */
+  .pk-skeleton {
+    position: relative;
+    overflow: hidden;
+  }
+  .pk-skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--pk-btn-sheen);
+    transform: translateX(-100%);
+    animation: pk-shimmer 1.6s var(--ease-snap) infinite;
+    pointer-events: none;
+  }
+
+  /* Avatar stack fan-out on fine pointers only. */
+  .pk-avatar-chip {
+    transition: transform var(--dur-short) var(--ease-snap);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pk-avatar-chip:hover {
+      transform: translateY(-3px) scale(1.06);
+      z-index: 10;
+    }
+  }
+}
+
+@keyframes pk-shimmer {
+  to { transform: translateX(100%); }
 }
 
 /* Page changes fade through (View Transitions; browsers without it just swap). */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 180ms;
-  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-timing-function: var(--ease-snap);
 }
 
+/* Reduced motion: drop positional travel & loops, keep gentle opacity/color feedback. */
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation: none;
+  html {
+    scroll-behavior: auto;
   }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  .hero-ball,
+  .hero-line,
+  .live-dot,
+  .pk-nav-tab[aria-current='page'] .pk-nav-ico,
+  .pk-victory-pulse,
+  .pk-duo-orb-a,
+  .pk-duo-orb-b,
+  .pk-badge-burst,
+  .pk-rally-sweep::after {
+    animation: none !important;
+  }
+  .js .reveal-ready [data-reveal] {
+    transition: opacity 160ms ease !important;
+    transition-delay: 0ms !important;
+    transform: none !important;
+  }
+  .pk-btn-primary::after,
+  .pk-skeleton::after {
+    display: none;
+  }
+  .pk-toast,
+  .pk-sheet-panel {
+    transform: none !important;
+    filter: none !important;
   }
 }
 
@@ -417,10 +530,10 @@
   100% { transform: scale(1); }
 }
 
-/* Landing: tagline words light up as they cross the trigger line. */
+/* Landing: tagline words light up as they cross the trigger line (base meets WCAG AA 3:1 large text). */
 .reveal-word {
-  color: color-mix(in srgb, var(--color-chalk) 28%, transparent);
-  transition: color 700ms cubic-bezier(0.32, 0.72, 0, 1);
+  color: color-mix(in srgb, var(--color-chalk) 58%, transparent);
+  transition: color 280ms var(--ease-snap);
 }
 .reveal-word.lit {
   color: var(--color-chalk);
@@ -442,24 +555,24 @@
    running (it adds .reveal-ready), so nothing can stay invisible. */
 .js .reveal-ready [data-reveal] {
   transition:
-    opacity 600ms var(--ease-snap),
-    transform 700ms var(--ease-snap);
-  transition-delay: calc(var(--i, 0) * 70ms);
+    opacity 260ms var(--ease-snap),
+    transform 300ms var(--ease-snap);
+  transition-delay: calc(var(--i, 0) * 55ms);
 }
 .js .reveal-ready [data-reveal]:not(.is-in) {
   opacity: 0;
-  transform: translateY(24px);
+  transform: translateY(18px);
 }
 /* Bars fill once their card is in view. */
 .bar-fill {
   transform-origin: left;
-  transition: transform 1200ms var(--ease-snap) 250ms;
+  transition: transform 700ms var(--ease-snap) 160ms;
 }
 .js .reveal-ready [data-reveal]:not(.is-in) .bar-fill {
   transform: scaleX(0);
 }
 @keyframes rise {
-  from { opacity: 0; transform: translateY(40%); }
+  from { opacity: 0; transform: translateY(24%); }
 }
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(8px); }
@@ -474,11 +587,11 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .hero-line {
-    animation: rise 800ms var(--ease-snap) both;
-    animation-delay: calc(var(--i, 0) * 110ms);
+    animation: rise 500ms var(--ease-snap) both;
+    animation-delay: calc(var(--i, 0) * 90ms);
   }
   .live-dot { animation: pulse-dot 1.4s ease-in-out infinite; }
-  .faq[open] .faq-a { animation: fade-up 360ms var(--ease-snap) both; }
+  .faq[open] .faq-a { animation: fade-up 220ms var(--ease-snap) both; }
 }
 
 /* Score screen (M9 Part 2). Portrait: one column. Landscape (phone on its side, tablet

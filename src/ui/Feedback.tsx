@@ -13,7 +13,7 @@ export function EmptyState({ icon: Icon, title, action, className = '' }: { icon
 }
 
 export function Skeleton({ className = '' }: { className?: string }) {
-  return <div aria-hidden className={`animate-pulse rounded-[1.375rem] bg-raised motion-reduce:animate-none ${className}`} />
+  return <div aria-hidden className={`pk-skeleton rounded-[1.375rem] bg-raised ${className}`} />
 }
 
 /** Placeholder shaped like a page: a title, then three blocks. Never a blank screen. */
@@ -55,7 +55,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastCtx.Provider value={show}>
       {children}
       <div role="status" className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex justify-center md:bottom-6">
-        {text && <p className="rounded-full bg-text px-4 py-3 text-[0.9375rem] font-semibold text-page shadow-lg">{text}</p>}
+        {text && <p key={text} className="pk-toast rounded-full bg-text px-4 py-3 text-[0.9375rem] font-semibold text-page shadow-lg">{text}</p>}
       </div>
     </ToastCtx.Provider>
   )

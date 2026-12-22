@@ -39,24 +39,24 @@ const RARITY_LABEL: Record<BadgeRarity, string> = {
 const FX_NAME = new Map<string, string>(PARTICLE_FX.map((f) => [f.id, f.name]))
 
 const RARITY_RING: Record<BadgeRarity, string> = {
-  common: 'border-win/55 bg-gradient-to-b from-win/10 via-surface to-surface shadow-[0_6px_18px_-10px_rgba(34,197,94,0.35)]',
-  rare: 'border-sky-400/60 bg-gradient-to-b from-sky-400/12 via-surface to-surface shadow-[0_6px_18px_-10px_rgba(56,189,248,0.4)]',
-  epic: 'border-purple-400/65 bg-gradient-to-b from-purple-400/14 via-surface to-surface shadow-[0_6px_20px_-8px_rgba(168,85,247,0.45)]',
-  mythic: 'border-amber-400/75 bg-gradient-to-b from-amber-400/16 via-surface to-surface shadow-[0_6px_24px_-6px_rgba(250,204,21,0.48)]',
+  common: 'pk-aura-common',
+  rare: 'pk-aura-rare',
+  epic: 'pk-aura-epic',
+  mythic: 'pk-aura-mythic',
 }
 
 const RARITY_PILL: Record<BadgeRarity, string> = {
   common: 'bg-win/15 text-win',
   rare: 'bg-sky-400/15 text-sky-300',
-  epic: 'bg-purple-400/15 text-purple-300',
-  mythic: 'bg-amber-400/20 text-amber-300',
+  epic: 'bg-paddle/15 text-live',
+  mythic: 'bg-ball/20 text-accent',
 }
 
 const RARITY_BAR: Record<BadgeRarity, string> = {
   common: 'bg-win',
   rare: 'bg-sky-400',
-  epic: 'bg-purple-400',
-  mythic: 'bg-amber-400',
+  epic: 'bg-paddle',
+  mythic: 'bg-ball',
 }
 
 /** Achievements (M11 + real collectible emblems & rarity): earned badges, newest first, and "See all" with progress. */
