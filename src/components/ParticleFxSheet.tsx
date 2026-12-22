@@ -20,8 +20,8 @@ type Filter = 'all' | 'unlocked' | FxFamily
 const RARITY_DOT: Record<BadgeRarity, string> = {
   common: 'bg-win',
   rare: 'bg-sky-400',
-  epic: 'bg-purple-400',
-  mythic: 'bg-amber-400',
+  epic: 'bg-paddle',
+  mythic: 'bg-ball',
 }
 
 const RARITY_PILL: Record<BadgeRarity, string> = {
@@ -229,7 +229,7 @@ export function ParticleFxSheet({
                   role="radio"
                   aria-checked={active}
                   onClick={() => setFilter(id)}
-                  className={`inline-flex min-h-9 shrink-0 items-center rounded-full border px-3 text-xs font-bold transition-colors ${
+                  className={`pressable inline-flex min-h-9 shrink-0 items-center rounded-full border px-3 text-xs font-bold transition-colors ${
                     active
                       ? 'border-text bg-text text-page'
                       : 'border-line bg-page/50 text-muted hover:border-muted hover:text-text'

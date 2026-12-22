@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Plus, Search } from 'lucide-react'
+import { Plus, Search, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { auth, type FoundPlayer } from '../app/auth'
@@ -54,12 +54,23 @@ export function ProfilesPage() {
         <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted" aria-hidden />
         <input
           id="who"
-          className="field pl-12"
+          className="field pr-12 pl-12"
           placeholder="Your name"
           autoComplete="off"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
+        <button
+          type="button"
+          aria-label="Clear search"
+          tabIndex={q.length > 0 ? 0 : -1}
+          onClick={() => setQ('')}
+          className={`pressable absolute top-1/2 right-1.5 grid size-10 -translate-y-1/2 place-items-center rounded-full text-muted transition-[opacity,transform,background-color] duration-150 ease-snap hover:bg-raised hover:text-text ${
+            q.length > 0 ? 'scale-100 opacity-100' : 'pointer-events-none scale-90 opacity-0'
+          }`}
+        >
+          <X className="size-4" aria-hidden />
+        </button>
       </div>
       {error && <p className="mt-2 text-sm font-medium text-fault" role="alert">{error}</p>}
 

@@ -1,4 +1,4 @@
-import { Check, CloudOff, RefreshCw, Plus } from 'lucide-react'
+import { Check, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Logo } from '../components/Logo'
@@ -15,7 +15,7 @@ export function LandingPage() {
   useReveal(root)
   return (
     <div ref={root} className="overflow-x-clip">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-ball focus:px-4 focus:py-2 focus:text-ink">
+      <a href="#main" className="fixed top-3 left-3 z-50 -translate-y-24 rounded-full bg-ball px-4 py-2 font-bold text-ink transition-transform duration-150 ease-snap focus:translate-y-0">
         Skip to content
       </a>
       <Navbar />
@@ -79,7 +79,7 @@ function Navbar() {
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
   return (
-    <header className="sticky top-0 z-30 border-b border-line/60 bg-page/90 backdrop-blur">
+    <header className="sticky top-0 z-30 bg-page/95">
       <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <Link to="/" aria-label="PICKLE home"><Logo /></Link>
         <ul className="hidden items-center gap-8 md:flex">
@@ -91,33 +91,33 @@ function Navbar() {
                 className="group relative py-2 text-sm font-bold text-muted transition-colors hover:text-text aria-[current]:text-text"
               >
                 {l.label}
-                <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 rounded-full bg-accent transition-transform duration-300 ease-snap group-hover:scale-x-100 group-aria-[current]:scale-x-100" />
+                <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 rounded-full bg-accent transition-transform duration-200 ease-snap group-hover:scale-x-100 group-aria-[current]:scale-x-100" />
               </a>
             </li>
           ))}
-          <li><Button size="md" to="/profiles">Get started</Button></li>
+          <li><Button size="md" to="/profiles">Open PICKLE</Button></li>
         </ul>
         <button
-          className="relative size-11 rounded-full md:hidden"
+          className="pressable relative size-11 rounded-full md:hidden"
           aria-expanded={open}
           aria-controls="mobile-menu"
           aria-label={open ? 'Close menu' : 'Open menu'}
           onClick={() => setOpen((o) => !o)}
         >
-          <span aria-hidden className={`absolute inset-x-3 top-[1.0625rem] h-0.5 rounded-full bg-text transition-transform duration-300 ease-drawer ${open ? 'translate-y-1 rotate-45' : ''}`} />
-          <span aria-hidden className={`absolute inset-x-3 top-[1.5625rem] h-0.5 rounded-full bg-text transition-transform duration-300 ease-drawer ${open ? '-translate-y-1 -rotate-45' : ''}`} />
+          <span aria-hidden className={`absolute inset-x-3 top-[1.0625rem] h-0.5 rounded-full bg-text transition-transform duration-200 ease-drawer ${open ? 'translate-y-1 rotate-45' : ''}`} />
+          <span aria-hidden className={`absolute inset-x-3 top-[1.5625rem] h-0.5 rounded-full bg-text transition-transform duration-200 ease-drawer ${open ? '-translate-y-1 -rotate-45' : ''}`} />
         </button>
       </nav>
-      <div id="mobile-menu" inert={!open} className={`grid transition-[grid-template-rows] duration-300 ease-drawer md:hidden ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+      <div id="mobile-menu" inert={!open} className={`grid transition-[grid-template-rows] duration-200 ease-drawer md:hidden ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
         <div className="overflow-hidden">
-          <ul className="flex flex-col gap-1 border-t border-line px-5 pt-3 pb-5">
+          <ul className="flex flex-col gap-1 bg-surface px-5 pt-3 pb-5">
             {NAV.map((l, i) => (
-              <li key={l.id} style={{ transitionDelay: open ? `${80 + i * 50}ms` : '0ms' }} className={`transition-[opacity,transform] duration-300 ease-snap ${open ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'}`}>
+              <li key={l.id} style={{ transitionDelay: open ? `${60 + i * 40}ms` : '0ms' }} className={`transition-[opacity,transform] duration-200 ease-snap ${open ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}>
                 <a href={`#${l.id}`} onClick={() => setOpen(false)} className="flex min-h-12 items-center text-lg font-bold">{l.label}</a>
               </li>
             ))}
-            <li style={{ transitionDelay: open ? '180ms' : '0ms' }} className={`mt-2 transition-[opacity,transform] duration-300 ease-snap ${open ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'}`}>
-              <Button className="w-full" to="/profiles">Get started</Button>
+            <li style={{ transitionDelay: open ? '140ms' : '0ms' }} className={`mt-2 transition-[opacity,transform] duration-200 ease-snap ${open ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}>
+              <Button className="w-full" to="/profiles">Open PICKLE</Button>
             </li>
           </ul>
         </div>
@@ -130,22 +130,19 @@ const NAV_IDS = NAV.map((l) => l.id)
 // --- Hero --------------------------------------------------------------------
 function Hero() {
   return (
-    <section className="relative mx-auto grid max-w-6xl items-center gap-8 px-5 pt-8 pb-16 sm:gap-12 lg:grid-cols-[1.05fr_1fr] lg:pt-16 lg:pb-24">
-      <span aria-hidden className="brand-display pointer-events-none absolute -top-2 left-1/2 -z-10 -translate-x-1/2 text-[34vw] leading-none text-surface lg:text-[22rem]">
-        PICKLE
-      </span>
+    <section className="relative mx-auto grid max-w-6xl items-center gap-8 px-5 pt-8 pb-16 sm:gap-12 lg:grid-cols-[1.08fr_1fr] lg:pt-16 lg:pb-24">
       <div>
-        <h1 data-animate="hero-heading" className="brand-display text-[clamp(3rem,9vw,5.25rem)]">
-          <span className="hero-line block" style={at(0)}>Score every rally.</span>
-          <span className="hero-line block text-accent" style={at(1)}>Track every rank.</span>
+        <h1 data-animate="hero-heading" className="brand-display text-[clamp(2.25rem,8vw,3.5rem)] lg:text-[clamp(2.85rem,4.4vw,4.35rem)]">
+          <span className="hero-line block whitespace-nowrap" style={at(0)}>Score every rally.</span>
+          <span className="hero-line block whitespace-nowrap text-accent" style={at(1)}>Track every rank.</span>
         </h1>
-        <p data-reveal style={at(3)} className="mt-5 max-w-md text-lg text-muted [text-wrap:pretty]">{HERO_LINE}</p>
-        <div data-reveal style={at(4)} className="mt-7 flex flex-wrap gap-3">
-          <Button to="/profiles">Get started</Button>
+        <p data-reveal style={at(2)} className="mt-5 max-w-[44ch] text-lg text-muted [text-wrap:pretty]">{HERO_LINE}</p>
+        <div data-reveal style={at(3)} className="mt-7 flex flex-wrap gap-3">
+          <Button to="/profiles">Open PICKLE</Button>
           <Button variant="quiet" href="#how">See how it works</Button>
         </div>
       </div>
-      <div data-reveal style={at(4)}>
+      <div data-reveal style={at(3)}>
         <HeroArt />
       </div>
     </section>
@@ -166,13 +163,16 @@ function TaglineReveal() {
     return () => io.disconnect()
   }, [])
   return (
-    <section className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
-      <p className="display max-w-4xl text-[clamp(2rem,7vw,4rem)] [text-wrap:balance]">
+    <section className="mx-auto grid max-w-6xl gap-6 px-5 py-16 sm:py-20 lg:grid-cols-[1.45fr_1fr] lg:items-end">
+      <p className="display max-w-[34ch] text-[clamp(1.5rem,2.4vw,2.25rem)] leading-[1.25] [text-wrap:balance]">
         {words.map((w, i) => (
           <span key={i} ref={(el) => { refs.current[i] = el }} className="reveal-word">
             {w}{' '}
           </span>
         ))}
+      </p>
+      <p data-reveal className="max-w-[38ch] text-base text-muted [text-wrap:pretty] lg:justify-self-end">
+        Side-out scoring to 11, balanced Roulette rotations, and instant PickleRank updates built for court-side phones.
       </p>
     </section>
   )
@@ -190,7 +190,7 @@ const FEATURES: { title: string; body: string; preview: () => ReactNode }[] = [
 
 function Features() {
   return (
-    <section id="features" aria-labelledby="features-title" className="scroll-mt-20 border-y border-line bg-surface/40 py-20 sm:py-24">
+    <section id="features" aria-labelledby="features-title" className="scroll-mt-20 bg-surface/55 py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-5">
         <h2 id="features-title" data-reveal className={H2}>Every game counts.</h2>
         <p data-reveal className={LEAD}>Six things PICKLE does the moment your group hits the court.</p>
@@ -200,13 +200,13 @@ function Features() {
               key={f.title}
               data-reveal
               style={at(i % 3)}
-              className="grid grid-cols-[minmax(0,1fr)_8rem] items-center gap-4 rounded-[var(--radius-panel)] border border-line bg-page p-4 transition-[border-color,transform] duration-300 ease-snap sm:p-5 lg:grid-cols-1 lg:content-start [@media(hover:hover)]:hover:-translate-y-1 [@media(hover:hover)]:hover:border-muted/50"
+              className="grid grid-cols-[minmax(0,1fr)_8rem] items-center gap-4 rounded-[var(--radius-panel)] bg-page p-4 transition-transform duration-200 ease-snap sm:p-5 lg:grid-cols-1 lg:content-start [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-1"
             >
               <div>
                 <h3 className="text-xl font-bold">{f.title}</h3>
                 <p className="mt-1 text-[0.9375rem] text-muted [text-wrap:pretty]">{f.body}</p>
               </div>
-              <div aria-hidden className="grid h-24 place-items-center overflow-hidden rounded-xl bg-surface p-2 lg:order-first lg:h-36">
+              <div data-ui aria-hidden className="grid h-24 place-items-center overflow-hidden rounded-xl bg-surface p-2 lg:order-first lg:h-36">
                 {f.preview()}
               </div>
             </li>
@@ -225,7 +225,7 @@ function RoulettePreview() {
       {DEMO.squad.map((p, j) => {
         const lit = j === i || j === (i + 3) % 6
         return (
-          <span key={p.name} className={`grid size-8 place-items-center rounded-full text-base transition-[background-color,transform] duration-150 ease-snap lg:size-10 lg:text-lg ${lit ? 'scale-110 bg-ball' : 'bg-raised'}`}>
+          <span key={p.name} className={`grid size-8 place-items-center rounded-full text-xs font-extrabold transition-[background-color,color,transform] duration-150 ease-snap lg:size-10 lg:text-sm ${lit ? 'scale-110 bg-ball text-ink' : 'bg-raised text-text'}`}>
             {p.avatar}
           </span>
         )
@@ -321,7 +321,7 @@ function LiveScoring() {
             items={['Side outs and the server rotation, handled', 'The 0-0-2 start, so the first fault is a side out', 'The call read out for you, like 4-2-1', 'Undo any rally you tapped by mistake']}
           />
         </div>
-        <div ref={ref} data-reveal style={at(1)} aria-hidden className="mx-auto w-full max-w-md rounded-[1.75rem] bg-page p-2.5 text-text">
+        <div ref={ref} data-ui data-reveal style={at(1)} aria-hidden className="mx-auto w-full max-w-md rounded-[1.75rem] bg-page p-2.5 text-text">
           <div className="flex items-center justify-between px-3 py-2 text-xs font-extrabold">
             <span>Match {s.number} · Court {s.court}</span>
             <span className="rounded-full bg-ball px-2.5 py-1 text-ink">{s.server} serves</span>
@@ -350,18 +350,18 @@ function Rankings() {
     <section aria-labelledby="ranks-title" className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
       <h2 id="ranks-title" data-reveal className={H2}>Climb the ranks.</h2>
       <p data-reveal className={LEAD}>PickleRank is a rating built from real results. Beat a stronger team and you climb faster.</p>
-      <ol className="mt-10 flex flex-col gap-2">
+      <ol data-ui className="mt-10 flex flex-col gap-2">
         {DEMO.ranks.map((r, i) => (
           <li key={r.name} data-reveal style={at(i)} className={`grid grid-cols-[1.75rem_2.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-4 py-3 ${i === 0 ? 'bg-ball text-ink' : 'bg-surface'}`}>
             <span className="brand-display numeric text-3xl">{i + 1}</span>
-            <span className={`grid size-10 place-items-center rounded-full text-xl ${i === 0 ? 'bg-ink/10' : 'bg-raised'}`}>{r.avatar}</span>
+            <span className={`grid size-10 place-items-center rounded-full text-sm font-extrabold ${i === 0 ? 'bg-ink/15 text-ink' : 'bg-raised text-text'}`}>{r.avatar}</span>
             <span>
               <span className="block font-extrabold">
                 {r.name} <span className={`numeric text-sm font-bold ${i === 0 ? 'opacity-70' : 'text-muted'}`}>{r.w}-{r.l}</span>
               </span>
               <span role="img" className="mt-1 flex gap-1" aria-label={`Last five: ${[...r.form].map((f) => (f === 'W' ? 'win' : 'loss')).join(', ')}`}>
                 {[...r.form].map((f, j) => (
-                  <span key={j} aria-hidden className={`grid size-5 place-items-center rounded text-[0.625rem] font-black ${f === 'W' ? (i === 0 ? 'bg-page text-accent' : 'bg-pickle text-ink') : i === 0 ? 'bg-ink/15' : 'bg-raised text-muted'}`}>{f}</span>
+                  <span key={j} aria-hidden className={`grid size-5 place-items-center rounded text-xs font-black ${f === 'W' ? (i === 0 ? 'bg-page text-accent' : 'bg-pickle text-ink') : i === 0 ? 'bg-ink/15' : 'bg-raised text-muted'}`}>{f}</span>
                 ))}
               </span>
             </span>
@@ -369,13 +369,13 @@ function Rankings() {
           </li>
         ))}
       </ol>
-      <dl data-reveal className="mt-6 grid gap-2 sm:grid-cols-3">
+      <dl data-reveal className="mt-6 grid gap-3 sm:grid-cols-3">
         {[
           ['1000', 'where everyone starts'],
           ['More', 'for beating a stronger team'],
           ['One', 'rating for singles and doubles'],
         ].map(([k, v]) => (
-          <div key={k} className="rounded-2xl border border-line px-4 py-3">
+          <div key={k} className="rounded-2xl bg-surface px-4 py-3.5">
             <dt className="text-2xl font-extrabold text-accent">{k}</dt>
             <dd className="text-[0.9375rem] text-muted">{v}</dd>
           </div>
@@ -394,7 +394,7 @@ function Rivalry() {
       <h2 id="story-title" data-reveal className={H2}>Every game creates a story.</h2>
       <p data-reveal className={LEAD}>Play the same friends week after week and the numbers start talking.</p>
       <div className="mt-10 grid gap-3 md:grid-cols-[1.4fr_1fr]">
-        <article data-reveal className="rounded-[var(--radius-panel)] border border-line bg-surface p-5 sm:p-6">
+        <article data-ui data-reveal className="rounded-[var(--radius-panel)] bg-surface p-5 sm:p-6">
           <p className="inline-flex rounded-full bg-paddle px-2.5 py-1 text-xs font-extrabold text-ink">Rivalry · {r.matches} matches</p>
           <div className="mt-4 flex items-end justify-between">
             <div><p className="display text-3xl sm:text-4xl">{r.a}</p><CountUp to={r.winsA} className="brand-display numeric block text-[clamp(4.5rem,20vw,6rem)] text-accent" /></div>
@@ -406,7 +406,7 @@ function Rivalry() {
           </div>
           <p className="mt-4 text-sm text-muted">Wins in matches where they played on opposite teams.</p>
         </article>
-        <article data-reveal style={at(1)} className="rounded-[var(--radius-panel)] bg-pickle p-5 text-ink sm:p-6">
+        <article data-ui data-reveal style={at(1)} className="rounded-[var(--radius-panel)] bg-pickle p-5 text-ink sm:p-6">
           <p className="inline-flex rounded-full bg-ink/10 px-2.5 py-1 text-xs font-extrabold text-ink">Best duo</p>
           <p className="display mt-4 text-4xl sm:text-5xl">{d.a} + {d.b}</p>
           <p className="brand-display numeric mt-5 text-7xl">{d.w}-{d.l}</p>
@@ -423,22 +423,22 @@ function Spectator() {
   const [ref, inView] = useInView<HTMLDivElement>()
   const a = s.scoreA + useLoop(5, 2600, inView)
   return (
-    <section aria-labelledby="watch-title" className="border-y border-line bg-surface/40 py-20 sm:py-24">
+    <section aria-labelledby="watch-title" className="bg-surface/55 py-20 sm:py-24">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 md:grid-cols-2">
         <div data-reveal>
           <h2 id="watch-title" className={H2}>Watch from the sideline.</h2>
           <p className={LEAD}>Sitting out this round? Open the live match and every point shows up as it is scored. One player keeps score, everyone else just watches.</p>
           <Ticks items={['See who is scoring and who is serving', 'Another player can take over scoring if needed']} />
         </div>
-        <div ref={ref} data-reveal style={at(1)} aria-hidden className="mx-auto w-64 rounded-[2.5rem] border-[6px] border-raised bg-page p-3 shadow-[var(--pk-shadow-phone)]">
-          <div className="flex items-center justify-between px-2 py-2 text-[0.625rem] font-extrabold">
+        <div ref={ref} data-ui data-reveal style={at(1)} aria-hidden className="mx-auto w-64 rounded-[2.5rem] border-[6px] border-raised bg-page p-3">
+          <div className="flex items-center justify-between px-2 py-2 text-xs font-extrabold">
             <span>Match {s.number} · Court {s.court}</span>
             <span className="rounded-full bg-paddle px-2 py-0.5 text-ink"><span className="live-dot">●</span> Live</span>
           </div>
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between rounded-2xl bg-ball px-4 py-5 text-ink">
               <span className="text-sm font-extrabold">{s.teamA[0]}<br />{s.teamA[1]}</span>
-              <span key={a} className="brand-display numeric animate-[pop_260ms_var(--ease-snap)] text-7xl">{a}</span>
+              <span key={a} className="brand-display numeric animate-[pop_240ms_var(--ease-snap)] text-7xl">{a}</span>
             </div>
             <div className="flex items-center justify-between rounded-2xl bg-surface px-4 py-5">
               <span className="text-sm font-extrabold text-muted">{s.teamB[0]}<br />{s.teamB[1]}</span>
@@ -454,29 +454,35 @@ function Spectator() {
 
 // --- Offline: the three sync states light up in turn --------------------------
 const SYNC = [
-  { icon: CloudOff, label: 'Offline', title: 'Keep scoring', note: 'Every point is saved on this phone.', tone: 'bg-paddle text-ink' },
-  { icon: RefreshCw, label: 'Syncing', title: 'Back in range', note: 'Saved points upload in the order they were played.', tone: 'bg-raised text-accent' },
-  { icon: Check, label: 'All synced', title: 'Everyone sees it', note: 'Results and ratings update for the whole group.', tone: 'bg-ball text-ink' },
+  { label: 'Offline', title: 'Keep scoring', note: 'Every point saves directly on your phone.', tone: 'bg-paddle text-ink' },
+  { label: 'Syncing', title: 'Back in range', note: 'Saved points upload in exact rally order.', tone: 'bg-raised text-accent' },
+  { label: 'All synced', title: 'Everyone sees it', note: 'Results and ratings update for your crew.', tone: 'bg-ball text-ink' },
 ]
 
 function Offline() {
-  const [ref, inView] = useInView<HTMLUListElement>()
+  const [ref, inView] = useInView<HTMLOListElement>()
   const k = useLoop(3, 1900, inView)
   return (
     <section aria-labelledby="offline-title" className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
-      <h2 id="offline-title" data-reveal className={H2}>Play without worry.</h2>
-      <p data-reveal className={LEAD}>No signal at the courts? Keep scoring. Points save on your phone first and upload when you are back online.</p>
-      <ul ref={ref} className="mt-10 grid gap-3 sm:grid-cols-3">
-        {SYNC.map(({ icon: Icon, label, title, note, tone }, i) => (
-          <li key={label} data-reveal style={at(i)} className={`rounded-[var(--radius-panel)] border p-5 transition-[border-color] duration-500 ease-snap ${k === i ? 'border-accent' : 'border-line'}`}>
-            <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-extrabold ${tone}`}>
-              <Icon className={`size-4 ${label === 'Syncing' && k === i ? 'animate-spin [animation-duration:1.2s]' : ''}`} aria-hidden /> {label}
-            </span>
-            <h3 className="mt-4 text-lg font-bold">{title}</h3>
-            <p className="mt-1 text-muted">{note}</p>
-          </li>
-        ))}
-      </ul>
+      <div className="grid gap-10 lg:grid-cols-[1fr_1.15fr] lg:items-center">
+        <div>
+          <h2 id="offline-title" data-reveal className={H2}>Play without worry.</h2>
+          <p data-reveal className={LEAD}>No signal at the courts? Keep scoring. Points save on your phone first and upload when you are back online.</p>
+        </div>
+        <ol ref={ref} className="flex flex-col gap-3">
+          {SYNC.map(({ label, title, note, tone }, i) => (
+            <li key={label} data-reveal style={at(i)} className={`flex items-start justify-between gap-4 rounded-[var(--radius-panel)] p-5 transition-colors duration-250 ease-snap ${k === i ? 'bg-raised' : 'bg-surface'}`}>
+              <div>
+                <h3 className="text-lg font-bold">{title}</h3>
+                <p className="mt-1 text-muted [text-wrap:pretty]">{note}</p>
+              </div>
+              <span className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-extrabold ${tone}`}>
+                {label}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   )
 }
@@ -486,12 +492,12 @@ function Faq() {
   return (
     <section id="faq" aria-labelledby="faq-title" className="scroll-mt-20 mx-auto max-w-3xl px-5 py-20 sm:py-24">
       <h2 id="faq-title" data-reveal className={H2}>Questions.</h2>
-      <div className="mt-8 border-t border-line">
+      <div className="mt-8 flex flex-col gap-2">
         {FAQ.map((f, i) => (
-          <details key={f.q} data-reveal style={at(i)} className="faq group border-b border-line">
+          <details key={f.q} data-reveal style={at(i)} className="faq group rounded-2xl bg-surface px-5">
             <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-3 text-[1.0625rem] font-bold [&::-webkit-details-marker]:hidden">
               {f.q}
-              <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-accent transition-transform duration-300 ease-snap group-open:rotate-45">
+              <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-accent transition-transform duration-200 ease-snap group-open:rotate-45">
                 <Plus className="size-4" strokeWidth={3} />
               </span>
             </summary>
@@ -506,16 +512,16 @@ function Faq() {
 // --- Final CTA + footer --------------------------------------------------------
 function FinalCta() {
   return (
-    <section aria-labelledby="cta-title" className="border-t border-line bg-surface/40">
+    <section aria-labelledby="cta-title" className="bg-surface/55">
       <div className="mx-auto max-w-6xl px-5 py-24 text-center sm:py-28">
         <svg aria-hidden viewBox="0 0 100 100" className="hero-ball mx-auto mb-6 size-16">
-          <circle cx="50" cy="50" r="48" fill="#CFF26B" />
-          <g fill="#8fb43a"><circle cx="34" cy="30" r="6" /><circle cx="62" cy="24" r="6" /><circle cx="72" cy="52" r="6" /><circle cx="50" cy="70" r="6" /><circle cx="26" cy="58" r="6" /><circle cx="50" cy="46" r="5" /></g>
+          <circle cx="50" cy="50" r="48" fill="var(--color-ball)" />
+          <g fill="var(--color-ball-deep)"><circle cx="34" cy="30" r="6" /><circle cx="62" cy="24" r="6" /><circle cx="72" cy="52" r="6" /><circle cx="50" cy="70" r="6" /><circle cx="26" cy="58" r="6" /><circle cx="50" cy="46" r="5" /></g>
         </svg>
         <h2 id="cta-title" data-reveal className="display text-[clamp(2.75rem,11vw,5.5rem)]">Ready to pickle?</h2>
         <p data-reveal className="mx-auto mt-4 max-w-md text-lg text-muted [text-wrap:pretty]">Your next match is waiting. Grab your group’s invite link and jump in.</p>
         <div data-reveal className="mt-8">
-          <Button className="px-8" to="/profiles">Get started</Button>
+          <Button className="px-8" to="/profiles">Open PICKLE</Button>
         </div>
       </div>
     </section>
@@ -525,19 +531,19 @@ function FinalCta() {
 function Footer() {
   const link = 'inline-flex min-h-10 items-center font-semibold text-text transition-colors hover:text-accent'
   return (
-    <footer className="border-t border-line">
-      <div className="mx-auto max-w-6xl px-5 pt-12 pb-10">
+    <footer className="bg-page">
+      <div className="mx-auto max-w-6xl px-5 pt-14 pb-10">
         <div className="grid grid-cols-2 gap-8 md:grid-cols-[2fr_1fr_1fr]">
           <div className="col-span-2 md:col-span-1">
             <Logo className="text-2xl text-text" />
-            <p className="mt-3 max-w-xs text-muted">Play. Compete. Improve. A pickleball companion for your group of friends.</p>
+            <p className="mt-3 max-w-xs text-muted [text-wrap:pretty]">Play. Compete. Improve. A pickleball companion for your group of friends.</p>
           </div>
           <nav aria-label="Explore">
             <h2 className="text-sm font-bold text-muted">Explore</h2>
             <ul className="mt-3 grid gap-1">
               <li><a className={link} href="#how">How it works</a></li>
               <li><a className={link} href="#features">Features</a></li>
-              <li><Link className={link} to="/profiles">Get started</Link></li>
+              <li><Link className={link} to="/profiles">Open PICKLE</Link></li>
             </ul>
           </nav>
           <nav aria-label="Help">
@@ -548,7 +554,7 @@ function Footer() {
             </ul>
           </nav>
         </div>
-        <p className="mt-10 border-t border-line pt-6 text-sm text-muted">© {new Date().getFullYear()} PICKLE · Built for one group of friends.</p>
+        <p className="mt-12 text-sm text-muted">© {new Date().getFullYear()} PICKLE · Built for one group of friends.</p>
       </div>
     </footer>
   )

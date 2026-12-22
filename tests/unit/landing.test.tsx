@@ -22,9 +22,9 @@ describe('Landing (M9 Part 4)', () => {
     expect(within(nav).getByRole('link', { name: 'Features' })).toBeInTheDocument()
   })
 
-  it('every Get started goes to /profiles, and See how it works jumps to the steps', () => {
+  it('every Open PICKLE goes to /profiles, and See how it works jumps to the steps', () => {
     page()
-    for (const a of screen.getAllByRole('link', { name: 'Get started' })) expect(a).toHaveAttribute('href', '/profiles')
+    for (const a of screen.getAllByRole('link', { name: 'Open PICKLE' })) expect(a).toHaveAttribute('href', '/profiles')
     expect(screen.getByRole('link', { name: 'See how it works' })).toHaveAttribute('href', '#how')
   })
 

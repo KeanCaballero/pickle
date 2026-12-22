@@ -74,16 +74,16 @@ export function HowItWorks() {
               <li key={s.title} data-step={i} aria-current={!still && p === 'playing' ? 'step' : undefined} className="relative grid grid-cols-[3rem_minmax(0,1fr)] gap-4 lg:grid-cols-1">
                 <span
                   aria-hidden
-                  className={`brand-display numeric relative z-10 grid size-12 place-items-center rounded-full text-2xl transition-[background-color,color,transform] duration-300 ease-snap ${
+                  className={`brand-display numeric relative z-10 grid size-12 place-items-center rounded-full text-2xl transition-[background-color,color,transform] duration-200 ease-snap ${
                     p === 'playing' ? 'scale-110 bg-ball text-ink' : p === 'done' ? 'bg-page text-accent' : 'bg-text text-page/60 ring-[3px] ring-page/15 ring-inset'
                   }`}
                 >
-                  0{i + 1}
+                  {i + 1}
                 </span>
                 <div>
                   <h3 className="display text-2xl sm:text-3xl">{s.title}</h3>
                   <p className="mt-2 text-page/75 [text-wrap:pretty]">{s.body}</p>
-                  <div aria-hidden className={`mt-5 min-h-[8.75rem] rounded-2xl bg-page p-4 text-text transition-opacity duration-500 ease-snap ${p === 'before' ? 'opacity-60' : 'opacity-100'}`}>
+                  <div data-ui aria-hidden className={`mt-5 min-h-[8.75rem] rounded-2xl bg-page p-4 text-text transition-opacity duration-300 ease-snap ${p === 'before' ? 'opacity-60' : 'opacity-100'}`}>
                     {i === 0 && <PickFriends phase={p} />}
                     {i === 1 && <BuildTeams phase={p} />}
                     {i === 2 && <PlayMatch phase={p} />}
@@ -112,8 +112,8 @@ function PickFriends({ phase }: { phase: Phase }) {
           return (
             <span
               key={p.name}
-              style={{ transitionDelay: ticked && phase === 'playing' ? `${150 + i * 220}ms` : '0ms' }}
-              className={`relative grid aspect-square place-items-center rounded-xl text-lg transition-[background-color,transform] duration-300 ease-snap ${ticked ? 'scale-105 bg-ball' : 'bg-surface'}`}
+              style={{ transitionDelay: ticked && phase === 'playing' ? `${120 + i * 160}ms` : '0ms' }}
+              className={`relative grid aspect-square place-items-center rounded-xl text-xs font-extrabold transition-[background-color,transform] duration-200 ease-snap ${ticked ? 'scale-105 bg-ball text-ink' : 'bg-surface text-text'}`}
             >
               {p.avatar}
               {ticked && <Check className="absolute -top-1 -right-1 size-4 rounded-full bg-pickle p-0.5 text-ink" strokeWidth={4} />}
@@ -183,7 +183,7 @@ function RankChange({ phase }: { phase: Phase }) {
     <div className="grid gap-2">
       {DEMO.swing.map((r) => (
         <div key={r.name} className="flex items-center gap-3 rounded-xl bg-surface px-3 py-2">
-          <span className="grid size-8 place-items-center rounded-full bg-raised">{r.avatar}</span>
+          <span className="grid size-8 place-items-center rounded-full bg-raised text-xs font-extrabold">{r.avatar}</span>
           <span className="flex-1 font-extrabold">{r.name}</span>
           <Tween from={r.rating - r.sign * d} to={r.rating} run={phase} className="brand-display numeric text-3xl" />
           <span className={`w-11 text-right text-xs font-extrabold transition-opacity duration-500 ${on(phase) ? 'opacity-100' : 'opacity-0'} ${r.sign > 0 ? 'text-accent' : 'text-live'}`}>

@@ -73,14 +73,14 @@ function ScoreCard() {
   const [ref, inView] = useInView<HTMLDivElement>()
   const a = m.scoreA + useLoop(5, 2400, inView)
   return (
-    <div ref={ref} data-animate="hero-score" className="absolute bottom-0 left-0 w-[62%] max-w-[16rem] rounded-2xl bg-text p-3.5 text-page shadow-[0_24px_48px_rgba(0,0,0,0.45)] lg:bottom-[12%] lg:w-[64%] lg:max-w-none lg:p-4">
-      <div className="flex items-center justify-between gap-2 text-[0.6875rem] font-extrabold">
+    <div ref={ref} data-ui data-animate="hero-score" className="absolute bottom-0 left-0 w-[62%] max-w-[16rem] rounded-2xl bg-text p-3.5 text-page lg:bottom-[12%] lg:w-[64%] lg:max-w-none lg:p-4">
+      <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
         <span>Match {m.number} · Court {m.court}</span>
         <span className="inline-flex items-center gap-1 rounded-full bg-paddle px-2 py-0.5 text-ink"><span className="live-dot">●</span> Live</span>
       </div>
       <div className="mt-1.5 grid grid-cols-[1fr_auto] items-center gap-x-3">
         <span className="truncate text-sm font-extrabold">{m.teamA}</span>
-        <span key={a} className="brand-display numeric animate-[pop_260ms_var(--ease-snap)] text-[2.75rem] lg:text-5xl">{a}</span>
+        <span key={a} className="brand-display numeric animate-[pop_240ms_var(--ease-snap)] text-[2.75rem] lg:text-5xl">{a}</span>
         <span className="truncate text-sm font-bold opacity-75">{m.teamB}</span>
         <span className="brand-display numeric text-[2.75rem] opacity-40 lg:text-5xl">{m.scoreB}</span>
       </div>
@@ -90,15 +90,15 @@ function ScoreCard() {
 
 function RankCard() {
   return (
-    <div data-animate="hero-rank" className="absolute right-0 bottom-[46%] w-[42%] max-w-[11rem] rounded-2xl border border-line bg-surface p-3 shadow-[0_24px_48px_rgba(0,0,0,0.4)] lg:bottom-auto lg:top-[30%] lg:w-[44%] lg:max-w-none lg:p-4">
-      <p className="text-[0.6875rem] font-extrabold text-muted">PickleRank</p>
+    <div data-ui data-animate="hero-rank" className="absolute right-0 bottom-[46%] w-[42%] max-w-[11rem] rounded-2xl bg-surface p-3 lg:bottom-auto lg:top-[30%] lg:w-[44%] lg:max-w-none lg:p-4">
+      <p className="text-xs font-extrabold text-muted">PickleRank</p>
       <p className="mt-0.5 flex items-baseline gap-2">
         <CountUp to={DEMO.leaderRating} from={1000} className="brand-display numeric text-[2.5rem] text-text lg:text-5xl" />
         <span className="text-xs font-extrabold text-accent">▲ {DEMO.delta}</span>
       </p>
       <div className="mt-1.5 flex gap-1">
         {['W', 'W', 'L', 'W'].map((r, i) => (
-          <span key={i} className={`grid size-5 place-items-center rounded text-[0.625rem] font-black ${r === 'W' ? 'bg-pickle text-ink' : 'bg-raised text-muted'}`}>
+          <span key={i} className={`grid size-5 place-items-center rounded text-xs font-black ${r === 'W' ? 'bg-pickle text-ink' : 'bg-raised text-muted'}`}>
             {r}
           </span>
         ))}
@@ -109,9 +109,14 @@ function RankCard() {
 
 function AvatarStack() {
   return (
-    <div data-animate="hero-avatars" className="absolute right-[4%] bottom-[2%] hidden -space-x-3 lg:flex">
-      {DEMO.ranks.map((r) => (
-        <span key={r.name} className="grid size-11 place-items-center rounded-full border-2 border-page bg-raised text-xl">
+    <div data-ui data-animate="hero-avatars" className="absolute right-[4%] bottom-[2%] hidden -space-x-2.5 lg:flex">
+      {DEMO.ranks.map((r, i) => (
+        <span
+          key={r.name}
+          className={`pk-avatar-chip relative grid size-11 place-items-center rounded-full border-2 border-page text-sm font-extrabold ${
+            i === 0 ? 'bg-ball text-ink' : 'bg-raised text-text'
+          }`}
+        >
           {r.avatar}
         </span>
       ))}
