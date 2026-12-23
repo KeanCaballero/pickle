@@ -89,11 +89,13 @@ function GameForm({ mode, groupId, game, initial, store }: {
           hint="Anything people should know." onChange={(e) => set('note', e.target.value)} />
         <Switch label="Limit players" hint="Extra people go on a waitlist." checked={v.limit} onChange={(on) => set('limit', on)} />
         {v.limit && (
-          <Field label="Players" id="game-cap" type="number" inputMode="numeric" min={4} max={64} value={v.cap}
-            onChange={(e) => set('cap', Number(e.target.value))} />
+          <div className="pk-stage-item">
+            <Field label="Players" id="game-cap" type="number" inputMode="numeric" min={4} max={64} value={v.cap}
+              onChange={(e) => set('cap', Number(e.target.value))} />
+          </div>
         )}
       </div>
-      {error && <p role="alert" className="mt-4 text-[0.8125rem] font-semibold text-fault">{error}</p>}
+      {error && <p key={error} role="alert" className="pk-text-swap mt-4 text-[0.8125rem] font-semibold text-fault">{error}</p>}
       <Button type="submit" className="mt-6 w-full" loading={busy}>{mode === 'edit' ? 'Save changes' : 'Post game'}</Button>
     </form>
   )

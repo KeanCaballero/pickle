@@ -37,7 +37,7 @@ export function ProfilePage() {
       <PlayerOverview playerId={player.id} self showSettingsJump />
       <p className="mt-4 text-[0.8125rem] text-muted">Playing since {new Date(player.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</p>
 
-      <section id="me-settings" className="mt-7 scroll-mt-20">
+      <section id="me-settings" className="pk-stage-item mt-7 scroll-mt-20">
         <h2 className="mb-3 text-[0.9375rem] font-semibold">Settings</h2>
         <div className="grid gap-5 md:grid-cols-2 md:items-start">
           <div className="flex min-w-0 flex-col gap-5">

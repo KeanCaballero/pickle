@@ -70,14 +70,14 @@ export function MatchDetailPage() {
         {match.format === 'doubles' ? 'Doubles' : 'Singles'} to {match.target_points} · {formatDuration(match.started_at, match.finished_at)}
       </p>
 
-      <div className="mt-5 flex flex-col gap-2">
+      <div className="pk-stage-item mt-5 flex flex-col gap-2">
         {(['A', 'B'] as const).map((t) => {
           const won = state.winner === t && !live
           return (
-            <div key={t} aria-label={sideNames(state.teams[t], players)} role="group" className={`flex items-center justify-between gap-3 rounded-[1.375rem] px-5 py-4 ${won ? 'bg-ball text-ink' : 'bg-surface'}`}>
+            <div key={t} aria-label={sideNames(state.teams[t], players)} role="group" className={`flex items-center justify-between gap-3 rounded-[1.375rem] px-5 py-4 transition-colors duration-200 ${won ? 'bg-ball text-ink' : 'bg-surface'}`}>
               <div className="flex min-w-0 flex-col gap-1.5">
                 {won && (
-                  <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-ink/10 px-2.5 py-0.5 text-[0.8125rem] font-bold text-ink">
+                  <span className="pk-check-pop inline-flex items-center gap-1.5 self-start rounded-full bg-ink/10 px-2.5 py-0.5 text-[0.8125rem] font-bold text-ink">
                     <Trophy className="size-3.5" aria-hidden /> Winner
                   </span>
                 )}
@@ -91,7 +91,7 @@ export function MatchDetailPage() {
                   )
                 })}
               </div>
-              <span data-side-score className="numeric text-7xl leading-none font-semibold">{state.score[t]}</span>
+              <span key={state.score[t]} data-side-score className="numeric animate-[pop_220ms_var(--ease-snap)] text-7xl leading-none font-semibold">{state.score[t]}</span>
             </div>
           )
         })}
@@ -166,7 +166,7 @@ export function MatchDetailPage() {
                 Score this match
               </Button>
               <p className="mt-2 text-[0.8125rem] text-muted">Their phone stops scoring; points it hasn't synced yet won't count.</p>
-              {takeError && <p role="alert" className="mt-2 text-sm font-semibold text-live">{takeError}</p>}
+              {takeError && <p role="alert" className="pk-text-swap mt-2 text-sm font-semibold text-live">{takeError}</p>}
             </>
           )}
         </div>
@@ -239,7 +239,7 @@ function FinalScoreSheet({ open, onClose, target, winBy, sides, onSave }: {
         {field('A', a, setA)}
         {field('B', b, setB)}
       </div>
-      {error && <p role="alert" className="mt-3 text-sm font-semibold text-live">{error}</p>}
+      {error && <p role="alert" className="pk-text-swap mt-3 text-sm font-semibold text-live">{error}</p>}
       <Button className="mt-5 w-full" onClick={() => void save()}>Save final score</Button>
     </Sheet>
   )

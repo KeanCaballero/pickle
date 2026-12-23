@@ -13,7 +13,7 @@ const ALERTS = [
 
 function Steps({ title, children, first }: { title: string; children: ReactNode; first?: boolean }) {
   return (
-    <Card as="section" aria-label={title} className={`p-5 ${first ? 'ring-2 ring-accent' : ''}`}>
+    <Card as="section" aria-label={title} className={`pk-stage-item p-5 ${first ? 'ring-2 ring-accent' : ''}`}>
       <h2 className="text-lg font-bold">{title}{first && <span className="ml-2 text-xs font-semibold text-accent">This device</span>}</h2>
       <ol className="mt-3 list-decimal space-y-2 pl-5 leading-relaxed">{children}</ol>
     </Card>

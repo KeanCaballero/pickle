@@ -11,6 +11,7 @@ import {
   Trash2,
   Unlock,
   Users,
+  X,
 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useIsAdmin } from '../app/admin'
@@ -242,28 +243,39 @@ function AdminConsole() {
       />
 
       {notice && (
-        <p role="status" className="mt-4 rounded-xl bg-ball/20 px-4 py-3 text-sm font-semibold">
+        <p key={notice} role="status" className="pk-text-swap mt-4 rounded-xl bg-ball/20 px-4 py-3 text-sm font-semibold">
           {notice}
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-4 rounded-xl bg-fault/15 px-4 py-3 text-sm font-semibold text-fault">
+        <p key={error} role="alert" className="pk-text-swap mt-4 rounded-xl bg-fault/15 px-4 py-3 text-sm font-semibold text-fault">
           {error}
         </p>
       )}
 
       {tab === 'players' && (
-        <div role="tabpanel" id="admin-tab-panel-players" aria-labelledby="admin-tab-players" className="mt-4">
-          <label className="flex items-center gap-3 rounded-2xl bg-surface px-4 shadow-[var(--pk-shadow)]">
-            <Search className="size-5 text-muted" aria-hidden />
+        <div role="tabpanel" id="admin-tab-panel-players" aria-labelledby="admin-tab-players" className="pk-stage-item mt-4">
+          <div className="relative flex items-center gap-3 rounded-2xl bg-surface px-4 shadow-[var(--pk-shadow)]">
+            <Search className="size-5 shrink-0 text-muted" aria-hidden />
             <input
-              className="min-h-14 flex-1 bg-transparent outline-none"
+              className="min-h-14 flex-1 bg-transparent pr-8 outline-none"
               placeholder="Search players"
               aria-label="Search players"
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
-          </label>
+            <button
+              type="button"
+              aria-label="Clear player search"
+              tabIndex={q.length > 0 ? 0 : -1}
+              onClick={() => setQ('')}
+              className={`pressable absolute right-2 grid size-10 place-items-center rounded-full text-muted transition-[opacity,transform,background-color] duration-150 ease-snap hover:bg-raised hover:text-text ${
+                q.length > 0 ? 'scale-100 opacity-100' : 'pointer-events-none scale-90 opacity-0'
+              }`}
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
           {results && results.length === 0 && (
             <p className="mt-4 text-sm text-muted">No players match “{q.trim()}”.</p>
           )}
@@ -318,7 +330,7 @@ function AdminConsole() {
       )}
 
       {tab === 'overview' && (
-        <div role="tabpanel" id="admin-tab-panel-overview" aria-labelledby="admin-tab-overview" className="mt-4 flex flex-col gap-4">
+        <div role="tabpanel" id="admin-tab-panel-overview" aria-labelledby="admin-tab-overview" className="pk-stage-item mt-4 flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <Stat label="Players" value={overview?.players ?? '—'} />
             <Stat label="Groups" value={overview?.groups ?? '—'} />
@@ -378,17 +390,28 @@ function AdminConsole() {
       )}
 
       {tab === 'groups' && (
-        <div role="tabpanel" id="admin-tab-panel-groups" aria-labelledby="admin-tab-groups" className="mt-4">
-          <label className="flex items-center gap-3 rounded-2xl bg-surface px-4 shadow-[var(--pk-shadow)]">
-            <Users className="size-5 text-muted" aria-hidden />
+        <div role="tabpanel" id="admin-tab-panel-groups" aria-labelledby="admin-tab-groups" className="pk-stage-item mt-4">
+          <div className="relative flex items-center gap-3 rounded-2xl bg-surface px-4 shadow-[var(--pk-shadow)]">
+            <Users className="size-5 shrink-0 text-muted" aria-hidden />
             <input
-              className="min-h-14 flex-1 bg-transparent outline-none"
+              className="min-h-14 flex-1 bg-transparent pr-8 outline-none"
               placeholder="Filter groups or codes"
               aria-label="Search groups"
               value={groupQ}
               onChange={(e) => setGroupQ(e.target.value)}
             />
-          </label>
+            <button
+              type="button"
+              aria-label="Clear group search"
+              tabIndex={groupQ.length > 0 ? 0 : -1}
+              onClick={() => setGroupQ('')}
+              className={`pressable absolute right-2 grid size-10 place-items-center rounded-full text-muted transition-[opacity,transform,background-color] duration-150 ease-snap hover:bg-raised hover:text-text ${
+                groupQ.length > 0 ? 'scale-100 opacity-100' : 'pointer-events-none scale-90 opacity-0'
+              }`}
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
 
           {groups.length === 0 ? (
             <EmptyState className="mt-4" icon={Users} title="No groups found." />
@@ -415,7 +438,7 @@ function AdminConsole() {
       )}
 
       {tab === 'matches' && (
-        <div role="tabpanel" id="admin-tab-panel-matches" aria-labelledby="admin-tab-matches" className="mt-4 flex flex-col gap-3">
+        <div role="tabpanel" id="admin-tab-panel-matches" aria-labelledby="admin-tab-matches" className="pk-stage-item mt-4 flex flex-col gap-3">
           <Segmented<MatchFilter>
             label="Filter matches"
             value={matchFilter}
@@ -466,7 +489,7 @@ function AdminConsole() {
       )}
 
       {tab === 'audit' && (
-        <div role="tabpanel" id="admin-tab-panel-audit" aria-labelledby="admin-tab-audit" className="mt-4">
+        <div role="tabpanel" id="admin-tab-panel-audit" aria-labelledby="admin-tab-audit" className="pk-stage-item mt-4">
           {auditLogs.length === 0 ? (
             <EmptyState icon={History} title="No admin actions logged yet." />
           ) : (
@@ -739,7 +762,7 @@ function EditSheet({ player, onClose, onDone }: { player: FoundPlayer; onClose: 
               aria-label={a}
               aria-pressed={avatar === a}
               onClick={() => setAvatar(a)}
-              className={`grid aspect-square place-items-center rounded-xl text-2xl ${avatar === a ? 'bg-ball' : 'bg-surface'}`}
+              className={`pressable grid aspect-square place-items-center rounded-xl text-2xl ${avatar === a ? 'pk-confirm-pulse bg-ball' : 'bg-surface hover:bg-raised'}`}
             >
               {a}
             </button>
@@ -780,9 +803,11 @@ function PinSheet({ player, onClose, onDone }: { player: FoundPlayer; onClose: (
           aria-label={showPin ? 'Hide new PIN' : 'Show new PIN'}
           aria-pressed={showPin}
           onClick={() => setShowPin((v) => !v)}
-          className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+          className="pressable absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
         >
-          {showPin ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+          <span key={showPin ? 'hide' : 'show'} className="pk-icon-swap inline-flex">
+            {showPin ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+          </span>
         </button>
       </div>
       <label className="label mt-4 block" htmlFor="admin-pin2">Confirm new PIN</label>
@@ -793,9 +818,11 @@ function PinSheet({ player, onClose, onDone }: { player: FoundPlayer; onClose: (
           aria-label={showConfirm ? 'Hide confirm new PIN' : 'Show confirm new PIN'}
           aria-pressed={showConfirm}
           onClick={() => setShowConfirm((v) => !v)}
-          className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+          className="pressable absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
         >
-          {showConfirm ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+          <span key={showConfirm ? 'hide' : 'show'} className="pk-icon-swap inline-flex">
+            {showConfirm ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+          </span>
         </button>
       </div>
       {error && <p role="alert" className="mt-3 text-sm font-semibold text-live">{error}</p>}

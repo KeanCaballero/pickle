@@ -93,7 +93,7 @@ export function TournamentWatchPage() {
       {t.status === 'cancelled' && <Card className="mt-5 p-4 font-semibold">This tournament was cancelled.</Card>}
 
       {t.status === 'done' && (
-        <section className="mt-5 rounded-[var(--radius-panel)] bg-ball p-5 text-ink" aria-label="Champions">
+        <section className="pk-stage-item mt-5 rounded-[var(--radius-panel)] bg-ball p-5 text-ink" aria-label="Champions">
           <p className="flex items-center gap-1.5 text-sm font-semibold opacity-80">
             <Trophy className="size-4" aria-hidden /> {s.matchFormat === 'singles' ? 'Champion' : 'Champions'}
           </p>
@@ -121,13 +121,13 @@ export function TournamentWatchPage() {
               {onCourt.map((c) => {
                 const m = t.matches.get(c.matchId)
                 return (
-                  <li key={c.fid} className="rounded-2xl bg-ball px-4 py-3 text-ink">
+                  <li key={c.fid} className="pk-stage-item pk-card-hover rounded-2xl bg-ball px-4 py-3 text-ink">
                     <span className="text-xs font-bold opacity-70">Court {c.court}</span>
                     <span className="mt-1 flex items-center gap-3">
                       <span className="min-w-0 flex-1 text-sm font-bold">
                         {label(c.a)} <span className="opacity-60">vs</span> {label(c.b)}
                       </span>
-                      {m && <span className="numeric display text-2xl">{m.score_a}–{m.score_b}</span>}
+                      {m && <span key={`${m.score_a}-${m.score_b}`} className="numeric display animate-[pop_220ms_var(--ease-snap)] text-2xl">{m.score_a}–{m.score_b}</span>}
                     </span>
                   </li>
                 )

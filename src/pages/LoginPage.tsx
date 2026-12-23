@@ -73,7 +73,7 @@ export function LoginPage() {
       </header>
 
       <main className="my-auto grid w-full items-center gap-6 py-5 md:grid-cols-2 md:gap-14 md:py-8">
-        <section aria-label="Returning player" className="flex flex-col items-center text-center md:items-start md:text-left">
+        <section aria-label="Returning player" className="pk-stage-item flex flex-col items-center text-center md:items-start md:text-left">
           {player && (
             <>
               <span className={`rounded-full border-2 p-1 transition-colors ${verifying ? 'border-accent' : 'border-line'}`}>
@@ -89,7 +89,7 @@ export function LoginPage() {
           )}
         </section>
 
-        <section aria-label="PIN entry" className="flex flex-col items-center md:rounded-[1.75rem] md:border md:border-line md:bg-surface md:px-8 md:py-9">
+        <section aria-label="PIN entry" className="pk-stage-item flex flex-col items-center md:rounded-[1.75rem] md:border md:border-line md:bg-surface md:px-8 md:py-9">
           <p className="mb-3 text-[0.9375rem] text-muted md:mb-4 md:text-text">Enter your 6-digit PIN</p>
           <PinPad
             label="PIN"

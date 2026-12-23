@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { History, SearchX } from 'lucide-react'
+import { History, SearchX, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { usePlayersById } from '../app/hooks'
 import { useMyGames } from '../app/myGames'
@@ -51,7 +51,20 @@ export function MatchesPage() {
       ) : games && (
         <>
           <div className="flex flex-col gap-3">
-            <Field id="history-search" label="Search by player" type="search" autoComplete="off" value={f.query} onChange={(e) => set({ query: e.target.value })} />
+            <div className="relative">
+              <Field id="history-search" label="Search by player" type="search" autoComplete="off" value={f.query} onChange={(e) => set({ query: e.target.value })} />
+              <button
+                type="button"
+                aria-label="Clear search"
+                tabIndex={f.query.length > 0 ? 0 : -1}
+                onClick={() => set({ query: '' })}
+                className={`pressable absolute right-1.5 bottom-1.5 grid size-10 place-items-center rounded-full text-muted transition-[opacity,transform,background-color] duration-150 ease-snap hover:bg-raised hover:text-text ${
+                  f.query.length > 0 ? 'scale-100 opacity-100' : 'pointer-events-none scale-90 opacity-0'
+                }`}
+              >
+                <X className="size-4" aria-hidden />
+              </button>
+            </div>
             <Segmented<HistoryFilters['result']> label="Result" value={f.result} onChange={(result) => set({ result })} options={[['all', 'All'], ['won', 'Won'], ['lost', 'Lost']]} />
             <div className="grid grid-cols-2 gap-2">
               <label className="flex flex-col gap-1 text-[0.8125rem] font-semibold text-muted">
@@ -72,7 +85,7 @@ export function MatchesPage() {
             </div>
             <Segmented<Range> label="Dates" value={f.range} onChange={(range) => set({ range })} options={[['all', 'All'], ['week', 'Week'], ['month', 'Month'], ['custom', 'Custom']]} />
             {f.range === 'custom' && (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="pk-stage-item grid grid-cols-2 gap-2">
                 <Field id="history-from" label="From" type="date" value={f.from} max={f.to || undefined} onChange={(e) => set({ from: e.target.value })} />
                 <Field id="history-to" label="To" type="date" value={f.to} min={f.from || undefined} onChange={(e) => set({ to: e.target.value })} />
               </div>
@@ -80,7 +93,7 @@ export function MatchesPage() {
           </div>
 
           <div className="mt-5 mb-2 flex min-h-11 items-center justify-between">
-            <p className="text-[0.8125rem] font-semibold text-muted" aria-live="polite">{shown.length} {shown.length === 1 ? 'game' : 'games'}</p>
+            <p key={shown.length} className="pk-text-swap text-[0.8125rem] font-semibold text-muted" aria-live="polite">{shown.length} {shown.length === 1 ? 'game' : 'games'}</p>
             {isFiltered(f) && <Button variant="ghost" size="md" onClick={() => setF(NO_FILTERS)}>Clear filters</Button>}
           </div>
 

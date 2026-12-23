@@ -104,6 +104,7 @@ export function GroupPage() {
       </div>
 
       <div role="tabpanel" id={`group-panel-${tab}`} aria-labelledby={`group-${tab}`}>
+      <div key={tab} className="pk-stage-item">
       {tab === 'rankings' && <GroupBoard groupId={id} />}
       {tab === 'rankings' && <BestDuos duos={bestDuos(league.completed.map((c) => c.rated))} nameOf={nameOf} groupName={group.name} />}
       {tab === 'rankings' && <GroupHallOfFame league={league} />}
@@ -128,8 +129,8 @@ export function GroupPage() {
         <section className="mt-4">
           <ul className="flex flex-col gap-2">
             {members.map((m) => (
-              <li key={m.player_id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface px-4 py-3">
-                <Link to={`/players/${m.player_id}`} className="flex min-w-0 flex-1 items-center gap-3">
+              <li key={m.player_id} className="pk-card-hover flex flex-wrap items-center gap-3 rounded-2xl bg-surface px-4 py-3">
+                <Link to={`/players/${m.player_id}`} className="pressable flex min-w-0 flex-1 items-center gap-3">
                   <Avatar avatar={m.player.avatar} size="sm" />
                   <span className="truncate font-bold">{m.player.display_name}</span>
                   {m.role === 'host' && <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-bold">Host</span>}
@@ -160,8 +161,9 @@ export function GroupPage() {
         </section>
       )}
       </div>
+      </div>
 
-      {notice && <p className="mt-4 text-sm font-medium text-fault" role="alert">{notice}</p>}
+      {notice && <p className="pk-text-swap mt-4 text-sm font-medium text-fault" role="alert">{notice}</p>}
       {mine && <button className="btn btn-ghost mt-8 w-full text-fault" onClick={askLeave}>Leave group</button>}
 
       <ConfirmSheet confirm={confirm} groupName={group.name} onCancel={() => setConfirm(null)} onConfirm={run} />
@@ -182,7 +184,7 @@ function BestDuos({ duos, nameOf, groupName }: { duos: ReturnType<typeof bestDuo
           {duos.map((d, i) => {
             const pair = d.players.map(nameOf).sort((a, b) => a.localeCompare(b))
             return (
-              <li key={d.players.join('|')} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3">
+              <li key={d.players.join('|')} className="pk-card-hover flex items-center gap-3 rounded-2xl bg-surface px-4 py-3">
                 <span className="numeric w-6 text-sm font-bold text-muted">{i + 1}</span>
                 <span className="min-w-0 flex-1 truncate font-bold">{pair.join(' + ')}</span>
                 <span className="numeric text-sm text-muted">{Math.round((d.wins / d.played) * 100)}%</span>
@@ -276,7 +278,7 @@ function GroupMatches({ groupId }: { groupId: string }) {
 
 function BackLink() {
   return (
-    <Link to="/groups" className="inline-flex min-h-11 items-center gap-2 font-semibold text-muted">
+    <Link to="/groups" className="pressable inline-flex min-h-11 items-center gap-2 rounded-full pr-3 font-semibold text-muted hover:text-text">
       <ArrowLeft className="size-5" aria-hidden /> Groups
     </Link>
   )

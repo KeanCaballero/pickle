@@ -192,7 +192,7 @@ export function PlayerOverview({
       >
       <Card
         data-aura={displayTier}
-        className={`relative flex items-center gap-4 overflow-hidden p-4 ${auraCard} ${activeFx ? 'pk-vfx-stage' : ''} ${onStreak ? 'pk-victory-pulse' : ''} ${milestoneSweep ? 'pk-rally-sweep' : ''}`}
+        className={`pk-stage-item relative flex items-center gap-4 overflow-hidden p-4 ${auraCard} ${activeFx ? 'pk-vfx-stage' : ''} ${onStreak ? 'pk-victory-pulse' : ''} ${milestoneSweep ? 'pk-rally-sweep' : ''}`}
       >
         {activeFx && (
           <>
@@ -551,7 +551,7 @@ function RankReveal({ value }: { value: number }) {
 
 function Tile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-[1.375rem] bg-surface p-3 shadow-[var(--pk-shadow)]">
+    <div className="pk-card-hover rounded-[1.375rem] bg-surface p-3 shadow-[var(--pk-shadow)]">
       <dt className="text-[0.8125rem] font-semibold text-muted">{label}</dt>
       <dd className="numeric mt-1 text-[1.5rem] leading-none font-semibold">{value}</dd>
     </div>

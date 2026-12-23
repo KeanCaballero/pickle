@@ -173,7 +173,7 @@ function Setup({ groupId, onSpin }: { groupId: string; onSpin: (s: SharedState) 
               {players.map((p) => (
                 <li key={p.id}>
                   <button onClick={() => toggle(p.id)} aria-pressed={here.has(p.id)}
-                    className={`pressable flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-semibold ${here.has(p.id) ? 'bg-ball text-ink' : 'bg-raised'}`}>
+                    className={`pressable flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-semibold ${here.has(p.id) ? 'pk-confirm-pulse bg-ball text-ink' : 'bg-raised hover:bg-surface'}`}>
                     <Avatar avatar={p.avatar} size="sm" />
                     <span className="truncate">{p.display_name}</span>
                   </button>
@@ -197,7 +197,7 @@ function Setup({ groupId, onSpin }: { groupId: string; onSpin: (s: SharedState) 
               <div className="flex items-center justify-between rounded-full bg-raised p-1">
                 <button className="pressable grid size-11 place-items-center rounded-full disabled:opacity-40" aria-label="Fewer courts"
                   disabled={courtCount <= 1} onClick={() => setCourts(courtCount - 1)}><Minus className="size-5" aria-hidden /></button>
-                <span className="numeric text-xl font-semibold" aria-live="polite" aria-label={`${courtCount} courts`}>{courtCount}</span>
+                <span key={courtCount} className="numeric animate-[pop_180ms_var(--ease-snap)] text-xl font-semibold" aria-live="polite" aria-label={`${courtCount} courts`}>{courtCount}</span>
                 <button className="pressable grid size-11 place-items-center rounded-full disabled:opacity-40" aria-label="More courts"
                   disabled={courtCount >= maxCourts} onClick={() => setCourts(courtCount + 1)}><Plus className="size-5" aria-hidden /></button>
               </div>
@@ -352,7 +352,7 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
             aria-label="Announcer settings"
             title="Announcer voice & SFX"
             onClick={() => setAnnouncerOpen(true)}
-            className="inline-flex size-11 items-center justify-center rounded-full bg-surface text-muted hover:bg-raised hover:text-text"
+            className="pressable inline-flex size-11 items-center justify-center rounded-full bg-surface text-muted hover:bg-raised hover:text-text"
           >
             <SlidersHorizontal className="size-4" aria-hidden />
           </button>
@@ -363,8 +363,8 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
       </div>
       <AnnouncerSheet open={announcerOpen} onClose={() => setAnnouncerOpen(false)} />
 
-      <div className="mt-4 flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2" aria-live="polite">
-        <p className="font-bold">
+      <div className="pk-stage-item mt-4 flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2" aria-live="polite">
+        <p key={`${myCourt}-${myPlace}`} className="pk-text-swap font-bold">
           {myCourt >= 0
             ? `You're on Court ${myCourt + 1}${session.courts[myCourt]!.matchId ? ' · playing now' : ' · head over'}`
             : myPlace >= 0
@@ -397,7 +397,7 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
           const match = c.matchId ? matches.get(c.matchId) : undefined
           const done = match?.status === 'completed'
           return (
-            <section key={i} aria-label={`Court ${i + 1}`} className="panel rounded-[var(--radius-panel)] p-4">
+            <section key={i} aria-label={`Court ${i + 1}`} className="pk-stage-item panel rounded-[var(--radius-panel)] p-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-xl font-semibold">Court {i + 1}</h2>
                 {c.matchId && !done && <Chip tone="live">{match?.status === 'paused' ? 'Paused' : 'Live'}</Chip>}
@@ -426,7 +426,7 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
                           <span key={id} className="flex items-center gap-2 font-bold">{body}</span>
                         )
                       })}
-                      {match && <span className="numeric text-5xl leading-none font-semibold">{t === 'A' ? match.score_a : match.score_b}</span>}
+                      {match && <span key={t === 'A' ? match.score_a : match.score_b} className="numeric animate-[pop_220ms_var(--ease-snap)] text-5xl leading-none font-semibold">{t === 'A' ? match.score_a : match.score_b}</span>}
                     </div>
                   ))}
                   <span className="order-2 text-[0.8125rem] font-semibold text-muted">vs</span>
@@ -479,19 +479,19 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
                 <Avatar avatar={byId.get(id)?.avatar ?? '?'} size="sm" />
                 <span className="flex-1 truncate font-bold">{name(id)}</span>
                 {isOrganizer && k > 0 && (
-                  <button aria-label={`Move ${name(id)} up`} className="grid size-11 place-items-center rounded-full hover:bg-white/10"
+                  <button aria-label={`Move ${name(id)} up`} className="pressable grid size-11 place-items-center rounded-full hover:bg-raised"
                     onClick={() => r.dispatch({ type: 'move', playerId: id, toIndex: k - 1 })}>
                     <ChevronUp className="size-5" aria-hidden />
                   </button>
                 )}
                 {isOrganizer && k < session.queue.length - 1 && (
-                  <button aria-label={`Move ${name(id)} down`} className="grid size-11 place-items-center rounded-full hover:bg-white/10"
+                  <button aria-label={`Move ${name(id)} down`} className="pressable grid size-11 place-items-center rounded-full hover:bg-raised"
                     onClick={() => r.dispatch({ type: 'move', playerId: id, toIndex: k + 1 })}>
                     <ChevronDown className="size-5" aria-hidden />
                   </button>
                 )}
                 {isOrganizer && id !== me && (
-                  <button aria-label={`${name(id)} left`} className="grid size-11 place-items-center rounded-full hover:bg-white/10"
+                  <button aria-label={`${name(id)} left`} className="pressable grid size-11 place-items-center rounded-full hover:bg-raised"
                     onClick={() => r.dispatch({ type: 'remove', playerId: id, seed: newSeed() })}>
                     <X className="size-5" aria-hidden />
                   </button>
@@ -518,7 +518,7 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
         <ul className="flex flex-col gap-2">
           {notHere.map((p) => (
             <li key={p.id}>
-              <button className="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface px-3 font-bold"
+              <button className="pressable flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface px-3 font-bold hover:bg-raised"
                 onClick={() => { r.dispatch({ type: 'add', playerId: p.id, seed: newSeed() }); setSheet(null) }}>
                 <Avatar avatar={p.avatar} size="sm" /> {p.display_name}
               </button>
@@ -533,7 +533,7 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
         <ul className="flex flex-col gap-2">
           {session.queue.map((id) => (
             <li key={id}>
-              <button aria-label={name(id)} className="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface px-3 font-bold"
+              <button aria-label={name(id)} className="pressable flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface px-3 font-bold hover:bg-raised"
                 onClick={() => { if (swapping) r.dispatch({ type: 'swap', court: swapping.court, out: swapping.out, in: id }); setSwapping(null) }}>
                 <Avatar avatar={byId.get(id)?.avatar ?? '?'} size="sm" /> {name(id)}
               </button>
@@ -548,7 +548,7 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
         <ul className="flex flex-col gap-2">
           {players.filter((p) => p.id !== me).map((p) => (
             <li key={p.id}>
-              <button aria-label={p.display_name} className="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface px-3 font-bold"
+              <button aria-label={p.display_name} className="pressable flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface px-3 font-bold hover:bg-raised"
                 onClick={() => void handover(p.id)}>
                 <Avatar avatar={p.avatar} size="sm" /> {p.display_name}
               </button>

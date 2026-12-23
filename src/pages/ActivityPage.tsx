@@ -92,40 +92,42 @@ export function ActivityPage() {
       />
       <Segmented label="Show" value={view} onChange={setView} options={[['all', 'All'], ['mine', 'For you']]} />
       <div role="feed" aria-label="Activity" aria-busy={!loaded} className="mt-4 pb-8">
-        {loaded && days.length === 0 && (
-          <EmptyState icon={CalendarPlus}
-            title={view === 'all' ? 'Results, new games and new members from the last 30 days show here.' : 'Your results, games waiting for your answer and your badges show here.'} />
-        )}
-        {days.map(([label, list]) => (
-          <section key={label} aria-labelledby={`day-${label}`} className="mb-5">
-            <h2 id={`day-${label}`} className="mb-2 text-[0.8125rem] font-semibold text-muted">{label}</h2>
-            <div className="overflow-hidden rounded-[1.25rem] border border-line bg-surface">
-              {list.map((i) => {
-                const t = text(i)
-                const Icon = ICONS[i.kind]
-                const aid = actorId(i, me)
-                const ring = aid ? fxMap.get(aid) : undefined
-                const body = (
-                  <>
-                    <span className={`grid size-10 shrink-0 place-items-center rounded-full ${i.forYou ? 'bg-accent/15 text-accent' : 'bg-raised text-muted'} ${ring ? `pk-ring-${ring}` : ''}`}>
-                      <Icon className="size-5" aria-hidden />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold">{t.title}</span>
-                      <span className="mt-0.5 block text-[0.8125rem] text-muted">{[t.detail, clock(i.at)].filter(Boolean).join(' · ')}</span>
-                    </span>
-                  </>
-                )
-                const cls = 'flex items-center gap-3 px-4 py-3'
-                return (
-                  <article key={i.id} className="border-b border-line last:border-b-0">
-                    {t.to ? <Link to={t.to} viewTransition className={`${cls} hover:bg-raised`}>{body}</Link> : <div className={cls}>{body}</div>}
-                  </article>
-                )
-              })}
-            </div>
-          </section>
-        ))}
+        <div key={view} className="pk-stage-item">
+          {loaded && days.length === 0 && (
+            <EmptyState icon={CalendarPlus}
+              title={view === 'all' ? 'Results, new games and new members from the last 30 days show here.' : 'Your results, games waiting for your answer and your badges show here.'} />
+          )}
+          {days.map(([label, list]) => (
+            <section key={label} aria-labelledby={`day-${label}`} className="mb-5">
+              <h2 id={`day-${label}`} className="mb-2 text-[0.8125rem] font-semibold text-muted">{label}</h2>
+              <div className="overflow-hidden rounded-[1.25rem] border border-line bg-surface">
+                {list.map((i) => {
+                  const t = text(i)
+                  const Icon = ICONS[i.kind]
+                  const aid = actorId(i, me)
+                  const ring = aid ? fxMap.get(aid) : undefined
+                  const body = (
+                    <>
+                      <span className={`grid size-10 shrink-0 place-items-center rounded-full ${i.forYou ? 'bg-accent/15 text-accent' : 'bg-raised text-muted'} ${ring ? `pk-ring-${ring}` : ''}`}>
+                        <Icon className="size-5" aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold">{t.title}</span>
+                        <span className="mt-0.5 block text-[0.8125rem] text-muted">{[t.detail, clock(i.at)].filter(Boolean).join(' · ')}</span>
+                      </span>
+                    </>
+                  )
+                  const cls = 'flex items-center gap-3 px-4 py-3'
+                  return (
+                    <article key={i.id} className="border-b border-line last:border-b-0">
+                      {t.to ? <Link to={t.to} viewTransition className={`pk-row-interactive ${cls} hover:bg-raised`}>{body}</Link> : <div className={cls}>{body}</div>}
+                    </article>
+                  )
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
       </div>
     </div>
   )

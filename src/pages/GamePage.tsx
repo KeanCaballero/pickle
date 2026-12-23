@@ -82,8 +82,8 @@ function GameView({ game, rsvps, store }: { game: Game; rsvps: Rsvp[]; store: Ga
       {!cancelled && over && <p role="status" className="mt-4 rounded-2xl bg-raised px-4 py-3 font-semibold">This game is over.</p>}
 
       {open && (
-        <section aria-label="Your answer" className="mt-5 rounded-2xl bg-surface p-4">
-          <p className="mb-3 font-semibold">
+        <section aria-label="Your answer" className="pk-stage-item mt-5 rounded-2xl bg-surface p-4">
+          <p key={`${status.kind}-${status.kind === 'waitlist' ? status.position : ''}`} className="pk-text-swap mb-3 font-semibold">
             {status.kind === 'waitlist' ? `Waitlist #${status.position}` : status.kind === 'none' ? 'Are you in?' : STATUS_TEXT[status.kind]}
           </p>
           <AnswerButtons gameId={game.id} current={mine} store={store} />
@@ -111,7 +111,7 @@ function GameView({ game, rsvps, store }: { game: Game; rsvps: Rsvp[]; store: Ga
           <Button variant="ghost" to={`/groups/${game.groupId}/games/new?from=${game.id}`}>Post again next week</Button>
         </section>
       )}
-      {error && <p role="alert" className="mt-3 text-[0.8125rem] font-semibold text-fault">{error}</p>}
+      {error && <p key={error} role="alert" className="pk-text-swap mt-3 text-[0.8125rem] font-semibold text-fault">{error}</p>}
 
       <Sheet open={confirm} onClose={() => setConfirm(false)} title="Cancel this game?">
         <p className="mb-5 text-muted">Everyone who said going or maybe gets an alert.</p>

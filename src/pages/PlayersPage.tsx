@@ -38,7 +38,7 @@ export function PlayersPage({ embedded = false }: { embedded?: boolean }) {
       <FindGroupCard />
       {groups && groups.length > 0 && (
         <>
-          <List label="Your groups" className="mt-2">
+          <List label="Your groups" className="pk-stage-item mt-2">
             {groups.map((g) => {
               const i = info?.get(g.id)
               return <ListRow key={g.id} to={`/groups/${g.id}`} chevron={!embedded} current={embedded && g.id === open_} title={g.name} subtitle={i ? subtitle(i) : ' '} />

@@ -74,7 +74,7 @@ export function NewTournamentPage({ store = tournamentStore }: { store?: Tournam
       <div role="radiogroup" aria-label="Format" className="flex flex-col gap-2">
         {(Object.keys(FORMAT_LABEL) as TournamentFormat[]).map((f) => (
           <button key={f} type="button" role="radio" aria-checked={format === f} onClick={() => setFormat(f)}
-            className={`pressable min-h-11 rounded-[1.375rem] px-4 py-3 text-left ${format === f ? 'bg-ball text-ink' : 'bg-surface shadow-[var(--pk-shadow)]'}`}>
+            className={`pressable min-h-11 rounded-[1.375rem] px-4 py-3 text-left ${format === f ? 'pk-confirm-pulse bg-ball text-ink' : 'bg-surface shadow-[var(--pk-shadow)] hover:bg-raised'}`}>
             <span className="block font-semibold">{FORMAT_LABEL[f]}</span>
             <span className={`block text-sm ${format === f ? 'opacity-80' : 'text-muted'}`}>{FORMAT_HELP[f]}</span>
           </button>
@@ -90,16 +90,18 @@ export function NewTournamentPage({ store = tournamentStore }: { store?: Tournam
       </select>
 
       {format === 'pools' && (
-        <Choice label="From each pool, advance" value={advance} onChange={setAdvance} options={[[1, 'Top 1'], [2, 'Top 2'], [3, 'Top 3']]} />
+        <div className="pk-stage-item">
+          <Choice label="From each pool, advance" value={advance} onChange={setAdvance} options={[[1, 'Top 1'], [2, 'Top 2'], [3, 'Top 3']]} />
+        </div>
       )}
       {(format === 'single_elim' || format === 'pools') && (
-        <label className="mt-6 flex min-h-12 items-center gap-3">
+        <label className="pk-stage-item mt-6 flex min-h-12 cursor-pointer items-center gap-3">
           <input type="checkbox" className="size-5 accent-[var(--color-ball)]" checked={thirdPlace} onChange={(e) => setThirdPlace(e.target.checked)} />
           <span className="font-semibold">Play a 3rd place match</span>
         </label>
       )}
 
-      {error && <p role="alert" className="mt-4 text-sm font-medium text-fault">{error}</p>}
+      {error && <p key={error} role="alert" className="pk-text-swap mt-4 text-sm font-medium text-fault">{error}</p>}
       <Button type="submit" className="mt-8 w-full" loading={busy} disabled={busy || !name.trim()}>{busy ? 'Creating…' : 'Create tournament'}</Button>
       <p className="mt-3 text-center text-sm text-muted">You run it. Players sign up on the tournament page.</p>
     </form>

@@ -98,7 +98,7 @@ function TournamentView({ t, store }: { t: Tournament; store: TournamentStore })
               aria-label="Announcer settings"
               title="Announcer voice & SFX"
               onClick={() => setAnnouncerOpen(true)}
-              className="inline-flex size-11 items-center justify-center rounded-full bg-surface text-muted hover:bg-raised hover:text-text"
+              className="pressable inline-flex size-11 items-center justify-center rounded-full bg-surface text-muted hover:bg-raised hover:text-text"
             >
               <SlidersHorizontal className="size-4" aria-hidden />
             </button>
@@ -109,7 +109,7 @@ function TournamentView({ t, store }: { t: Tournament; store: TournamentStore })
         }
       />
       <AnnouncerSheet open={announcerOpen} onClose={() => setAnnouncerOpen(false)} />
-      {linkStatus && <p role="status" className="mb-2 text-xs font-semibold text-accent">{linkStatus}</p>}
+      {linkStatus && <p key={linkStatus} role="status" className="pk-text-swap mb-2 text-xs font-semibold text-accent">{linkStatus}</p>}
       <p className="text-sm font-semibold text-muted">{settingsLine(s)}</p>
       <p className="mt-1 text-sm text-muted">Run by {nameOf(t.organizerId)}{isOrganizer ? ' (you)' : ''}</p>
 
@@ -139,7 +139,7 @@ function TournamentView({ t, store }: { t: Tournament; store: TournamentStore })
         <Live t={t} me={me} done={finished} matches={matches} label={label} isOrganizer={isOrganizer} save={save} onNotice={setNotice} />
       )}
 
-      {notice && <p role="alert" className="mt-4 text-sm font-medium text-fault">{notice}</p>}
+      {notice && <p key={notice} role="alert" className="pk-text-swap mt-4 text-sm font-medium text-fault">{notice}</p>}
 
       {isOrganizer && (t.status === 'upcoming' || t.status === 'live') && (
         <OrganizerTools t={t} me={me} members={members.map((m) => m.player_id)} nameOf={nameOf} label={label} done={finished} store={store} save={save} onNotice={setNotice} />
@@ -195,11 +195,11 @@ function Signup({ t, me, members, nameOf, label, rating, isOrganizer, store, sav
               <span className="min-w-0 flex-1 truncate font-bold">{label(team.id)}</span>
               {isOrganizer && (
                 <span className="flex gap-1">
-                  <button className="grid size-9 place-items-center rounded-full hover:bg-raised disabled:opacity-30" aria-label={`Move ${label(team.id)} up`}
+                  <button className="pressable grid size-9 place-items-center rounded-full hover:bg-raised disabled:opacity-30" aria-label={`Move ${label(team.id)} up`}
                     disabled={busy || i === 0} onClick={() => save((cur) => ({ state: moveTeam(cur, cur.teams.findIndex((x) => x.id === team.id), -1) }))}>
                     <ArrowUp className="size-4" aria-hidden />
                   </button>
-                  <button className="grid size-9 place-items-center rounded-full hover:bg-raised disabled:opacity-30" aria-label={`Move ${label(team.id)} down`}
+                  <button className="pressable grid size-9 place-items-center rounded-full hover:bg-raised disabled:opacity-30" aria-label={`Move ${label(team.id)} down`}
                     disabled={busy || i === s.teams.length - 1} onClick={() => save((cur) => ({ state: moveTeam(cur, cur.teams.findIndex((x) => x.id === team.id), 1) }))}>
                     <ArrowDown className="size-4" aria-hidden />
                   </button>
@@ -336,11 +336,11 @@ function Live({ t, me, done, matches, label, isOrganizer, save, onNotice }: {
                 const m = matches.get(c.matchId)
                 return (
                   <li key={c.fid}>
-                    <Link to={`/matches/${c.matchId}`} className="block rounded-2xl bg-ball px-4 py-3 text-ink">
+                    <Link to={`/matches/${c.matchId}`} className="pressable pk-card-hover block rounded-2xl bg-ball px-4 py-3 text-ink">
                       <span className="text-xs font-bold opacity-70">Court {c.court}</span>
                       <span className="mt-1 flex items-center gap-3">
                         <span className="min-w-0 flex-1 text-sm font-bold">{label(c.a)} <span className="opacity-60">vs</span> {label(c.b)}</span>
-                        {m && <span className="numeric display text-2xl">{m.score_a}-{m.score_b}</span>}
+                        {m && <span key={`${m.score_a}-${m.score_b}`} className="numeric display animate-[pop_220ms_var(--ease-snap)] text-2xl">{m.score_a}-{m.score_b}</span>}
                       </span>
                     </Link>
                   </li>
@@ -381,7 +381,7 @@ function ChampionBanner({
   const winner = champion(t.state, done) ?? t.state.teams.find((x) => x.players.join() === [...t.championPlayers].sort().join())?.id ?? null
   const winnerName = winner ? label(winner) : null
   return (
-    <section className="mt-5 rounded-[var(--radius-panel)] bg-ball p-5 text-ink" aria-label="Champions">
+    <section className="pk-stage-item mt-5 rounded-[var(--radius-panel)] bg-ball p-5 text-ink" aria-label="Champions">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-sm font-semibold opacity-80"><Trophy className="size-4" aria-hidden /> {t.state.matchFormat === 'singles' ? 'Champion' : 'Champions'}</p>
         {winnerName && onAnnounce && (
@@ -530,7 +530,7 @@ function OrganizerTools({ t, me, members, nameOf, label, done, store, save, onNo
                 const sc = fixtureScore(s, f, done)
                 return (
                   <li key={f.id}>
-                    <button className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-sm hover:bg-surface" onClick={() => setSheet({ fix: f })}>
+                    <button className="pressable flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-sm hover:bg-surface" onClick={() => setSheet({ fix: f })}>
                       <span className="min-w-0 flex-1 truncate">{label(f.a)} vs {label(f.b)}</span>
                       <span className="numeric font-bold">{sc ? `${sc.a}–${sc.b}` : 'Set'}</span>
                     </button>

@@ -64,7 +64,7 @@ export function CreateProfilePage() {
             {AVATARS.map((a) => (
               <label key={a} className="cursor-pointer">
                 <input type="radio" name="avatar" value={a} checked={form.avatar === a} onChange={() => set('avatar')(a)} className="peer sr-only" />
-                <span className="grid aspect-square place-items-center rounded-xl bg-surface text-2xl peer-checked:bg-ball peer-focus-visible:outline-3 peer-focus-visible:outline-accent">
+                <span className={`pressable grid aspect-square place-items-center rounded-xl bg-surface text-2xl transition-colors hover:bg-raised peer-checked:bg-ball peer-focus-visible:outline-3 peer-focus-visible:outline-accent ${form.avatar === a ? 'pk-confirm-pulse' : ''}`}>
                   {a}
                 </span>
               </label>
@@ -91,9 +91,11 @@ export function CreateProfilePage() {
                 aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
                 aria-pressed={showPin}
                 onClick={() => setShowPin((v) => !v)}
-                className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+                className="pressable absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
               >
-                {showPin ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+                <span key={showPin ? 'hide' : 'show'} className="pk-icon-swap inline-flex">
+                  {showPin ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+                </span>
               </button>
             </div>
           </Field>
@@ -114,9 +116,11 @@ export function CreateProfilePage() {
                 aria-label={showConfirm ? 'Hide confirm PIN' : 'Show confirm PIN'}
                 aria-pressed={showConfirm}
                 onClick={() => setShowConfirm((v) => !v)}
-                className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+                className="pressable absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
               >
-                {showConfirm ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+                <span key={showConfirm ? 'hide' : 'show'} className="pk-icon-swap inline-flex">
+                  {showConfirm ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+                </span>
               </button>
             </div>
           </Field>
@@ -144,7 +148,7 @@ function Field({ id, label, hint, error, children }: { id: string; label: string
       {children}
       {hint && !error && <p className="mt-1.5 text-sm text-muted">{hint}</p>}
       {error && (
-        <p className="mt-1.5 text-sm font-medium text-fault" role="alert">
+        <p key={error} className="pk-text-swap mt-1.5 text-sm font-medium text-fault" role="alert">
           {error}
         </p>
       )}

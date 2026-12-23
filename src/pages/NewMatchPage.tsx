@@ -98,13 +98,13 @@ export function PickTeamsPage() {
       <p aria-hidden className="mt-4 mb-2 text-[0.8125rem] font-semibold text-muted">Play to · win by 2</p>
       <Segmented<number> label="Play to" value={target} onChange={setTarget} options={[[11, '11'], [15, '15'], [21, '21']]} />
 
-      <div className="mt-6 grid grid-cols-2 gap-3">
+      <div className="pk-stage-item mt-6 grid grid-cols-2 gap-3">
         {(['A', 'B'] as const).map((team) => (
           <section key={team} aria-label={`Team ${team}`} className={`rounded-[var(--radius-panel)] p-4 ${team === 'A' ? 'bg-ball text-ink' : 'panel'}`}>
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold">Team {team}</h2>
               {size === 2 && teams[team].length === 2 && (
-                <button onClick={() => swap(team)} aria-label={`Swap Team ${team} starting server`} className="grid size-11 place-items-center rounded-full hover:bg-black/10">
+                <button onClick={() => swap(team)} aria-label={`Swap Team ${team} starting server`} className="pressable grid size-11 place-items-center rounded-full hover:bg-black/10">
                   <ArrowLeftRight className="size-5" aria-hidden />
                 </button>
               )}
@@ -135,10 +135,10 @@ export function PickTeamsPage() {
             <li key={p.id}>
               <button onClick={() => toggle(p.id)} aria-pressed={team !== null}
                 className={`pressable flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-semibold ${
-                  team === 'A' ? 'bg-ball text-ink' : team === 'B' ? 'bg-chalk text-court' : 'bg-surface'}`}>
+                  team === 'A' ? 'pk-confirm-pulse bg-ball text-ink' : team === 'B' ? 'pk-confirm-pulse bg-chalk text-court' : 'bg-surface hover:bg-raised'}`}>
                 <Avatar avatar={p.avatar} size="sm" />
                 <span className="truncate">{p.display_name}</span>
-                {team && <span className="ml-auto text-[0.8125rem]">{team}</span>}
+                {team && <span className="pk-check-pop ml-auto text-[0.8125rem] font-extrabold">{team}</span>}
               </button>
             </li>
           )

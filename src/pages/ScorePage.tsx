@@ -105,7 +105,7 @@ export function ScorePage() {
   return (
     <div className={`mx-auto ${isDemoMode ? 'h-[calc(100dvh-2rem)]' : 'h-dvh'} max-w-xl score-layout gap-2 px-3 landscape:max-w-none pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]`}>
       <header className="score-head flex items-center justify-between gap-2 px-1">
-        <Link to={`/matches/${id}`} className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-muted">
+        <Link to={`/matches/${id}`} className="pressable inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 font-semibold text-muted hover:text-text">
           <ArrowLeft className="size-5" aria-hidden /> <span className="max-[420px]:sr-only">Back</span>
         </Link>
         <p className="numeric whitespace-nowrap text-lg font-semibold landscape:hidden">Match {matchNo(match.number)}</p>
@@ -116,16 +116,18 @@ export function ScorePage() {
             aria-pressed={announce}
             title={announce ? 'Announcer on' : 'Announcer off'}
             onClick={toggleAnnounce}
-            className={`inline-flex size-11 items-center justify-center rounded-full ${announce ? 'bg-ball text-ink' : 'bg-surface text-muted'}`}
+            className={`pressable inline-flex size-11 items-center justify-center rounded-full ${announce ? 'bg-ball text-ink' : 'bg-surface text-muted'}`}
           >
-            {announce ? <Volume2 className="size-5" aria-hidden /> : <VolumeX className="size-5" aria-hidden />}
+            <span key={announce ? 'on' : 'off'} className="pk-icon-swap inline-flex">
+              {announce ? <Volume2 className="size-5" aria-hidden /> : <VolumeX className="size-5" aria-hidden />}
+            </span>
           </button>
           <button
             type="button"
             aria-label="Announcer settings"
             title="Announcer voice & SFX"
             onClick={() => setSheet('announcer')}
-            className="inline-flex size-11 items-center justify-center rounded-full bg-surface text-muted hover:bg-raised hover:text-text"
+            className="pressable inline-flex size-11 items-center justify-center rounded-full bg-surface text-muted hover:bg-raised hover:text-text"
           >
             <SlidersHorizontal className="size-4" aria-hidden />
           </button>
@@ -133,7 +135,7 @@ export function ScorePage() {
         </div>
       </header>
 
-      <p className="score-call numeric px-2 text-center text-3xl font-semibold whitespace-nowrap" aria-label={`Score call ${state.scoreCall}`}>
+      <p key={state.scoreCall} className="score-call pk-text-swap numeric px-2 text-center text-3xl font-semibold whitespace-nowrap" aria-label={`Score call ${state.scoreCall}`}>
         {state.scoreCall}
       </p>
 
@@ -196,11 +198,11 @@ function StatusStrip({ state, name, side }: { state: ScoreState; name: (id: stri
 
   return (
     <div className="score-status flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-2xl bg-surface px-4" aria-live="polite">
-      <p className="truncate text-sm font-semibold">
+      <p key={server} className="pk-text-swap truncate text-sm font-semibold">
         <span className="text-muted">Server </span>
         {server}
       </p>
-      {flag && <span className={`shrink-0 rounded-full px-3 py-1 text-[0.8125rem] font-bold ${flag.tone}`}>{flag.text}</span>}
+      {flag && <span key={flag.text} className={`pk-text-swap shrink-0 rounded-full px-3 py-1 text-[0.8125rem] font-bold ${flag.tone}`}>{flag.text}</span>}
     </div>
   )
 }
@@ -259,7 +261,7 @@ function TeamPanel({
       </span>
       <span
         key={bump}
-        className="score-number numeric relative animate-[pop_220ms_ease-out] leading-[0.8] font-semibold"
+        className="score-number numeric relative animate-[pop_220ms_var(--ease-snap)] leading-[0.8] font-semibold"
       >
         {score}
       </span>
@@ -338,7 +340,7 @@ function CorrectSheet({
       <div className="grid grid-cols-2 gap-2">
         {(['A', 'B'] as const).map((t) => (
           <button key={t} aria-pressed={team === t} onClick={() => { setTeam(t); setServer(state.teams[t][0] ?? '') }}
-            className={`min-h-11 rounded-xl font-bold ${team === t ? 'bg-ball text-ink' : 'bg-raised'}`}>
+            className={`pressable min-h-11 rounded-xl font-bold ${team === t ? 'bg-ball text-ink' : 'bg-raised'}`}>
             {side(t)}
           </button>
         ))}
@@ -349,13 +351,13 @@ function CorrectSheet({
           <div className="grid grid-cols-2 gap-2">
             {roster.map((p) => (
               <button key={p} aria-pressed={server === p} onClick={() => setServer(p)}
-                className={`min-h-11 truncate rounded-xl px-2 font-bold ${server === p ? 'bg-chalk text-court' : 'bg-raised'}`}>
+                className={`pressable min-h-11 truncate rounded-xl px-2 font-bold ${server === p ? 'bg-chalk text-court' : 'bg-raised'}`}>
                 {name(p)}
               </button>
             ))}
             {([1, 2] as const).map((n) => (
               <button key={n} aria-pressed={num === n} onClick={() => setNum(n)}
-                className={`min-h-11 rounded-xl font-bold ${num === n ? 'bg-chalk text-court' : 'bg-raised'}`}>
+                className={`pressable min-h-11 rounded-xl font-bold ${num === n ? 'bg-chalk text-court' : 'bg-raised'}`}>
                 Server {n}
               </button>
             ))}
@@ -383,9 +385,9 @@ function Stepper({ label, value, onChange }: { label: string; value: number; onC
     <div className="rounded-2xl bg-raised p-3 text-center">
       <p className="text-sm font-semibold text-muted">{label}</p>
       <div className="mt-1 flex items-center justify-between">
-        <button className="size-11 rounded-full bg-surface text-2xl font-bold" aria-label={`${label} minus one`} onClick={() => onChange(Math.max(0, value - 1))}>−</button>
-        <span className="numeric text-5xl font-semibold" aria-live="polite">{value}</span>
-        <button className="size-11 rounded-full bg-surface text-2xl font-bold" aria-label={`${label} plus one`} onClick={() => onChange(Math.min(99, value + 1))}>+</button>
+        <button className="pressable size-11 rounded-full bg-surface text-2xl font-bold" aria-label={`${label} minus one`} onClick={() => onChange(Math.max(0, value - 1))}>−</button>
+        <span key={value} className="numeric animate-[pop_180ms_var(--ease-snap)] text-5xl font-semibold" aria-live="polite">{value}</span>
+        <button className="pressable size-11 rounded-full bg-surface text-2xl font-bold" aria-label={`${label} plus one`} onClick={() => onChange(Math.min(99, value + 1))}>+</button>
       </div>
     </div>
   )

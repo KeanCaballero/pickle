@@ -40,7 +40,9 @@ export function RankingsPage() {
         onChange={(t) => setParams(t === 'overall' ? {} : { group: t }, { replace: true })}
         tabs={[{ id: 'overall', label: 'Overall' }, ...(groups ?? []).map((g) => ({ id: g.id, label: g.name }))]} />
       <div role="tabpanel" id={`rank-panel-${groupId ?? 'overall'}`} aria-labelledby={`rank-${groupId ?? 'overall'}`}>
-        {groupId ? <GroupBoard key={groupId} groupId={groupId} pick={pick} wide={wide} /> : <OverallBoard pick={pick} wide={wide} />}
+        <div key={groupId ?? 'overall'} className="pk-stage-item">
+          {groupId ? <GroupBoard key={groupId} groupId={groupId} pick={pick} wide={wide} /> : <OverallBoard pick={pick} wide={wide} />}
+        </div>
       </div>
       <FindGroupCard reason="Join or start a group to play and get ranked." />
     </div>
@@ -158,7 +160,7 @@ export function GroupBoard({ groupId, pick, wide = false }: { groupId: string; p
           <ul className="flex flex-wrap gap-2">
             {unranked.map((p) => (
               <li key={p.id}>
-                <Link to={`/players/${p.id}`} className="flex items-center gap-2 rounded-full bg-surface py-1 pr-4 pl-1 text-sm font-bold hover:bg-raised">
+                <Link to={`/players/${p.id}`} className="pressable flex items-center gap-2 rounded-full bg-surface py-1 pr-4 pl-1 text-sm font-bold hover:bg-raised">
                   <Avatar avatar={p.avatar} size="sm" /> {p.display_name}
                 </Link>
               </li>
@@ -173,7 +175,7 @@ export function GroupBoard({ groupId, pick, wide = false }: { groupId: string; p
             {seasons.past.map((s) => (
               <li key={s.id}>
                 <button type="button" aria-pressed={season === s.id} onClick={() => setChoice(s.id)}
-                  className={`flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-2 text-left ${season === s.id ? 'bg-raised ring-2 ring-accent' : 'bg-surface hover:bg-raised'}`}>
+                  className={`pressable flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-2 text-left ${season === s.id ? 'bg-raised ring-2 ring-accent' : 'bg-surface hover:bg-raised'}`}>
                   <span className="font-semibold">{seasonLabel(s.id)}</span>
                   <span className="ml-auto flex min-w-0 items-center gap-2 text-sm text-muted">
                     {s.champion ? <><Crown aria-hidden className="size-4 shrink-0 text-accent" /><span className="truncate font-semibold text-text">{s.champion.player.display_name}</span></> : 'No champion'}
@@ -192,7 +194,7 @@ function ChampionCard({ season, groupName, auraTier }: { season: { id: string; c
   const c = season.champion
   const [shareCard, setShareCard] = useState<ShareCardPayload | null>(null)
   return (
-    <section aria-labelledby="season-champion" data-champion className="mt-4 rounded-[var(--radius-panel)] bg-ball p-4 text-ink">
+    <section aria-labelledby="season-champion" data-champion className="pk-stage-item mt-4 rounded-[var(--radius-panel)] bg-ball p-4 text-ink">
       <div className="flex items-center justify-between gap-2">
         <h2 id="season-champion" className="flex items-center gap-2 text-sm font-bold"><Crown aria-hidden className="size-4" /> Champion, {seasonLabel(season.id)}</h2>
         {c && (
@@ -297,7 +299,7 @@ export function RankRow({ rank, player, rating, wins, losses, form, me, to, curr
         viewTransition
         data-rank-vfx={showVfx ? fxId : undefined}
         data-rank-aura={!showVfx && auraTier ? auraTier : undefined}
-        className={`relative grid min-h-16 grid-cols-[2rem_auto_minmax(0,1fr)_auto] items-center gap-3 overflow-hidden rounded-2xl px-4 py-2.5 transition-transform duration-150 hover:brightness-[1.03] ${surfaceClass} ${showVfx ? 'pk-vfx-stage' : ''} ${current ? 'outline-2 outline-offset-2 outline-accent' : ''}`}
+        className={`pk-row-interactive pk-card-hover relative grid min-h-16 grid-cols-[2rem_auto_minmax(0,1fr)_auto] items-center gap-3 overflow-hidden rounded-2xl px-4 py-2.5 ${surfaceClass} ${showVfx ? 'pk-vfx-stage' : ''} ${current ? 'outline-2 outline-offset-2 outline-accent' : ''}`}
       >
         {showVfx && (
           <>
