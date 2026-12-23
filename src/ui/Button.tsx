@@ -33,7 +33,17 @@ export function Button({ variant = 'primary', size = 'lg', loading, icon: Icon, 
   const cls = buttonClass(variant, size, className)
   const inner = (
     <>
-      {loading ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : Icon && <Icon className="pk-btn-ico size-5" aria-hidden />}
+      {loading ? (
+        <span key="loading" className="pk-icon-swap inline-flex">
+          <LoaderCircle className="size-5 animate-spin" aria-hidden />
+        </span>
+      ) : (
+        Icon && (
+          <span key="icon" className="pk-icon-swap inline-flex">
+            <Icon className="pk-btn-ico size-5" aria-hidden />
+          </span>
+        )
+      )}
       {children}
     </>
   )

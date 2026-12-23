@@ -394,6 +394,9 @@
     border: 1.5px solid var(--color-line);
     color: var(--color-chalk);
     font-size: 1.0625rem;
+    transition:
+      border-color var(--dur-short) var(--ease-snap),
+      background-color var(--dur-short) var(--ease-snap);
   }
   .field:focus {
     border-color: var(--color-accent);
@@ -472,10 +475,89 @@
       z-index: 10;
     }
   }
+
+  /* Crossfade icons with blur (button loading/idle, kudos check, status icons). */
+  .pk-icon-swap {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+    transition:
+      opacity 180ms var(--ease-snap),
+      transform 200ms var(--ease-snap),
+      filter 180ms var(--ease-snap);
+  }
+  @starting-style {
+    .pk-icon-swap {
+      opacity: 0;
+      transform: scale(0.84);
+      filter: blur(2px);
+    }
+  }
+
+  /* Text state swaps (status labels, toggle labels, PIN messages). */
+  .pk-text-swap {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+    transition:
+      opacity 180ms var(--ease-snap),
+      transform 200ms var(--ease-snap),
+      filter 180ms var(--ease-snap);
+  }
+  @starting-style {
+    .pk-text-swap {
+      opacity: 0;
+      transform: translateY(4px);
+      filter: blur(1.5px);
+    }
+  }
+
+  /* Stage the focus & skeleton handoff: gentle non-blocking section entrance. */
+  .pk-stage-item {
+    animation: pk-stage-in 240ms var(--ease-snap) both;
+    animation-delay: calc(var(--i, 0) * 35ms);
+  }
+
+  /* Pulse to confirm & check pop for selection feedback. */
+  .pk-confirm-pulse {
+    animation: pk-confirm 260ms var(--ease-snap);
+  }
+  .pk-check-pop {
+    animation: pk-check-in 220ms var(--ease-spring) both;
+  }
+
+  /* Subtle lift on interactive cards inside the app (fine pointers only). */
+  .pk-card-hover {
+    transition:
+      transform var(--dur-short) var(--ease-snap),
+      background-color var(--dur-short) var(--ease-snap);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pk-card-hover:hover {
+      transform: translateY(-1.5px);
+    }
+  }
 }
 
 @keyframes pk-shimmer {
   to { transform: translateX(100%); }
+}
+@keyframes pk-stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes pk-confirm {
+  0% { transform: scale(0.97); }
+  55% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+@keyframes pk-check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.65) rotate(-12deg);
+  }
 }
 
 /* Page changes fade through (View Transitions; browsers without it just swap). */
@@ -513,9 +595,16 @@
     display: none;
   }
   .pk-toast,
-  .pk-sheet-panel {
+  .pk-sheet-panel,
+  .pk-icon-swap,
+  .pk-text-swap {
     transform: none !important;
     filter: none !important;
+  }
+  .pk-stage-item,
+  .pk-confirm-pulse,
+  .pk-check-pop {
+    animation: none !important;
   }
 }
 
