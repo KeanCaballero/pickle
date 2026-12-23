@@ -131,6 +131,9 @@ const NAV_IDS = NAV.map((l) => l.id)
 function Hero() {
   return (
     <section className="relative mx-auto grid max-w-6xl items-center gap-8 px-5 pt-8 pb-16 sm:gap-12 lg:grid-cols-[1.08fr_1fr] lg:pt-16 lg:pb-24">
+      <span aria-hidden className="brand-display pointer-events-none absolute -top-2 left-1/2 -z-10 -translate-x-1/2 text-[34vw] leading-none text-surface lg:text-[22rem]">
+        PICKLE
+      </span>
       <div>
         <h1 data-animate="hero-heading" className="brand-display text-[clamp(2.25rem,8vw,3.5rem)] lg:text-[clamp(2.85rem,4.4vw,4.35rem)]">
           <span className="hero-line block whitespace-nowrap" style={at(0)}>Score every rally.</span>

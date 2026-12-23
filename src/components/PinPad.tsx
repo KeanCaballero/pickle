@@ -66,11 +66,11 @@ export function PinPad({ value, onChange, length = 6, label, state = 'idle', mes
 
       <div className="mt-3 flex min-h-9 items-center justify-center">
         {error && message ? (
-          <p role="alert" className="inline-flex items-center gap-2 rounded-2xl border border-fault/30 bg-fault/10 px-4 py-1.5 text-[0.8125rem] font-semibold text-fault">
+          <p key={`err-${message}`} role="alert" className="pk-text-swap inline-flex items-center gap-2 rounded-2xl border border-fault/30 bg-fault/10 px-4 py-1.5 text-[0.8125rem] font-semibold text-fault">
             <AlertCircle className="size-4 shrink-0" aria-hidden /> {message}
           </p>
         ) : busy ? (
-          <p role="status" className="inline-flex items-center gap-2 rounded-2xl border border-line bg-surface px-4 py-1.5 text-[0.8125rem] font-semibold">
+          <p key="busy" role="status" className="pk-text-swap inline-flex items-center gap-2 rounded-2xl border border-line bg-surface px-4 py-1.5 text-[0.8125rem] font-semibold">
             <span className="size-3.5 animate-spin rounded-full border-2 border-accent border-t-transparent" aria-hidden /> Checking your PIN…
           </p>
         ) : value.length > 0 ? (

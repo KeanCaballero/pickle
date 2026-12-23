@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useKudos } from '../app/kudos'
 import type { PlayerRow } from '../db/schema'
@@ -68,7 +69,7 @@ export function KudosSheet({ open, onClose, matchId, fromId, recipientIds, playe
                   setWho(pid)
                   setSavedNotice(false)
                 }}
-                className={`flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm font-semibold ${
+                className={`pressable flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm font-semibold ${
                   active ? 'border-accent bg-ball text-ink' : 'border-line bg-surface text-text hover:bg-raised'
                 }`}
               >
@@ -103,22 +104,25 @@ export function KudosSheet({ open, onClose, matchId, fromId, recipientIds, playe
                   type="button"
                   aria-pressed={picked}
                   onClick={() => toggle(t.id)}
-                  className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-colors ${
-                    picked ? 'border-accent bg-ball text-ink' : 'border-line bg-surface text-text hover:bg-raised'
+                  className={`pressable flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-colors ${
+                    picked ? 'pk-confirm-pulse border-accent bg-ball text-ink' : 'border-line bg-surface text-text hover:bg-raised'
                   }`}
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block font-bold">{t.label}</span>
                     <span className={`block text-xs ${picked ? 'text-ink/80' : 'text-muted'}`}>{t.description}</span>
                   </span>
-                  <span className="shrink-0 text-xs font-bold">{picked ? 'Picked' : 'Give'}</span>
+                  <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold">
+                    {picked && <Check className="pk-check-pop size-3.5" strokeWidth={3} aria-hidden />}
+                    {picked ? 'Picked' : 'Give'}
+                  </span>
                 </button>
               </li>
             )
           })}
         </ul>
 
-        {savedNotice && <p role="status" className="text-center text-xs font-semibold text-accent">Kudos saved to their profile.</p>}
+        {savedNotice && <p role="status" className="pk-text-swap text-center text-xs font-semibold text-accent">Kudos saved to their profile.</p>}
         <Button className="w-full" onClick={onClose}>Done</Button>
       </div>
     </Sheet>

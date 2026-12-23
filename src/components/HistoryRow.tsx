@@ -29,5 +29,5 @@ export function HistoryRow({ item, pid, nameOf, linked, tournament = false }: { 
     </>
   )
   const cls = 'grid min-h-15 grid-cols-[auto_1fr_auto] items-center gap-3 rounded-2xl bg-surface px-4 py-2.5'
-  return linked ? <Link to={`/matches/${item.match.id}`} viewTransition className={`${cls} hover:bg-raised`}>{body}</Link> : <div className={cls}>{body}</div>
+  return linked ? <Link to={`/matches/${item.match.id}`} viewTransition className={`pk-row-interactive pk-card-hover ${cls} hover:bg-raised`}>{body}</Link> : <div className={cls}>{body}</div>
 }
