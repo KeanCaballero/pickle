@@ -125,9 +125,9 @@ export function PageHeader({ title, back, action, status }: { title: string; bac
               tabIndex={collapsed ? 0 : -1}
               aria-label={`Scroll to top of ${title}`}
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="pressable min-w-0 flex-1 truncate rounded-full px-2 py-2 text-center text-[0.9375rem] font-semibold tracking-[-0.01em] text-text"
+              className="pressable inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-full px-2 text-center text-[0.9375rem] font-semibold tracking-[-0.01em] text-text"
             >
-              <span aria-hidden="true">{title}</span>
+              <span aria-hidden="true" className="truncate">{title}</span>
             </button>
 
             {inAppShell ? (
@@ -197,7 +197,7 @@ export function ActionBar({ children }: { children: ReactNode }) {
   return (
     <div
       className={`fixed inset-x-3 z-10 rounded-[1.5rem] border border-line/85 bg-surface/94 px-4 py-2.5 shadow-[var(--pk-shadow-pill)] backdrop-blur-xl transition-[bottom] duration-200 ease-snap md:inset-x-auto md:right-0 md:bottom-0 md:left-[5.75rem] md:rounded-none md:border-x-0 md:border-b-0 md:bg-page/95 md:px-5 md:py-3 md:pb-[max(0.75rem,env(safe-area-inset-bottom))] md:shadow-none ${
-        condensed ? 'bottom-[calc(4.65rem+env(safe-area-inset-bottom))]' : 'bottom-[calc(5.65rem+env(safe-area-inset-bottom))]'
+        condensed ? 'bottom-[calc(5.85rem+env(safe-area-inset-bottom))]' : 'bottom-[calc(6.75rem+env(safe-area-inset-bottom))]'
       }`}
     >
       <div className="mx-auto flex max-w-[540px] gap-2 md:max-w-[720px]">{children}</div>

@@ -114,8 +114,14 @@ export function PickTeamsPage() {
                 const p = byId.get(teams[team][i] ?? '')
                 return (
                   <li key={i} className="flex min-h-9 items-center gap-2 font-semibold">
-                    {p ? <>{p.avatar} <span className="truncate">{p.display_name}</span></> : <span className="opacity-50">Empty</span>}
-                    {i === 0 && p && <span className="ml-auto text-[0.8125rem] opacity-70">Serves</span>}
+                    {p ? (
+                      <>{p.avatar} <span className="truncate">{p.display_name}</span></>
+                    ) : (
+                      <span className={team === 'A' ? 'text-ink/75' : 'text-muted'}>Empty</span>
+                    )}
+                    {i === 0 && p && (
+                      <span className={`ml-auto text-[0.8125rem] ${team === 'A' ? 'text-ink/80' : 'text-muted'}`}>Serves</span>
+                    )}
                   </li>
                 )
               })}

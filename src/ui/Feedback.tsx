@@ -57,7 +57,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={show}>
       {children}
-      <div role="status" className="pointer-events-none fixed inset-x-4 bottom-[calc(5.85rem+env(safe-area-inset-bottom))] z-50 flex justify-center md:bottom-6">
+      <div role="status" className="pointer-events-none fixed inset-x-4 bottom-[calc(6.85rem+env(safe-area-inset-bottom))] z-50 flex justify-center md:bottom-6">
         {text && <p key={text} className="pk-toast rounded-full bg-text px-4 py-3 text-[0.9375rem] font-semibold text-page shadow-lg">{text}</p>}
       </div>
     </ToastCtx.Provider>

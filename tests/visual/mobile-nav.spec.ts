@@ -35,13 +35,15 @@ async function touchSwipe(
         const tx = a.x + (b.x - a.x) * p
         const ty = a.y + (b.y - a.y) * p
         const tm = mkTouch(tx, ty)
-        target.dispatchEvent(
+        const moveTarget = target.isConnected ? target : document.body
+        moveTarget.dispatchEvent(
           new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [tm], targetTouches: [tm], changedTouches: [tm] }),
         )
         await new Promise((r) => setTimeout(r, 14))
       }
       const te = mkTouch(b.x, b.y)
-      target.dispatchEvent(
+      const endTarget = target.isConnected ? target : document.body
+      endTarget.dispatchEvent(
         new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [te] }),
       )
     },
@@ -171,31 +173,50 @@ test.describe('AAA Mobile Navigation (10 features)', () => {
     await seedDemo(page)
     await page.goto('/home')
     await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    await page.evaluate(() => document.fonts.ready)
 
-    // 7. Long-press (contextmenu / hold) on Play tab opens contextual popover inside viewport
-    const playTab = page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Play' })
-    const playBox = (await playTab.boundingBox())!
-    await page.evaluate(({ x, y }) => {
-      const el = document.elementFromPoint(x, y)
-      el?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: x, clientY: y, pointerId: 7, pointerType: 'touch', button: 0 }))
-    }, { x: playBox.x + playBox.width / 2, y: playBox.y + playBox.height / 2 })
-    await page.waitForTimeout(430)
-    await page.evaluate(({ x, y }) => {
-      const el = document.elementFromPoint(x, y)
-      el?.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: x, clientY: y, pointerId: 7, pointerType: 'touch', button: 0 }))
-    }, { x: playBox.x + playBox.width / 2, y: playBox.y + playBox.height / 2 })
+    // 7. Long-press on Home (left edge), Play, and Me (right edge) — none clip off screen
+    const vp = page.viewportSize()!
+    for (const [tabName, menuName] of [
+      ['Home', 'Home shortcuts'],
+      ['Me', 'Me shortcuts'],
+      ['Play', 'Play shortcuts'],
+    ] as const) {
+      const tab = page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: tabName, exact: true })
+      const box = (await tab.boundingBox())!
+      await page.evaluate(({ x, y }) => {
+        const el = document.elementFromPoint(x, y)
+        el?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: x, clientY: y, pointerId: 7, pointerType: 'touch', button: 0 }))
+      }, { x: box.x + box.width / 2, y: box.y + box.height / 2 })
+      await page.waitForTimeout(430)
+      await page.evaluate(({ x, y }) => {
+        const el = document.elementFromPoint(x, y)
+        el?.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: x, clientY: y, pointerId: 7, pointerType: 'touch', button: 0 }))
+      }, { x: box.x + box.width / 2, y: box.y + box.height / 2 })
+
+      const pop = page.getByRole('menu', { name: menuName })
+      await expect(pop).toBeVisible()
+      const popBox = (await pop.boundingBox())!
+      expect(popBox.x).toBeGreaterThanOrEqual(4)
+      expect(popBox.x + popBox.width).toBeLessThanOrEqual(vp.width - 4)
+      if (tabName !== 'Play') {
+        await page.keyboard.press('Escape')
+        await expect(pop).toBeHidden()
+      }
+    }
 
     const popover = page.getByRole('menu', { name: 'Play shortcuts' })
-    await expect(popover).toBeVisible()
-    const popBox = (await popover.boundingBox())!
-    const vp = page.viewportSize()!
-    expect(popBox.x).toBeGreaterThanOrEqual(4)
-    expect(popBox.x + popBox.width).toBeLessThanOrEqual(vp.width - 4)
     await expectAccessible(page)
 
     // Dismiss popover via Pick teams shortcut -> navigates cleanly
     await popover.getByRole('menuitem', { name: /Pick teams manually/i }).click()
     await expect(page).toHaveURL(/\/play\/pick$/)
+
+    // Verify ActionBar clears the Floating Pill cleanly on /play/pick
+    const pillBox = (await page.locator('.pk-floating-pill').boundingBox())!
+    const actionBox = (await page.locator('main div.fixed').boundingBox())!
+    expect(actionBox.y + actionBox.height).toBeLessThanOrEqual(pillBox.y - 4)
 
     // 8. Bar becomes a menu: tap grip handle to morph floating pill upward
     await page.locator('[data-pill-handle]').click()
@@ -213,10 +234,14 @@ test.describe('AAA Mobile Navigation (10 features)', () => {
     const groupId = await seedDemo(page)
     await page.goto('/home')
     await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    await page.evaluate(() => document.fonts.ready)
+    await page.waitForTimeout(200)
 
     // 6. Swipe left on Home -> switches to Play tab
     await touchSwipe(page, { x: 300, y: 420 }, { x: 110, y: 425 })
     await expect(page).toHaveURL(/\/play$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Roulette' })).toBeVisible()
 
     // Swipe right on Play -> switches back to Home tab
     await touchSwipe(page, { x: 90, y: 420 }, { x: 280, y: 422 })

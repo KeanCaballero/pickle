@@ -313,8 +313,8 @@ function ThumbSearchSheetContent() {
         }`}
       >
         {/* Top results viewport: scrollable above the thumb-anchored search bar */}
-        <div className="flex items-center justify-between gap-2 border-b border-line/70 px-4 pt-3.5 pb-2.5">
-          <div role="tablist" aria-label="Search filter" className="flex flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none]">
+        <div className="flex items-center justify-between gap-2 border-b border-line/70 px-3 pt-3 pb-2.5">
+          <div role="tablist" aria-label="Search filter" className="flex flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
             {scopes.map(([id, label]) => {
               const on = scope === id
               return (
@@ -324,7 +324,7 @@ function ThumbSearchSheetContent() {
                   role="tab"
                   aria-selected={on}
                   onClick={() => setScope(id)}
-                  className={`pk-tab min-h-11 shrink-0 rounded-full px-3.5 text-[0.8125rem] font-semibold whitespace-nowrap ${
+                  className={`pk-tab min-h-11 min-w-11 shrink-0 rounded-full px-3 text-xs font-semibold whitespace-nowrap ${
                     on ? 'bg-ball text-ink' : 'bg-raised text-muted hover:text-text'
                   }`}
                 >
@@ -387,10 +387,12 @@ function ThumbSearchSheetContent() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onInputKeyDown}
-              placeholder="Search players, groups, games…"
+              placeholder="Search players, groups…"
               aria-label="Search players, groups, games"
               autoComplete="off"
-              className="min-h-12 w-full rounded-full border border-line bg-surface pr-11 pl-10 text-base text-text placeholder:text-muted focus:border-accent focus:outline-none"
+              className={`min-h-12 w-full rounded-full border border-line bg-surface pl-10 text-base text-text placeholder:text-muted focus:border-accent focus:outline-none ${
+                query.length > 0 ? 'pr-11' : 'pr-4'
+              }`}
             />
             {query.length > 0 && (
               <button

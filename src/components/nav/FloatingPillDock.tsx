@@ -357,8 +357,25 @@ export function FloatingPillDock() {
   const displayIdx = scrubIdx !== null ? scrubIdx : activeIdx
   const activeShortcutTab = shortcutIdx !== null ? PRIMARY_TABS[shortcutIdx] : null
   const activeShortcuts = activeShortcutTab ? shortcutsForTab[activeShortcutTab.to] : []
-  // Clamp horizontal popover anchor so Home (leftmost) and Me (rightmost) stay cleanly inside the viewport.
-  const popoverPercent = shortcutIdx !== null ? Math.min(78, Math.max(22, (shortcutIdx + 0.5) * 20)) : 50
+  // Edge-safe anchor classes & origin so popovers NEVER clip on 360px–430px phones.
+  const popoverPositionClass =
+    shortcutIdx === null
+      ? ''
+      : shortcutIdx <= 1
+        ? 'left-0'
+        : shortcutIdx === 2
+          ? 'left-1/2 -translate-x-1/2'
+          : 'right-0'
+  const popoverOrigin =
+    shortcutIdx === 0
+      ? '14% bottom'
+      : shortcutIdx === 1
+        ? '36% bottom'
+        : shortcutIdx === 2
+          ? '50% bottom'
+          : shortcutIdx === 3
+            ? '74% bottom'
+            : '90% bottom'
 
   return (
     <>
@@ -378,7 +395,9 @@ export function FloatingPillDock() {
         data-nav-dock=""
         data-condensed={condensed && !barMenuOpen ? 'true' : undefined}
         data-menu-open={barMenuOpen ? 'true' : undefined}
-        className="pointer-events-none fixed inset-x-2.5 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-[540px] items-end gap-2 md:pointer-events-auto md:inset-x-auto md:top-0 md:bottom-0 md:left-0 md:mx-0 md:w-[5.75rem] md:max-w-none md:flex-col md:items-stretch md:gap-0 md:border-r md:border-line md:bg-page/95 md:px-2 md:pt-[max(1.25rem,env(safe-area-inset-top))] md:pb-5 md:backdrop-blur-md"
+        className={`pointer-events-none fixed inset-x-2 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-[540px] gap-1.5 sm:inset-x-3 sm:gap-2 md:pointer-events-auto md:inset-x-auto md:top-0 md:bottom-0 md:left-0 md:mx-0 md:w-[5.75rem] md:max-w-none md:flex-col md:items-stretch md:gap-0 md:border-r md:border-line md:bg-page/95 md:px-2 md:pt-[max(1.25rem,env(safe-area-inset-top))] md:pb-5 md:backdrop-blur-md ${
+          barMenuOpen ? 'items-end' : 'items-center'
+        }`}
       >
         {/* Desktop brand mark */}
         <Link
@@ -413,21 +432,18 @@ export function FloatingPillDock() {
           onPointerCancel={finishPillGesture}
           className={`pk-floating-pill pointer-events-auto relative min-w-0 flex-1 border border-line/85 bg-surface/94 shadow-[var(--pk-shadow-pill)] backdrop-blur-2xl md:flex md:flex-1 md:flex-col md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none ${
             barMenuOpen
-              ? 'rounded-[1.85rem] px-2 pt-1.5 pb-1.5'
+              ? 'rounded-[1.85rem] px-2 pt-1 pb-1.5'
               : condensed
-                ? 'rounded-[1.75rem] px-1.5 py-1'
-                : 'rounded-[2rem] px-1.5 pt-1 pb-1.5'
+                ? 'rounded-[1.75rem] px-1 pt-0.5 pb-1'
+                : 'rounded-[2rem] px-1 pt-0.5 pb-1.5'
           }`}
         >
           {/* Feature 7: Long-press contextual shortcut popover anchored directly over the pressed tab */}
           {activeShortcutTab && shortcutIdx !== null && (
             <div
               data-shortcut-popover=""
-              style={{
-                left: `${popoverPercent}%`,
-                transformOrigin: `${((shortcutIdx + 0.5) * 20 - (popoverPercent - 28)) / 0.56}% bottom`,
-              }}
-              className="pk-shortcut-popover absolute bottom-full z-40 mb-3 w-[min(15.5rem,calc(100vw-1.5rem))] -translate-x-1/2 overflow-hidden rounded-[1.5rem] border border-line/90 bg-surface/98 p-1.5 shadow-[var(--pk-shadow-phone)] backdrop-blur-2xl md:hidden"
+              style={{ transformOrigin: popoverOrigin }}
+              className={`pk-shortcut-popover absolute bottom-full z-40 mb-3 w-[min(15.5rem,calc(100vw-1.5rem))] overflow-hidden rounded-[1.5rem] border border-line/90 bg-surface/98 p-1.5 shadow-[var(--pk-shadow-phone)] backdrop-blur-2xl md:hidden ${popoverPositionClass}`}
             >
               <div className="flex items-center justify-between pl-3 pr-1 py-0.5">
                 <span className="text-xs font-semibold text-muted">{activeShortcutTab.label} shortcuts</span>
@@ -468,7 +484,7 @@ export function FloatingPillDock() {
             </div>
           )}
 
-          {/* Feature 8: Tactile morph handle — tap or drag up to turn the floating pill into a full quick menu */}
+          {/* Feature 8: Tactile morph handle — WCAG 2.2 AA >=24px target height; tap or drag up to morph bar into menu */}
           <div className="flex justify-center md:hidden">
             <button
               type="button"
@@ -479,7 +495,7 @@ export function FloatingPillDock() {
                 if (performance.now() < suppressClickUntilRef.current) return
                 openBarMenu()
               }}
-              className="group flex h-4 w-24 touch-none items-center justify-center rounded-full focus-visible:outline-offset-0"
+              className="group flex h-6 w-28 touch-none items-center justify-center rounded-full focus-visible:outline-offset-0"
             >
               <span
                 aria-hidden="true"
@@ -655,8 +671,8 @@ export function FloatingPillDock() {
                       aria-current={on ? 'page' : undefined}
                       onClick={onTabClick}
                       onContextMenu={(e) => onTabContextMenu(e, idx)}
-                      className={`pk-nav-tab pressable flex flex-col items-center justify-center rounded-[1.5rem] px-0.5 text-xs font-semibold transition-[min-height,color] duration-200 ease-snap md:min-h-14 md:gap-1 md:rounded-2xl ${
-                        condensed && !barMenuOpen ? 'min-h-11 gap-0' : 'min-h-[3.35rem] gap-0.5'
+                      className={`pk-nav-tab pressable flex flex-col items-center justify-center rounded-[1.5rem] px-0 text-xs font-semibold transition-[min-height,color] duration-200 ease-snap md:min-h-14 md:gap-1 md:rounded-2xl md:px-0.5 ${
+                        condensed && !barMenuOpen ? 'min-h-11 gap-0' : 'min-h-[3.25rem] gap-0.5'
                       } ${
                         highlighted
                           ? 'text-text md:bg-raised md:shadow-[var(--pk-shadow)]'
@@ -670,7 +686,7 @@ export function FloatingPillDock() {
                         }`}
                       />
                       <span
-                        className={`pk-pill-label max-w-full truncate leading-tight transition-[opacity,max-height,transform] duration-200 ease-snap md:max-h-5 md:opacity-100 md:transform-none ${
+                        className={`pk-pill-label max-w-full truncate tracking-[-0.02em] leading-tight transition-[opacity,max-height,transform] duration-200 ease-snap md:max-h-5 md:tracking-normal md:opacity-100 md:transform-none ${
                           condensed && !barMenuOpen
                             ? 'max-h-0 -translate-y-1 overflow-hidden opacity-0'
                             : 'max-h-5 translate-y-0 opacity-100'
@@ -697,7 +713,7 @@ export function FloatingPillDock() {
             }}
             aria-label="Search"
             className={`pk-thumb-search pressable pointer-events-auto grid shrink-0 place-items-center rounded-full border border-line/85 bg-surface/94 text-text shadow-[var(--pk-shadow-pill)] backdrop-blur-2xl transition-[width,height,transform] duration-200 ease-snap hover:bg-raised md:hidden ${
-              condensed ? 'size-12' : 'size-[3.65rem]'
+              condensed ? 'size-12' : 'size-[3.25rem] sm:size-[3.5rem]'
             }`}
           >
             <Search className="size-5 text-accent" aria-hidden />

@@ -13,7 +13,8 @@ import { takePendingJoin } from './pendingJoin'
 function AppFrame() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const { condensed } = useMobileNav()
+  const { condensed, surface } = useMobileNav()
+  const overlayOpen = surface !== 'pill'
 
   // A join link opened before signing in resumes once someone is signed in.
   useEffect(() => {
@@ -23,11 +24,14 @@ function AppFrame() {
 
   return (
     <div className="min-h-dvh bg-page md:pl-[5.75rem]" data-nav-condensed={condensed ? 'true' : undefined}>
-      <div className="mx-auto flex min-h-dvh max-w-[560px] flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] md:max-w-[780px] lg:max-w-[1160px] lg:px-8">
+      <div
+        inert={overlayOpen || undefined}
+        className="mx-auto flex min-h-dvh max-w-[560px] flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] md:max-w-[780px] lg:max-w-[1160px] lg:px-8"
+      >
         <div className="flex justify-end empty:hidden">
           <SyncIndicator />
         </div>
-        <main className="flex-1 pb-[calc(9.5rem+env(safe-area-inset-bottom))] md:pb-20">
+        <main className="flex-1 pb-[calc(10.75rem+env(safe-area-inset-bottom))] md:pb-20">
           <LoadError resetKey={pathname}>
             <Suspense fallback={<PageSkeleton />}>
               <Outlet />
