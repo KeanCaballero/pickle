@@ -2,6 +2,7 @@ import {
   Activity,
   Bell,
   ChevronRight,
+  CircleHelp,
   History,
   Inbox,
   ListOrdered,
@@ -30,6 +31,7 @@ import { useMyGroups } from '../../app/groups'
 import { useInbox } from '../../app/inbox'
 import { activePrimaryTabIndex, PRIMARY_TABS, useMobileNav, type PrimaryTabDef } from '../../app/navContext'
 import { useTheme, type ThemePref } from '../../app/theme'
+import { triggerAppTourReplay } from '../../app/tourEvents'
 import { buzz } from '../../lib/vibration'
 import { Segmented } from '../../ui'
 import { TAB_ICONS } from './AnimatedNavIcons'
@@ -414,6 +416,7 @@ export function FloatingPillDock() {
         {/* Desktop quick search button (Cmd/Ctrl+K) */}
         <button
           type="button"
+          data-tour="quick-search"
           onClick={() => openSearch(false)}
           aria-label="Search"
           title="Quick search (Ctrl+K)"
@@ -426,6 +429,7 @@ export function FloatingPillDock() {
         {/* Floating Pill (mobile) / Primary Nav Rail (desktop) */}
         <div
           ref={pillRef}
+          data-tour="primary-nav"
           onPointerDown={onPillPointerDown}
           onPointerMove={onPillPointerMove}
           onPointerUp={finishPillGesture}
@@ -616,7 +620,7 @@ export function FloatingPillDock() {
                 </div>
               )}
 
-              {/* Quick controls row: Search + Theme */}
+              {/* Quick controls row: Search + Tutorial + Theme */}
               <div className="mt-3 flex items-center gap-2 border-t border-line/70 pt-3">
                 <button
                   type="button"
@@ -625,6 +629,19 @@ export function FloatingPillDock() {
                   className="pressable grid size-11 shrink-0 place-items-center rounded-full bg-raised text-text hover:bg-line"
                 >
                   <Search className="size-5 text-accent" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    buzz(8)
+                    closeOverlay()
+                    triggerAppTourReplay()
+                  }}
+                  aria-label="Start app tutorial"
+                  title="App tutorial"
+                  className="pressable grid size-11 shrink-0 place-items-center rounded-full bg-raised text-text hover:bg-line"
+                >
+                  <CircleHelp className="size-5 text-accent" aria-hidden />
                 </button>
                 <Segmented<ThemePref>
                   label="Quick appearance"
@@ -707,6 +724,7 @@ export function FloatingPillDock() {
           <button
             type="button"
             data-thumb-search=""
+            data-tour="quick-search"
             onClick={() => {
               buzz(8)
               openSearch(false)
@@ -738,6 +756,18 @@ export function FloatingPillDock() {
           </span>
           Inbox
         </Link>
+
+        {/* Desktop rail Tutorial (?) button */}
+        <button
+          type="button"
+          onClick={triggerAppTourReplay}
+          aria-label="App tutorial"
+          title="Interactive app tutorial"
+          className="pressable mt-1 hidden min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs font-semibold text-muted transition-colors hover:bg-surface hover:text-text md:flex"
+        >
+          <CircleHelp className="size-5" aria-hidden />
+          Guide
+        </button>
       </div>
     </>
   )

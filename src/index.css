@@ -648,6 +648,42 @@
     }
   }
 
+  /* Interactive Live Spotlight Tutorial (AppTour) */
+  .pk-tour-ring {
+    transition:
+      top 220ms var(--ease-snap),
+      left 220ms var(--ease-snap),
+      width 220ms var(--ease-snap),
+      height 220ms var(--ease-snap);
+  }
+  .pk-tour-card {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition:
+      opacity 180ms var(--ease-snap),
+      transform 220ms var(--ease-snap);
+  }
+  @starting-style {
+    .pk-tour-card {
+      opacity: 0;
+      transform: translateY(8px) scale(0.95);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pk-tour-ring {
+      transition: none;
+    }
+    .pk-tour-card {
+      transition: opacity 160ms ease;
+    }
+    @starting-style {
+      .pk-tour-card {
+        opacity: 0;
+        transform: none;
+      }
+    }
+  }
+
   /* Feature 3: Micro-choreographed animated SVG navigation icons */
   .pk-anim-ico * {
     transform-box: fill-box;

@@ -2,6 +2,7 @@ import {
   Activity,
   Bell,
   ChevronRight,
+  CircleHelp,
   History,
   Inbox,
   LogOut,
@@ -22,6 +23,7 @@ import { activePrimaryTabIndex, PRIMARY_TABS, useMobileNav } from '../../app/nav
 import { useOverall } from '../../app/overallHooks'
 import { useSession } from '../../app/session'
 import { useTheme, type ThemePref } from '../../app/theme'
+import { triggerAppTourReplay } from '../../app/tourEvents'
 import { turnOffAlerts } from '../../lib/push'
 import { buzz } from '../../lib/vibration'
 import { Segmented } from '../../ui'
@@ -305,6 +307,20 @@ function SideMenuDrawerContent() {
                 <Bell className="size-5" aria-hidden />
                 <span className="flex-1">Turn alerts</span>
               </Link>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  buzz(8)
+                  closeOverlay()
+                  triggerAppTourReplay()
+                }}
+                className="pk-row-interactive flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 text-left font-semibold text-muted hover:bg-raised/60 hover:text-text"
+              >
+                <CircleHelp className="size-5 text-accent" aria-hidden />
+                <span className="flex-1">App tutorial</span>
+              </button>
             </li>
             {admin && (
               <li>

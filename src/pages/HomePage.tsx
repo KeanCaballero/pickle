@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Bell, Plus, Trophy } from 'lucide-react'
-import { useState, type CSSProperties } from 'react'
+import { Bell, CircleHelp, Plus, Trophy } from 'lucide-react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useUnread } from '../app/activity'
 import { FindGroupCard, GroupChoiceSheet, useMyGroups } from '../app/groups'
@@ -9,6 +9,7 @@ import { buildGroupLeague } from '../app/league'
 import { useMyGames } from '../app/myGames'
 import { useOverall } from '../app/overallHooks'
 import { useSession } from '../app/session'
+import { triggerAppTourReplay, WELCOME_REPLAY_EVENT } from '../app/tourEvents'
 import { useTournamentMatchIds } from '../app/tournaments'
 import { HistoryRow } from '../components/HistoryRow'
 import { NextGameCard } from '../components/GameBits'
@@ -42,6 +43,13 @@ export function HomePage() {
   const games = useMyGames()
   const [showAllLive, setShowAllLive] = useState(false)
   const [tourOpen, setTourOpen] = useState(() => !!playerId && !hasSeenOnboarding(playerId))
+  const [manualWelcomeOpen, setManualWelcomeOpen] = useState(false)
+
+  useEffect(() => {
+    const onWelcome = () => setManualWelcomeOpen(true)
+    window.addEventListener(WELCOME_REPLAY_EVENT, onWelcome)
+    return () => window.removeEventListener(WELCOME_REPLAY_EVENT, onWelcome)
+  }, [])
 
   const live = useLiveQuery(async () => {
     const me = playerId ?? ''
@@ -81,26 +89,35 @@ export function HomePage() {
       <PageHeader
         title={`${greeting()}, ${player?.display_name ?? ''}`}
         status={
-          <span className="flex items-center gap-2">
-            <BrandIcon className="size-7" />
+          <span className="flex items-center gap-1.5 sm:gap-2">
+            <BrandIcon className="size-7 shrink-0" />
             <span className="text-[0.8125rem] font-semibold text-muted">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
+            {playerId && <TourHelpButton />}
             {playerId && <ActivityBell />}
           </span>
         }
-        action={<Button size="md" icon={Plus} to="/play" className="shrink-0 px-4">New match</Button>}
+        action={
+          <span data-tour="new-match" className="inline-flex shrink-0">
+            <Button size="md" icon={Plus} to="/play" className="shrink-0 px-4">New match</Button>
+          </span>
+        }
       />
 
       <GroupChoiceSheet />
       {playerId && (
         <OnboardingWalkthrough
-          open={tourOpen && !!groups && groups.length > 0 && !!games && games.length === 0}
+          open={manualWelcomeOpen || (tourOpen && !!groups && groups.length > 0 && !!games && games.length === 0)}
           playerId={playerId}
-          onClose={() => setTourOpen(false)}
+          onClose={() => {
+            setTourOpen(false)
+            setManualWelcomeOpen(false)
+          }}
+          onStartInteractiveTour={triggerAppTourReplay}
         />
       )}
 
       <div className="lg:mt-2 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
-        <div className="min-w-0 lg:col-span-7">
+        <div data-tour="home-overview" className="min-w-0 lg:col-span-7">
           {playerId && groups && games && (
             <QuickStartCard
               playerId={playerId}
@@ -108,7 +125,7 @@ export function HomePage() {
               firstGroupId={groups[0]?.id ?? null}
               maxGroupMembers={Math.max(0, ...(cards ?? []).map((c) => c.members))}
               matchCount={games.length}
-              onReplayTour={() => setTourOpen(true)}
+              onReplayTour={triggerAppTourReplay}
             />
           )}
           {games && games.length > 0 && record && (
@@ -205,11 +222,26 @@ export function HomePage() {
   )
 }
 
+function TourHelpButton() {
+  return (
+    <button
+      type="button"
+      data-tour="tour-help"
+      onClick={triggerAppTourReplay}
+      aria-label="App tutorial"
+      title="Interactive app tutorial"
+      className="pressable grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-text"
+    >
+      <CircleHelp className="size-5" aria-hidden />
+    </button>
+  )
+}
+
 function ActivityBell() {
   const unread = useUnread()
   return (
-    <Link to="/activity" viewTransition aria-label={unread ? 'Activity, new' : 'Activity'}
-      className="pressable relative grid size-11 place-items-center rounded-full text-muted hover:bg-raised hover:text-text">
+    <Link to="/activity" viewTransition data-tour="activity-bell" aria-label={unread ? 'Activity, new' : 'Activity'}
+      className="pressable relative grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-text">
       <Bell className="size-5" aria-hidden />
       {unread && <span aria-hidden className="absolute top-2.5 right-2.5 size-2.5 rounded-full border-2 border-page bg-accent" />}
     </Link>

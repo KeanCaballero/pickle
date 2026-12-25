@@ -1,9 +1,13 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { MobileNavProvider } from '../../src/app/navContext'
+import { SessionProvider } from '../../src/app/session'
+import { triggerAppTourReplay, WELCOME_REPLAY_EVENT } from '../../src/app/tourEvents'
+import { AppTour } from '../../src/components/AppTour'
 import { OnboardingWalkthrough, QuickStartCard } from '../../src/components/OnboardingFlow'
-import { computeQuickStart } from '../../src/domain/onboarding'
+import { APP_TOUR_STEPS, computeQuickStart } from '../../src/domain/onboarding'
 import { buildPlayerDataExport, exportFilename, loadPrivacySettings, savePrivacySettings } from '../../src/domain/privacy'
 
 beforeEach(() => {
@@ -61,6 +65,68 @@ describe('M28 First-Time Player Onboarding & Quick Start', () => {
     expect(screen.getByText('1/4')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Dismiss quick start' }))
     expect(screen.queryByText('Quick start')).not.toBeInTheDocument()
+  })
+
+  it('launches the 6-step interactive spotlight tutorial via triggerAppTourReplay and steps through all slides', async () => {
+    const user = userEvent.setup()
+    const onWelcome = vi.fn()
+    window.addEventListener(WELCOME_REPLAY_EVENT, onWelcome)
+
+    render(
+      <MemoryRouter initialEntries={['/home']}>
+        <SessionProvider>
+          <MobileNavProvider>
+            <div data-tour="new-match">New match</div>
+            <AppTour />
+          </MobileNavProvider>
+        </SessionProvider>
+      </MemoryRouter>,
+    )
+
+    expect(screen.queryByRole('dialog', { name: 'PICKLE interactive tutorial' })).not.toBeInTheDocument()
+
+    act(() => {
+      triggerAppTourReplay()
+    })
+
+    const dialog = await screen.findByRole('dialog', { name: 'PICKLE interactive tutorial' })
+    expect(within(dialog).getByText(APP_TOUR_STEPS[0]!.title)).toBeInTheDocument()
+
+    for (let i = 1; i < APP_TOUR_STEPS.length; i++) {
+      await user.click(within(dialog).getByRole('button', { name: /Next/i }))
+      expect(within(dialog).getByText(APP_TOUR_STEPS[i]!.title)).toBeInTheDocument()
+    }
+
+    await user.click(within(dialog).getByRole('button', { name: /Back/i }))
+    expect(within(dialog).getByText(APP_TOUR_STEPS[APP_TOUR_STEPS.length - 2]!.title)).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: /Next/i }))
+    await user.click(within(dialog).getByRole('button', { name: /Got it!/i }))
+    expect(screen.queryByRole('dialog', { name: 'PICKLE interactive tutorial' })).not.toBeInTheDocument()
+
+    // Reopen and verify quick switch to Welcome tour
+    act(() => {
+      triggerAppTourReplay()
+    })
+    const reopened = await screen.findByRole('dialog', { name: 'PICKLE interactive tutorial' })
+    await user.click(within(reopened).getByRole('button', { name: /Welcome tour/i }))
+    await new Promise((r) => setTimeout(r, 180))
+    expect(onWelcome).toHaveBeenCalledTimes(1)
+    window.removeEventListener(WELCOME_REPLAY_EVENT, onWelcome)
+  })
+
+  it('offers Live tour handoff on the final slide of OnboardingWalkthrough', async () => {
+    const user = userEvent.setup()
+    const onStartLive = vi.fn()
+    render(
+      <OnboardingWalkthrough open playerId="p2" onClose={() => {}} onStartInteractiveTour={onStartLive} />,
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Welcome to PICKLE' })
+    await user.click(within(dialog).getByRole('button', { name: 'Next' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Next' }))
+    await user.click(within(dialog).getByRole('button', { name: /Live tour/i }))
+    await new Promise((r) => setTimeout(r, 180))
+    expect(onStartLive).toHaveBeenCalledTimes(1)
   })
 })
 

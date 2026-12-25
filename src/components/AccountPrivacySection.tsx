@@ -1,8 +1,9 @@
-import { Download, Eye, KeyRound, Shield, Sparkles, Trash2 } from 'lucide-react'
+import { CircleHelp, Download, Eye, KeyRound, Shield, Sparkles, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { auth } from '../app/auth'
 import { useSession } from '../app/session'
+import { triggerAppTourReplay } from '../app/tourEvents'
 import { db } from '../db/schema'
 import {
   buildPlayerDataExport,
@@ -87,6 +88,7 @@ export function AccountPrivacySection() {
       localStorage.removeItem(`pickle.fx.v1.${player!.id}`)
       localStorage.removeItem(`pickle.privacy.v1.${player!.id}`)
       localStorage.removeItem(`pickle.onboarding.seen.v1.${player!.id}`)
+      localStorage.removeItem(`pickle.apptour.seen.v1.${player!.id}`)
       localStorage.removeItem(`pickle.quickstart.dismissed.v1.${player!.id}`)
       await db.players.delete(player!.id).catch(() => {})
       signOut()
@@ -117,6 +119,13 @@ export function AccountPrivacySection() {
           subtitle="Download your profile and matches (JSON)"
         />
         <ListRow
+          onClick={triggerAppTourReplay}
+          leading={<CircleHelp className="size-5 text-muted" aria-hidden />}
+          title="Interactive app tutorial"
+          subtitle="6-step guided spotlight tour on Home"
+          chevron
+        />
+        <ListRow
           onClick={() => setTourOpen(true)}
           leading={<Sparkles className="size-5 text-muted" aria-hidden />}
           title="Replay welcome tour"
@@ -140,7 +149,12 @@ export function AccountPrivacySection() {
         </p>
       )}
 
-      <OnboardingWalkthrough open={tourOpen} playerId={player.id} onClose={() => setTourOpen(false)} />
+      <OnboardingWalkthrough
+        open={tourOpen}
+        playerId={player.id}
+        onClose={() => setTourOpen(false)}
+        onStartInteractiveTour={triggerAppTourReplay}
+      />
 
       <Sheet open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Profile visibility">
         {privacyOpen && (

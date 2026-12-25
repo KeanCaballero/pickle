@@ -20,10 +20,12 @@ export function OnboardingWalkthrough({
   open,
   playerId,
   onClose,
+  onStartInteractiveTour,
 }: {
   open: boolean
   playerId: string
   onClose: () => void
+  onStartInteractiveTour?: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [step, setStep] = useState(0)
@@ -57,9 +59,9 @@ export function OnboardingWalkthrough({
       aria-label="Welcome to PICKLE"
       onClose={finish}
       onClick={(e) => e.target === ref.current && finish()}
-      className="m-auto w-[min(94vw,24rem)] max-w-none bg-transparent p-0 text-text backdrop:bg-black/75 sm:w-[26rem]"
+      className="m-auto max-h-[92dvh] w-[min(94vw,24rem)] max-w-none overflow-y-auto bg-transparent p-0 text-text backdrop:bg-black/75 sm:w-[26rem]"
     >
-      <div className="relative overflow-hidden rounded-[2rem] border border-line bg-surface shadow-[var(--pk-shadow)]">
+      <div className="pk-tour-card relative overflow-hidden rounded-[2rem] border border-line bg-surface shadow-[var(--pk-shadow-phone)]">
         {/* Top Brand Bar */}
         <div className="flex items-center justify-between px-6 pt-5 pb-2">
           <span className="flex items-center gap-2">
@@ -114,18 +116,32 @@ export function OnboardingWalkthrough({
           >
             <path d="M0,0 L400,0 L400,6 Q200,32 0,6 Z" />
           </svg>
-          <div className="flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={finish}
-              className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold text-ink/75 transition-colors hover:bg-ink/10 hover:text-ink"
-            >
-              Skip
-            </button>
+          <div className="flex items-center justify-between gap-2">
+            {isLast && onStartInteractiveTour ? (
+              <button
+                type="button"
+                onClick={() => {
+                  finish()
+                  window.setTimeout(() => onStartInteractiveTour(), 140)
+                }}
+                className="pressable inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-bold text-ink/85 transition-colors hover:bg-ink/10 hover:text-ink"
+              >
+                <Sparkles className="size-4" aria-hidden />
+                Live tour
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={finish}
+                className="pressable inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold text-ink/75 transition-colors hover:bg-ink/10 hover:text-ink"
+              >
+                Skip
+              </button>
+            )}
             <button
               type="button"
               onClick={() => (isLast ? finish() : setStep((s) => s + 1))}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-[#f4f1e8] transition-transform active:scale-[0.98]"
+              className="pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-[#f4f1e8] transition-transform active:scale-[0.98]"
             >
               {isLast ? 'Let’s play' : 'Next'}
               <ArrowRight className="size-4" aria-hidden />

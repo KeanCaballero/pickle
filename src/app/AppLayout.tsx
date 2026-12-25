@@ -1,5 +1,6 @@
 import { Suspense, useEffect } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { AppTour } from '../components/AppTour'
 import { LoadError } from '../components/LoadError'
 import { FloatingPillDock } from '../components/nav/FloatingPillDock'
 import { SideMenuDrawer } from '../components/nav/SideMenuDrawer'
@@ -44,6 +45,7 @@ function AppFrame() {
       <FloatingPillDock />
       <ThumbSearchSheet />
       <SideMenuDrawer />
+      <AppTour />
     </div>
   )
 }
