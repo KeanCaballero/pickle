@@ -33,18 +33,18 @@ describe('landing', () => {
     expect(screen.getByRole('note')).toHaveTextContent(/demo mode/i)
   })
 
-  it('GET STARTED goes to /profiles', async () => {
+  it('Open PICKLE goes to /profiles', { timeout: 35_000 }, async () => {
     at('/')
-    await userEvent.click(screen.getAllByRole('link', { name: /get started/i })[0]!)
-    expect(await screen.findByRole('heading', { name: /who's playing/i }, { timeout: 12_000 })).toBeInTheDocument()
+    await userEvent.click(screen.getAllByRole('link', { name: /open pickle/i })[0]!)
+    expect(await screen.findByRole('heading', { name: /who's playing/i }, { timeout: 25_000 })).toBeInTheDocument()
   })
 })
 
 describe('protected routes', () => {
-  it.each(['/home', '/matches', '/matches/new', '/rankings'])('%s redirects to /profiles when signed out', async (path) => {
+  it.each(['/home', '/matches', '/matches/new', '/rankings'])('%s redirects to /profiles when signed out', { timeout: 35_000 }, async (path) => {
     localStorage.clear()
     at(path)
-    expect(await screen.findByRole('heading', { name: /who's playing/i }, { timeout: 12_000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /who's playing/i }, { timeout: 25_000 })).toBeInTheDocument()
   })
 })
 

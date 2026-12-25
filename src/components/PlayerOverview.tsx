@@ -265,7 +265,7 @@ export function PlayerOverview({
 
       <nav
         aria-label="Profile sections"
-        className="sticky top-2 z-10 mt-4 flex gap-1.5 overflow-x-auto rounded-full border border-line/70 bg-page/90 p-1 backdrop-blur-md [scrollbar-width:none]"
+        className="sticky top-[calc(3.75rem+env(safe-area-inset-top))] z-10 mt-4 flex gap-1.5 overflow-x-auto rounded-full border border-line/70 bg-page/90 p-1 backdrop-blur-md [scrollbar-width:none]"
       >
         {(
           [
@@ -287,7 +287,7 @@ export function PlayerOverview({
       </nav>
 
       <div className="lg:mt-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
-        <div id="me-overview" className="min-w-0 scroll-mt-20 lg:col-span-7">
+        <div id="me-overview" className="min-w-0 scroll-mt-32 lg:col-span-7">
           {met && vs && (
             <div className="mt-4 lg:mt-0">
               <RivalryPanel
@@ -316,7 +316,7 @@ export function PlayerOverview({
           <Achievements playerId={id} playerName={who.display_name} />
           <ProfileKudos playerId={id} />
 
-          <section id="me-games" className="mt-5 scroll-mt-20">
+          <section id="me-games" className="mt-5 scroll-mt-32">
             <div className="mb-2 flex items-center justify-between">
               <h2 className="text-[0.9375rem] font-semibold">{self ? 'Recent games' : 'Match history'}</h2>
               {self && items.length > 0 && <Link to="/matches" viewTransition className="inline-flex min-h-11 items-center px-2 text-[0.9375rem] font-semibold text-accent">All games</Link>}
@@ -355,7 +355,7 @@ export function PlayerOverview({
           />
         </div>
 
-        <div id="me-stats" className="min-w-0 scroll-mt-20 lg:col-span-5">
+        <div id="me-stats" className="min-w-0 scroll-mt-32 lg:col-span-5">
           <PlayerStats playerId={id} name={who.display_name} />
 
           <section className="mt-5">

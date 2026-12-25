@@ -333,15 +333,24 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
 
   return (
     <div>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <PageHeader
+        title="Today's courts"
+        action={
+          isOrganizer ? (
+            <Button variant="ghost" size="md" onClick={() => setSheet('end')} className="shrink-0">
+              End session
+            </Button>
+          ) : undefined
+        }
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="display text-[1.875rem]">Today's courts</h1>
-          <p className="mt-1 text-sm text-muted">
+          <p className="text-sm text-muted">
             {session.format === 'doubles' ? 'Doubles' : 'Singles'} to {target} · {session.mode === 'balanced' ? 'balanced' : 'random'} teams
           </p>
-          <p className="mt-1 text-sm text-muted">Organizer: {name(shared.organizerId)}{isOrganizer ? ' (you)' : ''}</p>
+          <p className="mt-0.5 text-sm text-muted">Organizer: {name(shared.organizerId)}{isOrganizer ? ' (you)' : ''}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           {readyCourts.length > 0 && (
             <Button variant="quiet" size="md" icon={Megaphone} onClick={announceCourts}>
               Announce
@@ -356,9 +365,6 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
           >
             <SlidersHorizontal className="size-4" aria-hidden />
           </button>
-          {isOrganizer && (
-            <Button variant="ghost" size="md" onClick={() => setSheet('end')}>End session</Button>
-          )}
         </div>
       </div>
       <AnnouncerSheet open={announcerOpen} onClose={() => setAnnouncerOpen(false)} />

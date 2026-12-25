@@ -30,6 +30,7 @@
   --pk-fault: #ff5a4f;
   --pk-shadow: none;
   --pk-shadow-phone: 0 30px 60px rgb(0 0 0 / 0.5);
+  --pk-shadow-pill: 0 12px 32px rgb(0 0 0 / 0.48), 0 2px 8px rgb(0 0 0 / 0.32);
   --pk-shadow-stage: 0 1px 6px rgb(0 0 0 / 0.6);
   --pk-btn-sheen: linear-gradient(110deg, transparent 25%, rgb(255 255 255 / 0.34) 50%, transparent 75%);
   --pk-btn-ring: rgb(244 241 232 / 0.14);
@@ -60,6 +61,7 @@
   --pk-live: #b8400b;
   --pk-fault: #c42b20;
   --pk-shadow: 0 1px 2px rgb(17 19 17 / 0.06);
+  --pk-shadow-pill: 0 10px 28px rgb(17 19 17 / 0.12), 0 2px 8px rgb(17 19 17 / 0.06);
   --pk-btn-ring: rgb(17 19 17 / 0.12);
   --pk-fault-wash: rgb(196 43 32 / 0.1);
   --pk-btn-lift-shadow: 0 6px 16px rgb(17 19 17 / 0.12);
@@ -537,6 +539,199 @@
       transform: translateY(-1.5px);
     }
   }
+
+  /* -----------------------------------------------------------------------
+     AAA Mobile Navigation System (Features 1–10)
+     GPU-composited transforms & opacity only, Emil Kowalski easing curves.
+     ----------------------------------------------------------------------- */
+  .pk-floating-pill {
+    transition:
+      transform 220ms var(--ease-drawer),
+      border-radius 220ms var(--ease-drawer),
+      padding 200ms var(--ease-snap),
+      background-color 200ms var(--ease-snap);
+  }
+
+  .pk-scrim {
+    opacity: 1;
+    transition: opacity 180ms var(--ease-snap);
+  }
+  @starting-style {
+    .pk-scrim {
+      opacity: 0;
+    }
+  }
+
+  /* Feature 8: Bar becomes a menu — morphing tray entrance */
+  .pk-bar-menu-tray {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transform-origin: bottom center;
+    transition:
+      opacity 200ms var(--ease-snap),
+      transform 250ms var(--ease-drawer);
+  }
+  @starting-style {
+    .pk-bar-menu-tray {
+      opacity: 0;
+      transform: translateY(14px) scale(0.97);
+    }
+  }
+
+  /* Feature 7: Long-press shortcuts — trigger-origin popover */
+  .pk-shortcut-popover {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition:
+      opacity 160ms var(--ease-snap),
+      transform 200ms var(--ease-spring);
+  }
+  @starting-style {
+    .pk-shortcut-popover {
+      opacity: 0;
+      transform: translateY(8px) scale(0.92);
+    }
+  }
+
+  /* Feature 2: Search by your thumb — bottom-anchored sheet (centered modal on md+) */
+  .pk-search-sheet {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition:
+      opacity 190ms var(--ease-snap),
+      transform 240ms var(--ease-drawer);
+  }
+  @starting-style {
+    .pk-search-sheet {
+      opacity: 0;
+      transform: translateY(20px) scale(0.98);
+    }
+  }
+  @media (min-width: 768px) {
+    @starting-style {
+      .pk-search-sheet {
+        opacity: 0;
+        transform: translateY(0) scale(0.96);
+      }
+    }
+  }
+
+  /* Feature 9: Slide-over side menu — drawer curve */
+  .pk-side-drawer {
+    transform: translate3d(0, 0, 0);
+    transition: transform 260ms var(--ease-drawer);
+  }
+  @starting-style {
+    .pk-side-drawer {
+      transform: translate3d(-100%, 0, 0);
+    }
+  }
+
+  /* Feature 5: Collapsing title compact sticky header */
+  .pk-collapsed-header {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition:
+      opacity 190ms var(--ease-snap),
+      transform 210ms var(--ease-snap);
+  }
+  .pk-collapsed-header[data-state='closing'] {
+    opacity: 0;
+    transform: translate3d(0, -100%, 0);
+    pointer-events: none;
+    transition-duration: 160ms;
+  }
+  @starting-style {
+    .pk-collapsed-header {
+      opacity: 0;
+      transform: translate3d(0, -100%, 0);
+    }
+  }
+
+  /* Feature 3: Micro-choreographed animated SVG navigation icons */
+  .pk-anim-ico * {
+    transform-box: fill-box;
+  }
+  .pk-ico-home-roof { transform-origin: center bottom; }
+  .pk-ico-home-door { transform-origin: center bottom; }
+  .pk-ico-play-ball { transform-origin: center; }
+  .pk-ico-groups-lead { transform-origin: center bottom; }
+  .pk-ico-groups-ally { transform-origin: center bottom; }
+  .pk-ico-rank-bar { transform-origin: center bottom; }
+  .pk-ico-me-ring { transform-origin: center; }
+  .pk-ico-me-head { transform-origin: center; }
+
+  .pk-anim-home[data-active='true'] .pk-ico-home-roof {
+    animation: pk-ico-roof 320ms var(--ease-spring) both;
+  }
+  .pk-anim-home[data-active='true'] .pk-ico-home-door {
+    animation: pk-ico-door 260ms var(--ease-snap) 40ms both;
+  }
+  .pk-anim-play[data-active='true'] .pk-ico-play-ball {
+    animation: pk-ico-ball-roll 380ms var(--ease-spring) both;
+  }
+  .pk-anim-groups[data-active='true'] .pk-ico-groups-lead {
+    animation: pk-ico-huddle-l 300ms var(--ease-spring) both;
+  }
+  .pk-anim-groups[data-active='true'] .pk-ico-groups-ally {
+    animation: pk-ico-huddle-r 300ms var(--ease-spring) 45ms both;
+  }
+  .pk-anim-rankings[data-active='true'] .pk-ico-rank-2 {
+    animation: pk-ico-bar-rise 280ms var(--ease-spring) 0ms both;
+  }
+  .pk-anim-rankings[data-active='true'] .pk-ico-rank-1 {
+    animation: pk-ico-bar-rise 300ms var(--ease-spring) 50ms both;
+  }
+  .pk-anim-rankings[data-active='true'] .pk-ico-rank-3 {
+    animation: pk-ico-bar-rise 280ms var(--ease-spring) 95ms both;
+  }
+  .pk-anim-me[data-active='true'] .pk-ico-me-ring {
+    animation: pk-ico-ring-pop 300ms var(--ease-spring) both;
+  }
+  .pk-anim-me[data-active='true'] .pk-ico-me-head {
+    animation: pk-ico-head-bob 280ms var(--ease-spring) 35ms both;
+  }
+}
+
+@keyframes pk-ico-roof {
+  0% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-2px) scale(1.07); }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes pk-ico-door {
+  0% { transform: scaleY(0.75); }
+  65% { transform: scaleY(1.08); }
+  100% { transform: scaleY(1); }
+}
+@keyframes pk-ico-ball-roll {
+  0% { transform: rotate(-75deg) scale(0.86); }
+  65% { transform: rotate(12deg) scale(1.08); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+@keyframes pk-ico-huddle-l {
+  0% { transform: translateX(-1.5px) scale(0.94); }
+  60% { transform: translateX(0.75px) scale(1.04); }
+  100% { transform: translateX(0) scale(1); }
+}
+@keyframes pk-ico-huddle-r {
+  0% { transform: translateX(1.5px) scale(0.94); }
+  60% { transform: translateX(-0.75px) scale(1.04); }
+  100% { transform: translateX(0) scale(1); }
+}
+@keyframes pk-ico-bar-rise {
+  0% { transform: scaleY(0.45); }
+  70% { transform: scaleY(1.08); }
+  100% { transform: scaleY(1); }
+}
+@keyframes pk-ico-ring-pop {
+  0% { transform: scale(0.88); }
+  60% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+@keyframes pk-ico-head-bob {
+  0% { transform: translateY(1.5px) scale(0.9); }
+  60% { transform: translateY(-1px) scale(1.08); }
+  100% { transform: translateY(0) scale(1); }
 }
 
 @keyframes pk-shimmer {
@@ -603,8 +798,19 @@
   }
   .pk-stage-item,
   .pk-confirm-pulse,
-  .pk-check-pop {
+  .pk-check-pop,
+  .pk-anim-ico * {
     animation: none !important;
+  }
+  .pk-bar-menu-tray,
+  .pk-shortcut-popover,
+  .pk-search-sheet,
+  .pk-side-drawer,
+  .pk-collapsed-header,
+  .pk-floating-pill,
+  .pk-pill-label {
+    transform: none !important;
+    transition: opacity 150ms ease !important;
   }
 }
 

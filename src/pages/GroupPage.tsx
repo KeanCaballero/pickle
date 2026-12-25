@@ -138,12 +138,12 @@ export function GroupPage() {
                 {isHost && m.player_id !== me && (
                   <span className="flex gap-1">
                     {m.role !== 'host' && (
-                      <button className="btn btn-ghost min-h-9 px-3 text-xs" aria-label={`Make ${m.player.display_name} host`}
+                      <button className="btn btn-ghost min-h-11 px-3 text-xs" aria-label={`Make ${m.player.display_name} host`}
                         onClick={() => setConfirm({ kind: 'make_host', playerId: m.player_id, name: m.player.display_name })}>
                         Make host
                       </button>
                     )}
-                    <button className="btn btn-ghost min-h-9 px-3 text-xs" aria-label={`Remove ${m.player.display_name}`}
+                    <button className="btn btn-ghost min-h-11 px-3 text-xs" aria-label={`Remove ${m.player.display_name}`}
                       onClick={() => setConfirm({ kind: 'remove', playerId: m.player_id, name: m.player.display_name })}>
                       Remove
                     </button>

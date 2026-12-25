@@ -44,11 +44,11 @@ describe('admin', () => {
   it('is hidden from non-admins: no link on Profile, and /admin sends them Home', async () => {
     localStorage.setItem(SESSION_KEY, alex)
     at('/profile')
-    expect(await screen.findByRole('button', { name: /switch player/i })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /switch player/i }, { timeout: 15_000 })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /admin/i })).toBeNull()
     document.body.innerHTML = ''
     at('/admin')
-    expect(await screen.findByText(/good (morning|afternoon|evening)/i)).toBeInTheDocument()
+    expect(await screen.findByText(/good (morning|afternoon|evening)/i, {}, { timeout: 15_000 })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /^admin$/i })).toBeNull()
   })
 

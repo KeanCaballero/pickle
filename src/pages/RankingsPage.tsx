@@ -279,7 +279,7 @@ export function RankRow({ rank, player, rating, wins, losses, form, me, to, curr
   const showVfx = allowVfx && !!fxId
   const auraTier: BadgeRarity | null = allowVfx ? (fxRarity ?? (top ? 'mythic' : null)) : null
   const surfaceClass = showVfx
-    ? `bg-[#101310] text-[#f4f1e8] ${auraTier ? `pk-aura-${auraTier}` : ''}`
+    ? `bg-stage text-stage-text ${auraTier ? `pk-aura-${auraTier}` : ''}`
     : top
       ? `bg-surface text-text ${auraTier ? `pk-aura-${auraTier}` : 'ring-2 ring-accent'}`
       : auraTier

@@ -33,7 +33,10 @@ export function AppSkeleton() {
   return (
     <div className="min-h-dvh bg-page px-5 pt-[max(1rem,env(safe-area-inset-top))]">
       <div className="mx-auto max-w-[560px]"><PageSkeleton /></div>
-      <div aria-hidden className="fixed inset-x-0 bottom-0 h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-line bg-page" />
+      <div aria-hidden className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] mx-auto flex max-w-[540px] items-center gap-2 md:hidden">
+        <div className="h-[3.75rem] flex-1 rounded-[2rem] border border-line bg-surface/90" />
+        <div className="size-[3.65rem] shrink-0 rounded-full border border-line bg-surface/90" />
+      </div>
     </div>
   )
 }
@@ -54,7 +57,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={show}>
       {children}
-      <div role="status" className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex justify-center md:bottom-6">
+      <div role="status" className="pointer-events-none fixed inset-x-4 bottom-[calc(5.85rem+env(safe-area-inset-bottom))] z-50 flex justify-center md:bottom-6">
         {text && <p key={text} className="pk-toast rounded-full bg-text px-4 py-3 text-[0.9375rem] font-semibold text-page shadow-lg">{text}</p>}
       </div>
     </ToastCtx.Provider>
