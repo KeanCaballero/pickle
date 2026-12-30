@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
-import { db } from '../db/schema'
+import { useEffect, useMemo, useState } from 'react'
+import { db, type MatchPlayerRow } from '../db/schema'
 import { achievements } from '../domain/achievements'
 import { buildActivity, type ActivityItem } from '../domain/activity'
 import type { Answer } from '../domain/games'
@@ -41,34 +41,50 @@ export function useActivity(store: GameStore = gameStore): ActivityItem[] | unde
 
   const local = useLiveQuery(async () => {
     if (!ids) return undefined
-    const [matches, roster, members] = await Promise.all([
-      db.matches.where('status').equals('completed').toArray(),
-      db.match_players.toArray(),
-      db.group_members.toArray(),
+    if (!ids.length) return { matches: [], roster: [] as MatchPlayerRow[], members: [] }
+    const [matches, members] = await Promise.all([
+      db.matches
+        .where('[group_id+status]')
+        .anyOf(ids.map((gid) => [gid, 'completed'] as [string, string]))
+        .toArray(),
+      db.group_members.where('group_id').anyOf(ids).toArray(),
     ])
-    return { matches: matches.filter((m) => ids.includes(m.group_id)), roster, members: members.filter((m) => ids.includes(m.group_id)) }
+    const matchIds = matches.map((m) => m.id)
+    const roster = matchIds.length ? await db.match_players.where('match_id').anyOf(matchIds).toArray() : []
+    return { matches, roster, members }
   }, [ids?.join()])
 
-  if (!groups || !games || !tournaments || !local || !history || answers?.key !== gameKey) return undefined
-  const team = (matchId: string, side: 'A' | 'B') =>
-    local.roster.filter((r) => r.match_id === matchId && r.team === side).sort((a, b) => a.position - b.position).map((r) => r.player_id)
+  return useMemo(() => {
+    if (!groups || !games || !tournaments || !local || !history || answers?.key !== gameKey) return undefined
+    const rosterByMatch = new Map<string, { A: MatchPlayerRow[]; B: MatchPlayerRow[] }>()
+    for (const r of local.roster) {
+      let entry = rosterByMatch.get(r.match_id)
+      if (!entry) {
+        entry = { A: [], B: [] }
+        rosterByMatch.set(r.match_id, entry)
+      }
+      entry[r.team].push(r)
+    }
+    const team = (matchId: string, side: 'A' | 'B') =>
+      (rosterByMatch.get(matchId)?.[side] ?? []).sort((a, b) => a.position - b.position).map((r) => r.player_id)
 
-  return buildActivity({
-    matches: local.matches.filter((m) => m.finished_at).map((m) => ({
-      id: m.id, groupId: m.group_id, finishedAt: m.finished_at!, winner: m.winner, scoreA: m.score_a, scoreB: m.score_b,
-      teams: { A: team(m.id, 'A'), B: team(m.id, 'B') },
-    })),
-    games: games.filter((g) => g.createdAt).map((g) => ({
-      id: g.id, groupId: g.groupId, hostId: g.hostId, startsAt: g.startsAt, place: g.place, status: g.status,
-      createdAt: g.createdAt!, updatedAt: g.updatedAt ?? g.createdAt!, myAnswer: pendingAnswer(g.id) ?? answers.v[g.id] ?? null,
-    })),
-    members: local.members.map((m) => ({ groupId: m.group_id, playerId: m.player_id, joinedAt: m.joined_at })),
-    tournaments: tournaments.filter((t) => t.updatedAt).map((t) => ({
-      id: t.id, groupId: t.groupId, name: t.state.name, status: t.status, updatedAt: t.updatedAt!, champions: t.championPlayers,
-    })),
-    badges: achievements(history.items.map(toAchievementMatch), me)
-      .filter((b) => b.earnedAt).map((b) => ({ id: b.id, title: b.title, earnedAt: b.earnedAt! })),
-  }, me)
+    return buildActivity({
+      matches: local.matches.filter((m) => m.finished_at).map((m) => ({
+        id: m.id, groupId: m.group_id, finishedAt: m.finished_at!, winner: m.winner, scoreA: m.score_a, scoreB: m.score_b,
+        teams: { A: team(m.id, 'A'), B: team(m.id, 'B') },
+      })),
+      games: games.filter((g) => g.createdAt).map((g) => ({
+        id: g.id, groupId: g.groupId, hostId: g.hostId, startsAt: g.startsAt, place: g.place, status: g.status,
+        createdAt: g.createdAt!, updatedAt: g.updatedAt ?? g.createdAt!, myAnswer: pendingAnswer(g.id) ?? answers.v[g.id] ?? null,
+      })),
+      members: local.members.map((m) => ({ groupId: m.group_id, playerId: m.player_id, joinedAt: m.joined_at })),
+      tournaments: tournaments.filter((t) => t.updatedAt).map((t) => ({
+        id: t.id, groupId: t.groupId, name: t.state.name, status: t.status, updatedAt: t.updatedAt!, champions: t.championPlayers,
+      })),
+      badges: achievements(history.items.map(toAchievementMatch), me)
+        .filter((b) => b.earnedAt).map((b) => ({ id: b.id, title: b.title, earnedAt: b.earnedAt! })),
+    }, me)
+  }, [groups, games, tournaments, local, history, answers, gameKey, me])
 }
 
 /** When this player last opened Activity (ISO), or '' if never. */

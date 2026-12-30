@@ -29,7 +29,14 @@ function teamsOf(roster: MatchPlayerRow[]): Record<TeamId, string[]> {
 /** Everything derived from completed matches (spec rule: one source of truth). */
 export function buildLeague(players: PlayerRow[], matches: MatchRow[], roster: MatchPlayerRow[]): League {
   const byMatch = new Map<string, MatchPlayerRow[]>()
-  for (const r of roster) byMatch.set(r.match_id, [...(byMatch.get(r.match_id) ?? []), r])
+  for (const r of roster) {
+    let list = byMatch.get(r.match_id)
+    if (!list) {
+      list = []
+      byMatch.set(r.match_id, list)
+    }
+    list.push(r)
+  }
 
   const completed: CompletedMatch[] = matches
     .filter((m) => m.status === 'completed' && m.winner && m.finished_at)
@@ -41,13 +48,35 @@ export function buildLeague(players: PlayerRow[], matches: MatchRow[], roster: M
 
   const { ratings, changes } = computeRatings(completed.map((c) => c.rated))
 
-  const recordOf = (pid: string) =>
-    playerRecord(
-      completed.flatMap(({ rated }) => {
-        const myTeam = rated.teams.A.includes(pid) ? 'A' : rated.teams.B.includes(pid) ? 'B' : null
-        return myTeam ? [{ id: rated.id, finished_at: rated.finished_at, myTeam, winner: rated.winner }] : []
-      }),
-    )
+  const matchesByPlayer = new Map<string, { id: string; finished_at: string; myTeam: TeamId; winner: TeamId }[]>()
+  for (const { rated } of completed) {
+    for (const pid of rated.teams.A) {
+      let list = matchesByPlayer.get(pid)
+      if (!list) {
+        list = []
+        matchesByPlayer.set(pid, list)
+      }
+      list.push({ id: rated.id, finished_at: rated.finished_at, myTeam: 'A', winner: rated.winner })
+    }
+    for (const pid of rated.teams.B) {
+      let list = matchesByPlayer.get(pid)
+      if (!list) {
+        list = []
+        matchesByPlayer.set(pid, list)
+      }
+      list.push({ id: rated.id, finished_at: rated.finished_at, myTeam: 'B', winner: rated.winner })
+    }
+  }
+
+  const recordCache = new Map<string, PlayerRecord>()
+  const recordOf = (pid: string) => {
+    let rec = recordCache.get(pid)
+    if (!rec) {
+      rec = playerRecord(matchesByPlayer.get(pid) ?? [])
+      recordCache.set(pid, rec)
+    }
+    return rec
+  }
 
   const ranked = players
     .filter((p) => ratings.has(p.id))
@@ -105,12 +134,13 @@ export function buildGroupLeague(players: PlayerRow[], matches: MatchRow[], rost
 export function useGroupLeague(groupId: string | undefined): GroupLeague | undefined {
   return useLiveQuery(async () => {
     if (!groupId) return undefined
-    const [players, matches, roster, memberRows] = await Promise.all([
+    const [players, matches, memberRows] = await Promise.all([
       db.players.toArray(),
-      db.matches.where('group_id').equals(groupId).toArray(),
-      db.match_players.toArray(),
+      db.matches.where('[group_id+status]').equals([groupId, 'completed']).toArray(),
       db.group_members.where('group_id').equals(groupId).toArray(),
     ])
+    const matchIds = matches.map((m) => m.id)
+    const roster = matchIds.length ? await db.match_players.where('match_id').anyOf(matchIds).toArray() : []
     return buildGroupLeague(players, matches, roster, memberRows)
   }, [groupId])
 }
@@ -135,7 +165,12 @@ export function buildGroupSeasons(players: PlayerRow[], matches: MatchRow[], ros
   for (const m of matches) {
     if (m.status !== 'completed' || !m.finished_at) continue
     const id = seasonOf(m.finished_at)
-    bySeason.set(id, [...(bySeason.get(id) ?? []), m])
+    let list = bySeason.get(id)
+    if (!list) {
+      list = []
+      bySeason.set(id, list)
+    }
+    list.push(m)
   }
   const past = [...bySeason.keys()]
     .filter((id) => id < currentId)
@@ -151,12 +186,13 @@ export function buildGroupSeasons(players: PlayerRow[], matches: MatchRow[], ros
 export function useGroupSeasons(groupId: string | undefined): GroupSeasons | undefined {
   return useLiveQuery(async () => {
     if (!groupId) return undefined
-    const [players, matches, roster, memberRows] = await Promise.all([
+    const [players, matches, memberRows] = await Promise.all([
       db.players.toArray(),
-      db.matches.where('group_id').equals(groupId).toArray(),
-      db.match_players.toArray(),
+      db.matches.where('[group_id+status]').equals([groupId, 'completed']).toArray(),
       db.group_members.where('group_id').equals(groupId).toArray(),
     ])
+    const matchIds = matches.map((m) => m.id)
+    const roster = matchIds.length ? await db.match_players.where('match_id').anyOf(matchIds).toArray() : []
     return buildGroupSeasons(players, matches, roster, memberRows, new Date())
   }, [groupId])
 }
@@ -165,17 +201,31 @@ export function usePlayerSeasonTitles(playerId: string | undefined): number {
   return useLiveQuery(
     async () => {
       if (!playerId) return 0
-      const [players, matches, roster, members] = await Promise.all([
+      const [players, members] = await Promise.all([
         db.players.toArray(),
-        db.matches.toArray(),
-        db.match_players.toArray(),
         db.group_members.where('player_id').equals(playerId).toArray(),
       ])
+      const groupIds = members.map((m) => m.group_id)
+      if (!groupIds.length) return 0
+      const matches = await db.matches
+        .where('[group_id+status]')
+        .anyOf(groupIds.map((gid) => [gid, 'completed'] as [string, string]))
+        .toArray()
+      const matchIds = matches.map((m) => m.id)
+      const roster = matchIds.length ? await db.match_players.where('match_id').anyOf(matchIds).toArray() : []
+      const matchesByGroup = new Map<string, MatchRow[]>()
+      for (const m of matches) {
+        let list = matchesByGroup.get(m.group_id)
+        if (!list) {
+          list = []
+          matchesByGroup.set(m.group_id, list)
+        }
+        list.push(m)
+      }
       const now = new Date()
       let count = 0
-      for (const m of members) {
-        const gs = matches.filter((x) => x.group_id === m.group_id)
-        const seasons = buildGroupSeasons(players, gs, roster, [], now)
+      for (const gid of groupIds) {
+        const seasons = buildGroupSeasons(players, matchesByGroup.get(gid) ?? [], roster, [], now)
         for (const s of seasons.past) {
           if (s.champion?.player.id === playerId) count++
         }

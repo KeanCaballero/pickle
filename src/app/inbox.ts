@@ -51,11 +51,11 @@ export function useInbox() {
 
   const live = useLiveQuery(async () => {
     if (!me) return []
-    const [matches, roster] = await Promise.all([
+    const [matches, myRosters] = await Promise.all([
       db.matches.where('status').anyOf('active', 'paused').toArray(),
-      db.match_players.toArray(),
+      db.match_players.where('player_id').equals(me).toArray(),
     ])
-    const mine = new Set(roster.filter((r) => r.player_id === me).map((r) => r.match_id))
+    const mine = new Set(myRosters.map((r) => r.match_id))
     return matches
       .filter((m) => mine.has(m.id) || m.scorer_id === me)
       .map((m) => ({

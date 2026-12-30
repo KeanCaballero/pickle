@@ -149,15 +149,30 @@ async function localHistory(db: PickleDB, playerId: string, before?: string): Pr
 
 async function localPlayerGroups(db: PickleDB, playerId: string): Promise<PlayerGroup[]> {
   const ids = (await db.group_members.where('player_id').equals(playerId).toArray()).map((m) => m.group_id)
-  const [players, roster] = await Promise.all([db.players.toArray(), db.match_players.toArray()])
+  if (!ids.length) return []
+  const [players, groups, allMatches] = await Promise.all([
+    db.players.toArray(),
+    db.groups.bulkGet(ids),
+    db.matches.where('[group_id+status]').anyOf(ids.map((gid) => [gid, 'completed'] as [string, string])).toArray(),
+  ])
+  const matchIds = allMatches.map((m) => m.id)
+  const roster = matchIds.length ? await db.match_players.where('match_id').anyOf(matchIds).toArray() : []
+  const matchesByGroup = new Map<string, MatchRow[]>()
+  for (const m of allMatches) {
+    let list = matchesByGroup.get(m.group_id)
+    if (!list) {
+      list = []
+      matchesByGroup.set(m.group_id, list)
+    }
+    list.push(m)
+  }
   const out: PlayerGroup[] = []
-  for (const id of ids) {
-    const g = await db.groups.get(id)
+  for (let idx = 0; idx < ids.length; idx++) {
+    const g = groups[idx]
     if (!g) continue
-    const matches = await db.matches.where('group_id').equals(id).toArray()
-    const league = buildLeague(players, matches, roster)
+    const league = buildLeague(players, matchesByGroup.get(g.id) ?? [], roster)
     const i = league.ranked.findIndex((r) => r.player.id === playerId)
-    out.push({ groupId: id, name: g.name, rating: i >= 0 ? league.ranked[i]!.rating : null, rank: i >= 0 ? i + 1 : null })
+    out.push({ groupId: g.id, name: g.name, rating: i >= 0 ? league.ranked[i]!.rating : null, rank: i >= 0 ? i + 1 : null })
   }
   return out.sort((a, b) => a.name.localeCompare(b.name))
 }
