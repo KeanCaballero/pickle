@@ -1106,4 +1106,22 @@
   .pk-marquee-track {
     animation: none;
   }
+  .pk-marquee {
+    overflow: visible;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+  .pk-marquee-rail {
+    width: auto;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  .pk-marquee-track {
+    flex-wrap: wrap;
+    padding-right: 0;
+  }
+  .pk-marquee [data-marquee-dup='true'] {
+    display: none;
+  }
 }

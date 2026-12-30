@@ -98,8 +98,8 @@ vec2 mapScene(vec3 p) {
   pp.xz *= rot(0.42 + uPointer.x * 0.35);
   pp.yz *= rot(-0.14 + uPointer.y * 0.25);
 
-  float paddleOuter = sdRoundBox(pp - vec3(0.0, 0.28, 0.0), vec3(0.42, 0.52, 0.032), 0.14);
-  float paddleFace = sdRoundBox(pp - vec3(0.0, 0.28, 0.0), vec3(0.375, 0.475, 0.036), 0.105);
+  float paddleOuter = sdRoundBox(pp - vec3(0.0, 0.28, 0.0), vec3(0.42, 0.52, 0.032), 0.045);
+  float paddleFace = sdRoundBox(pp - vec3(0.0, 0.28, 0.0), vec3(0.39, 0.49, 0.042), 0.038);
   float grip = sdCapsule(pp, vec3(0.0, -0.24, 0.0), vec3(0.0, -0.82, 0.0), 0.075);
 
   if (paddleOuter < res.x) res = vec2(paddleOuter, 4.0);
@@ -255,7 +255,26 @@ export function HeroCourt3D({ pointerRef, scrollRef }: HeroCourt3DProps) {
     const stage = stageRef.current
     if (!host || !stage) return
 
+    const probe = document.createElement('canvas')
+    const probeGl = probe.getContext('webgl2') || probe.getContext('webgl')
+    if (!probeGl) {
+      setFallback(true)
+      return
+    }
+    probeGl.getExtension('WEBGL_lose_context')?.loseContext()
+
     let renderer: Renderer
+    let geometry: Triangle
+    let program: Program
+    let mesh: Mesh
+    const isLight = () => (document.documentElement.getAttribute('data-theme') === 'light' ? 1 : 0)
+    const uniforms = {
+      uTime: { value: 0 },
+      uResolution: { value: [1, 1] },
+      uPointer: { value: [0, 0] },
+      uScroll: { value: 0 },
+      uLight: { value: isLight() },
+    }
     try {
       renderer = new Renderer({
         alpha: true,
@@ -263,10 +282,20 @@ export function HeroCourt3D({ pointerRef, scrollRef }: HeroCourt3DProps) {
         powerPreference: 'high-performance',
         dpr: Math.min(window.devicePixelRatio || 1, 2),
       })
-      if (!renderer.gl) {
+      if (!renderer.gl || renderer.gl.isContextLost()) {
         setFallback(true)
         return
       }
+      geometry = new Triangle(renderer.gl)
+      program = new Program(renderer.gl, { vertex: VERTEX, fragment: FRAGMENT, uniforms })
+      if (!program.program || !renderer.gl.getProgramParameter(program.program, renderer.gl.LINK_STATUS)) {
+        geometry.remove()
+        program.remove()
+        renderer.gl.getExtension('WEBGL_lose_context')?.loseContext()
+        setFallback(true)
+        return
+      }
+      mesh = new Mesh(renderer.gl, { geometry, program })
     } catch {
       setFallback(true)
       return
@@ -278,21 +307,7 @@ export function HeroCourt3D({ pointerRef, scrollRef }: HeroCourt3DProps) {
     canvas.setAttribute('aria-hidden', 'true')
     host.appendChild(canvas)
 
-    const isLight = () => document.documentElement.getAttribute('data-theme') === 'light' ? 1 : 0
-    const uniforms = {
-      uTime: { value: 0 },
-      uResolution: { value: [1, 1] },
-      uPointer: { value: [0, 0] },
-      uScroll: { value: 0 },
-      uLight: { value: isLight() },
-    }
-
-    const geometry = new Triangle(gl)
-    const program = new Program(gl, { vertex: VERTEX, fragment: FRAGMENT, uniforms })
-    const mesh = new Mesh(gl, { geometry, program })
-
     const resize = () => {
-      if (!renderer || !gl) return
       const w = Math.max(1, stage.clientWidth)
       const h = Math.max(1, stage.clientHeight)
       renderer.setSize(w, h)
@@ -312,24 +327,19 @@ export function HeroCourt3D({ pointerRef, scrollRef }: HeroCourt3DProps) {
     })
     themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
 
-    let visible = true
-    const io =
-      typeof IntersectionObserver !== 'undefined'
-        ? new IntersectionObserver((entries) => {
-            visible = entries.some((e) => e.isIntersecting)
-          })
-        : null
-    io?.observe(stage)
-
     let raf = 0
+    let visible = true
     let last = performance.now()
     let curX = 0
     let curY = 0
     let curScroll = 0
 
     const renderFrame = (now: number) => {
+      if (!visible) {
+        raf = 0
+        return
+      }
       raf = requestAnimationFrame(renderFrame)
-      if (!visible || !renderer) return
       const dt = Math.min((now - last) / 1000, 0.05)
       last = now
       uniforms.uTime.value += dt
@@ -344,17 +354,38 @@ export function HeroCourt3D({ pointerRef, scrollRef }: HeroCourt3DProps) {
       uniforms.uScroll.value = curScroll
       renderer.render({ scene: mesh })
     }
-    raf = requestAnimationFrame(renderFrame)
+
+    const startLoop = () => {
+      if (raf !== 0) return
+      last = performance.now()
+      raf = requestAnimationFrame(renderFrame)
+    }
+    const stopLoop = () => {
+      if (raf === 0) return
+      cancelAnimationFrame(raf)
+      raf = 0
+    }
+
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver((entries) => {
+            visible = entries.some((e) => e.isIntersecting)
+            if (visible) startLoop()
+            else stopLoop()
+          })
+        : null
+    io?.observe(stage)
+    startLoop()
 
     return () => {
-      cancelAnimationFrame(raf)
+      stopLoop()
       io?.disconnect()
       themeObs.disconnect()
       window.removeEventListener('resize', resize)
       canvas.removeEventListener('webglcontextlost', onContextLost)
       geometry.remove()
       program.remove()
-      gl?.getExtension('WEBGL_lose_context')?.loseContext()
+      gl.getExtension('WEBGL_lose_context')?.loseContext()
       if (canvas.parentNode === host) host.removeChild(canvas)
     }
   }, [fallback, pointerRef, scrollRef])
@@ -364,7 +395,7 @@ export function HeroCourt3D({ pointerRef, scrollRef }: HeroCourt3DProps) {
   return (
     <div
       ref={stageRef}
-      className="relative mx-auto h-[18.5rem] w-full max-w-[30rem] select-none overflow-hidden rounded-[1.75rem] border border-line/70 bg-surface shadow-[var(--pk-shadow-phone)] sm:h-[23rem] lg:aspect-[4/5] lg:h-auto"
+      className="relative mx-auto h-[17rem] w-full max-w-[30rem] select-none overflow-hidden rounded-[1.75rem] border border-line/70 bg-surface shadow-[var(--pk-shadow-phone)] sm:h-[22rem] lg:aspect-[4/5] lg:h-auto"
       aria-hidden
     >
       <div ref={canvasHostRef} className="pointer-events-none absolute inset-0" />

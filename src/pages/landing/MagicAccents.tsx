@@ -106,6 +106,7 @@ export function FeatureMarquee({ items }: { items: readonly string[] }) {
   const track = (duplicate: boolean) => (
     <div
       aria-hidden={duplicate || undefined}
+      data-marquee-dup={duplicate ? 'true' : undefined}
       className="pk-marquee-track flex shrink-0 items-center gap-3 pr-3"
     >
       {items.map((item) => (
@@ -122,7 +123,7 @@ export function FeatureMarquee({ items }: { items: readonly string[] }) {
 
   return (
     <div className="pk-marquee group relative overflow-hidden py-3 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
-      <div className="flex w-max">
+      <div className="pk-marquee-rail flex w-max">
         {track(false)}
         {track(true)}
       </div>

@@ -45,11 +45,12 @@ export function useLandingMotion(
       const target = (e.target as HTMLElement | null)?.closest('a[href^="#"]') as HTMLAnchorElement | null
       if (!target) return
       const id = target.getAttribute('href')
-      if (!id || id === '#') return
+      if (!id || id === '#' || id === '#main') return
       const dest = document.querySelector(id)
       if (!dest) return
       e.preventDefault()
-      lenis.scrollTo(dest as HTMLElement, { offset: -64 })
+      history.replaceState(null, '', id)
+      lenis.scrollTo(dest as HTMLElement, { offset: -80 })
     }
     root.addEventListener('click', onHashClick)
 
@@ -64,13 +65,13 @@ export function useLandingMotion(
         )
       }
 
-      // 2. Scroll-scrubbed tagline word reveal
+      // 2. Scroll-scrubbed tagline word reveal (starts at 0.58 to preserve WCAG AA contrast)
       const tagline = root.querySelector('[data-scrub-tagline]')
       const words = root.querySelectorAll('[data-scrub-word]')
       if (tagline && words.length) {
         gsap.fromTo(
           words,
-          { opacity: 0.22 },
+          { opacity: 0.58 },
           {
             opacity: 1,
             stagger: 0.05,
