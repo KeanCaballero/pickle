@@ -9,6 +9,7 @@ import type { Answer, Rsvp } from '../domain/games'
 import {
   currentPlayerId,
   objectKey,
+  registerCacheClearer,
   scopedStorageKey,
   useSharedResource,
 } from '../lib/resourceCache'
@@ -39,12 +40,19 @@ function readWaiting(): Waiting {
   return s.byPlayer ? empty() : { pending: s.pending ?? {}, failed: s.failed ?? {} }
 }
 const answerListeners = new Set<() => void>()
+const optimisticAnswers = new Map<string, Answer>()
+registerCacheClearer(() => optimisticAnswers.clear())
+const notifyAnswers = () => {
+  for (const fn of answerListeners) fn()
+}
 function writeWaiting(w: Waiting) {
   const s = readStored()
   const byPlayer = { ...(s.byPlayer ?? {}), [signedIn()]: w }
   localStorage.setItem(ANSWERS_KEY, JSON.stringify({ pending: {}, failed: {}, byPlayer }))
-  for (const fn of answerListeners) fn()
+  notifyAnswers()
 }
+
+export const optimisticAnswer = (gameId: string): Answer | null => optimisticAnswers.get(gameId) ?? null
 
 /** Keep this answer to send later (the latest one wins). */
 export function queueAnswer(gameId: string, a: Answer): void {
@@ -81,33 +89,37 @@ export function flushAnswers(store: GameStore = gameStore): Promise<void> {
   return run
 }
 
-/** Answer now, or keep it for later when offline (reported as ok: it will be sent). */
+/** Answer now with immediate online optimistic UI (rolling back on error), or queue when offline. */
 export async function answerGame(id: string, a: Answer, store: GameStore = gameStore): Promise<ActResult> {
   if (!navigator.onLine) {
     queueAnswer(id, a)
     return { ok: true }
   }
+  optimisticAnswers.set(id, a)
+  notifyAnswers()
   const r = await store.answer(id, a)
+  if (optimisticAnswers.get(id) === a) optimisticAnswers.delete(id)
   if (r === 'offline') {
     queueAnswer(id, a)
     return { ok: true }
   }
   const w = readWaiting()
   delete w.pending[id]
-  delete w.failed[id]
+  if (r.ok) delete w.failed[id]
+  else w.failed[id] = r.error
   writeWaiting(w)
   return r
 }
 
-/** Re-render when this phone's waiting answers change. */
-export function useWaitingAnswer(gameId: string): { pending: Answer | null; failed: string | null } {
+/** Re-render when this phone's waiting or online-optimistic answers change. */
+export function useWaitingAnswer(gameId: string): { pending: Answer | null; optimistic: Answer | null; failed: string | null } {
   const [, tick] = useState(0)
   useEffect(() => {
     const fn = () => tick((n) => n + 1)
     answerListeners.add(fn)
     return () => void answerListeners.delete(fn)
   }, [])
-  return { pending: pendingAnswer(gameId), failed: failedAnswer(gameId) }
+  return { pending: pendingAnswer(gameId), optimistic: optimisticAnswer(gameId), failed: failedAnswer(gameId) }
 }
 
 // --- cache + hooks -------------------------------------------------------------

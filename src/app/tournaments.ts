@@ -129,15 +129,33 @@ export async function organizerSave(
   store: TournamentStore = tournamentStore,
 ): Promise<string | null> {
   let cur = t
+  const rollbackSnapshot = t
   for (let i = 0; i < 5; i++) {
     const next = change(cur.state)
+    const optimistic: Tournament = {
+      ...cur,
+      state: next.state,
+      status: next.status ?? cur.status,
+      championPlayers: next.champions ?? cur.championPlayers,
+    }
+    patchTournamentCaches(optimistic, store)
     const r = await store.save(cur, next.state, next.status ?? cur.status, next.champions)
     if (r === 'ok') return null
-    if (r === 'offline') return "You're offline. Running the tournament needs a connection."
-    if (r === 'denied') return 'Only the organizer can change this tournament.'
+    if (r === 'offline') {
+      patchTournamentCaches(rollbackSnapshot, store)
+      return "You're offline. Running the tournament needs a connection."
+    }
+    if (r === 'denied') {
+      patchTournamentCaches(rollbackSnapshot, store)
+      return 'Only the organizer can change this tournament.'
+    }
     const latest = await store.load(t.id)
-    if (!latest || latest === 'offline') return "Couldn't save. Try again."
+    if (!latest || latest === 'offline') {
+      patchTournamentCaches(rollbackSnapshot, store)
+      return "Couldn't save. Try again."
+    }
     cur = latest
   }
+  patchTournamentCaches(cur, store)
   return 'The tournament keeps changing. Try again.'
 }

@@ -172,15 +172,34 @@ export function useSharedRoulette(groupId: string | undefined, base: BaseOptions
       return r.ok ? 'ok' : r.error
     },
     async handover(playerId) {
-      const ok = !!shared && (await store.handover(shared.id, playerId))
+      if (!shared || !groupId) return false
+      const prev = shared
+      const optimistic: SharedSession = { ...shared, organizerId: playerId }
+      writeCache(groupId, optimistic)
+      setState({ for: groupId, shared: optimistic, offline: false })
+      const ok = await store.handover(shared.id, playerId)
+      if (!ok) {
+        writeCache(groupId, prev)
+        setState({ for: groupId, shared: prev, offline: false })
+        return false
+      }
       await refresh()
-      return ok
+      return true
     },
     async end() {
-      const ok = !!shared && (await store.end(shared.id))
-      if (ok && groupId) writePending(groupId, [])
+      if (!shared || !groupId) return false
+      const prev = shared
+      writeCache(groupId, null)
+      setState({ for: groupId, shared: null, offline: false })
+      const ok = await store.end(shared.id)
+      if (!ok) {
+        writeCache(groupId, prev)
+        setState({ for: groupId, shared: prev, offline: false })
+        return false
+      }
+      writePending(groupId, [])
       await refresh()
-      return ok
+      return true
     },
   }
 }

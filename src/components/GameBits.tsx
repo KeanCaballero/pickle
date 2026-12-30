@@ -43,7 +43,7 @@ export function AnswerButtons({ gameId, current, store = gameStore }: { gameId: 
   const [saved, setSaved] = useState<{ answer: Answer; over: Answer | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const recent = saved && saved.over === current ? saved.answer : null
-  const shown = waiting.pending ?? busy ?? recent ?? current
+  const shown = waiting.pending ?? waiting.optimistic ?? busy ?? recent ?? current
 
   async function pick(a: Answer) {
     if (busy) return
