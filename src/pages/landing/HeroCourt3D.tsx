@@ -99,11 +99,11 @@ vec2 mapScene(vec3 p) {
   pp.yz *= rot(-0.14 + uPointer.y * 0.25);
 
   float paddleOuter = sdRoundBox(pp - vec3(0.0, 0.28, 0.0), vec3(0.42, 0.52, 0.032), 0.14);
-  float paddleFace = sdRoundBox(pp - vec3(0.0, 0.28, 0.0), vec3(0.385, 0.485, 0.036), 0.11);
+  float paddleFace = sdRoundBox(pp - vec3(0.0, 0.28, 0.0), vec3(0.375, 0.475, 0.036), 0.105);
   float grip = sdCapsule(pp, vec3(0.0, -0.24, 0.0), vec3(0.0, -0.82, 0.0), 0.075);
 
+  if (paddleOuter < res.x) res = vec2(paddleOuter, 4.0);
   if (paddleFace < res.x) res = vec2(paddleFace, 3.0);
-  else if (paddleOuter < res.x) res = vec2(paddleOuter, 4.0);
   if (grip < res.x) res = vec2(grip, 5.0);
 
   // --- Court floor plane ---
@@ -255,8 +255,7 @@ export function HeroCourt3D({ pointerRef, scrollRef }: HeroCourt3DProps) {
     const stage = stageRef.current
     if (!host || !stage) return
 
-    let renderer: Renderer | null = null
-    let gl: WebGLRenderingContext | WebGL2RenderingContext | null = null
+    let renderer: Renderer
     try {
       renderer = new Renderer({
         alpha: true,
@@ -264,8 +263,7 @@ export function HeroCourt3D({ pointerRef, scrollRef }: HeroCourt3DProps) {
         powerPreference: 'high-performance',
         dpr: Math.min(window.devicePixelRatio || 1, 2),
       })
-      gl = renderer.gl
-      if (!gl) {
+      if (!renderer.gl) {
         setFallback(true)
         return
       }
@@ -273,6 +271,7 @@ export function HeroCourt3D({ pointerRef, scrollRef }: HeroCourt3DProps) {
       setFallback(true)
       return
     }
+    const gl = renderer.gl
 
     const canvas = gl.canvas as HTMLCanvasElement
     canvas.className = 'pointer-events-none absolute inset-0 h-full w-full rounded-[1.75rem]'
