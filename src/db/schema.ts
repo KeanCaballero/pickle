@@ -143,6 +143,10 @@ export class PickleDB extends Dexie {
             m.group_id ??= DEMO_GROUP_ID
           })
       })
+    // v5: compound indexes for group-scoped status filters and fast completed-version checks.
+    this.version(5).stores({
+      matches: 'id, status, created_at, finished_at, sync_status, group_id, [group_id+status], [status+finished_at]',
+    })
   }
 }
 

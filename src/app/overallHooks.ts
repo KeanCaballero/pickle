@@ -3,6 +3,7 @@
  * a fetch may write its cache to Dexie, which a live query must not do.
  * Each re-fetches when a match finishes on this device.
  */
+import Dexie from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { db } from '../db/schema'
@@ -11,8 +12,12 @@ import { overall, type Cached } from '../sync/overall'
 /** Changes whenever a match on this device finishes or syncs in. */
 function useCompletedVersion() {
   return useLiveQuery(async () => {
-    const done = await db.matches.where('status').equals('completed').toArray()
-    return `${done.length}:${done.reduce((a, m) => (m.finished_at && m.finished_at > a ? m.finished_at : a), '')}`
+    const completedRange = () =>
+      db.matches
+        .where('[status+finished_at]')
+        .between(['completed', Dexie.minKey], ['completed', Dexie.maxKey])
+    const [count, latest] = await Promise.all([completedRange().count(), completedRange().last()])
+    return `${count}:${latest?.finished_at ?? ''}`
   }, [], '')
 }
 
