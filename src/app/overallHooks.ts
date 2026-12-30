@@ -26,7 +26,14 @@ function useCached<T>(load: () => Promise<Cached<T>>, key: string): Cached<T> | 
   const [state, setState] = useState<{ key: string; value: Cached<T> } | undefined>()
   useEffect(() => {
     let cancelled = false
-    void load().then((value) => !cancelled && setState({ key, value }))
+    let freshSettled = false
+    void overall.readCached<T>(key).then((cached) => {
+      if (!cancelled && !freshSettled && cached) setState({ key, value: cached })
+    })
+    void load().then((value) => {
+      freshSettled = true
+      if (!cancelled) setState({ key, value })
+    })
     return () => {
       cancelled = true
     }

@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { db, type PlayerRow } from '../db/schema'
+import { clearResourceCaches } from '../lib/resourceCache'
 
 const KEY = 'pickle.session.player_id'
 
@@ -26,10 +27,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const player = !playerId ? null : loaded?.id === playerId ? loaded.row : undefined
 
   const signIn = useCallback((id: string) => {
+    clearResourceCaches()
     localStorage.setItem(KEY, id)
     setPlayerId(id)
   }, [])
   const signOut = useCallback(() => {
+    clearResourceCaches()
     localStorage.removeItem(KEY)
     setPlayerId(null)
   }, [])

@@ -9,6 +9,7 @@ import { buildLeague } from '../app/league'
 import { db as defaultDb, type MatchPlayerRow, type MatchRow, type PickleDB } from '../db/schema'
 import { computeRatings, validRoster } from '../domain/rating'
 import type { TeamId } from '../domain/types'
+import { registerCacheClearer } from '../lib/resourceCache'
 import { supabase } from '../lib/supabase'
 import { summarize } from '../../supabase/functions/_shared/overall.ts'
 
@@ -67,22 +68,59 @@ export interface Remote {
 export const HISTORY_PAGE = 30
 
 export function makeOverall(db: PickleDB, remote: Remote | null) {
-  async function cached<T>(key: string, load: () => Promise<T>): Promise<Cached<T>> {
-    if (!remote) return { data: await load(), updatedAt: new Date().toISOString(), stale: false }
+  const mem = new Map<string, { data: unknown; updatedAt: string }>()
+  const inflight = new Map<string, Promise<Cached<unknown>>>()
+  registerCacheClearer(() => {
+    mem.clear()
+    inflight.clear()
+  })
+
+  async function readCached<T>(key: string): Promise<Cached<T> | null> {
+    const inMem = mem.get(key)
+    if (inMem) return { data: inMem.data as T, updatedAt: inMem.updatedAt, stale: false }
+    const saved = await db.meta.get(key)
+    if (!saved) return null
     try {
-      const data = await load()
-      const updatedAt = new Date().toISOString()
-      await db.meta.put({ key, value: JSON.stringify({ data, updatedAt }) })
-      return { data, updatedAt, stale: false }
+      const parsed = JSON.parse(saved.value) as { data: T; updatedAt: string }
+      mem.set(key, parsed)
+      return { data: parsed.data, updatedAt: parsed.updatedAt, stale: false }
     } catch {
-      const saved = await db.meta.get(key)
-      if (!saved) return { data: null, updatedAt: null, stale: true }
-      const { data, updatedAt } = JSON.parse(saved.value) as { data: T; updatedAt: string }
-      return { data, updatedAt, stale: true }
+      return null
     }
   }
 
+  async function cached<T>(key: string, load: () => Promise<T>): Promise<Cached<T>> {
+    const existing = inflight.get(key) as Promise<Cached<T>> | undefined
+    if (existing) return existing
+    const run: Promise<Cached<T>> = (async () => {
+      if (!remote) {
+        const data = await load()
+        const updatedAt = new Date().toISOString()
+        mem.set(key, { data, updatedAt })
+        return { data, updatedAt, stale: false }
+      }
+      try {
+        const data = await load()
+        const updatedAt = new Date().toISOString()
+        mem.set(key, { data, updatedAt })
+        await db.meta.put({ key, value: JSON.stringify({ data, updatedAt }) })
+        return { data, updatedAt, stale: false }
+      } catch {
+        const saved = await db.meta.get(key)
+        if (!saved) return { data: null, updatedAt: null, stale: true }
+        const { data, updatedAt } = JSON.parse(saved.value) as { data: T; updatedAt: string }
+        mem.set(key, { data, updatedAt })
+        return { data, updatedAt, stale: true }
+      }
+    })().finally(() => {
+      if (inflight.get(key) === run) inflight.delete(key)
+    })
+    inflight.set(key, run as Promise<Cached<unknown>>)
+    return run
+  }
+
   return {
+    readCached,
     fetchOverall: () => cached('overall', () => (remote ? remote.overall() : localOverall(db))),
     fetchPlayerHistory: (playerId: string, before?: string) =>
       // Only the first page is kept for offline use.

@@ -4,18 +4,25 @@
  * from this phone's matches; and the organizer's save-with-retry.
  */
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { db, type MatchRow } from '../db/schema'
 import type { Finished, TournamentState } from '../domain/tournament'
+import {
+  currentPlayerId,
+  forEachSharedResource,
+  objectKey,
+  scopedStorageKey,
+  useSharedResource,
+} from '../lib/resourceCache'
 import { LIVE_POLL_MS } from '../sync/liveMatch'
 import { requestSync } from '../sync/requestSync'
 import { useMyGroups } from './groups'
 import { tournamentStore, type Tournament, type TournamentStatus, type TournamentStore } from './tournamentStore'
 
-const CACHE_KEY = 'pickle.tournaments.cache'
+const CACHE_BASE = 'pickle.tournaments.cache'
 function readCache(): Record<string, Tournament> {
   try {
-    return JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') as Record<string, Tournament>
+    return JSON.parse(localStorage.getItem(scopedStorageKey(CACHE_BASE)) ?? '{}') as Record<string, Tournament>
   } catch {
     return {}
   }
@@ -23,42 +30,36 @@ function readCache(): Record<string, Tournament> {
 function writeCache(ts: Tournament[]) {
   const all = readCache()
   for (const t of ts) all[t.id] = t
-  localStorage.setItem(CACHE_KEY, JSON.stringify(all))
+  localStorage.setItem(scopedStorageKey(CACHE_BASE), JSON.stringify(all))
 }
 
-function useFresh(load: () => Promise<void>, deps: unknown[], store: TournamentStore) {
-  useEffect(() => {
-    void load()
-    const kick = () => {
-      void load()
-      void requestSync() // bring down live scores from the other phones
-    }
-    const stop = store.watch(kick)
-    const poll = setInterval(kick, LIVE_POLL_MS)
-    return () => {
-      stop()
-      clearInterval(poll)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps)
-}
+const listResourceKey = (groupKey: string, store: TournamentStore) =>
+  `${currentPlayerId()}:tournaments:list:${objectKey(store)}:${groupKey}`
+const itemResourceKey = (id: string, store: TournamentStore) =>
+  `${currentPlayerId()}:tournaments:item:${objectKey(store)}:${id}`
 
-/** Tournaments of these groups (last known when offline); undefined while loading. */
+/** Tournaments of these groups (SWR cached + deduplicated); undefined while loading. */
 export function useTournaments(groupIds: readonly string[] | undefined, store: TournamentStore = tournamentStore): Tournament[] | undefined {
-  const key = groupIds ? groupIds.join() : null
-  const [value, setValue] = useState<{ key: string; list: Tournament[] }>()
-  useFresh(async () => {
-    if (!groupIds || key === null) return
-    const r = await store.list(groupIds)
-    if (r === 'offline') {
+  const normalized = groupIds ? [...groupIds].sort().join(',') : null
+  const key = normalized !== null ? listResourceKey(normalized, store) : null
+  return useSharedResource<Tournament[]>(key, {
+    readInitial: () => {
+      if (!groupIds) return undefined
       const cached = Object.values(readCache()).filter((t) => groupIds.includes(t.groupId))
-      setValue({ key, list: cached.sort((a, b) => b.state.startsAt.localeCompare(a.state.startsAt)) })
-    } else {
-      writeCache(r)
-      setValue({ key, list: r })
-    }
-  }, [key, store], store)
-  return key !== null && value?.key === key ? value.list : undefined
+      return cached.length ? cached.sort((a, b) => b.state.startsAt.localeCompare(a.state.startsAt)) : undefined
+    },
+    onOffline: () => {
+      if (!groupIds) return []
+      return Object.values(readCache())
+        .filter((t) => groupIds.includes(t.groupId))
+        .sort((a, b) => b.state.startsAt.localeCompare(a.state.startsAt))
+    },
+    load: () => (groupIds ? store.list(groupIds) : Promise.resolve([])),
+    onLoaded: (list) => writeCache(list),
+    watch: (kick) => store.watch(kick),
+    pollMs: LIVE_POLL_MS,
+    onKick: () => void requestSync(),
+  })
 }
 
 /** Tournaments of every group I'm in. */
@@ -68,16 +69,37 @@ export function useMyTournaments(): Tournament[] | undefined {
 }
 
 export function useTournament(id: string, store: TournamentStore = tournamentStore): Tournament | null | undefined {
-  const [value, setValue] = useState<{ id: string; t: Tournament | null }>()
-  useFresh(async () => {
-    const r = await store.load(id)
-    if (r === 'offline') setValue({ id, t: readCache()[id] ?? null })
-    else {
-      if (r) writeCache([r])
-      setValue({ id, t: r })
-    }
-  }, [id, store], store)
-  return value?.id === id ? value.t : undefined
+  const key = itemResourceKey(id, store)
+  return useSharedResource<Tournament | null>(key, {
+    readInitial: () => readCache()[id],
+    onOffline: () => readCache()[id] ?? null,
+    load: () => store.load(id),
+    onLoaded: (t) => {
+      if (t) writeCache([t])
+    },
+    watch: (kick) => store.watch(kick),
+    pollMs: LIVE_POLL_MS,
+    onKick: () => void requestSync(),
+  })
+}
+
+export function patchTournamentCaches(next: Tournament, store: TournamentStore = tournamentStore) {
+  writeCache([next])
+  const sid = objectKey(store)
+  const itemPrefix = `${currentPlayerId()}:tournaments:item:${sid}:${next.id}`
+  const listPrefix = `${currentPlayerId()}:tournaments:list:${sid}:`
+  forEachSharedResource(itemPrefix, (res) => res.patch(next))
+  forEachSharedResource(listPrefix, (res) =>
+    res.patch((prev) => {
+      const list = prev as Tournament[] | undefined
+      if (!list) return list
+      const idx = list.findIndex((t) => t.id === next.id)
+      if (idx < 0) return list
+      const copy = [...list]
+      copy[idx] = next
+      return copy
+    }),
+  )
 }
 
 /** Match ids of games played in a tournament (for the 🏆 tag). */

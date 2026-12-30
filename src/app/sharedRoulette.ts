@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '../domain/roulette'
 import { applyAction, type BaseOptions, type RouletteAction } from '../domain/rouletteActions'
+import { scopedStorageKey } from '../lib/resourceCache'
 import { LIVE_POLL_MS } from '../sync/liveMatch'
 import { requestSync } from '../sync/requestSync'
 import { rouletteStore, type RouletteStore, type SharedSession, type SharedState } from './rouletteStore'
@@ -17,7 +18,7 @@ import { rouletteStore, type RouletteStore, type SharedSession, type SharedState
 export const LAST_GROUP_KEY = 'pickle.last-group'
 const PENDING_KEY = 'pickle.roulette.pending'
 /** The last board loaded per group, so a reopen with no signal still shows it. */
-const CACHE_KEY = 'pickle.roulette.cache'
+const CACHE_BASE = 'pickle.roulette.cache'
 /** Give up after this many clashes in one flush (someone else keeps changing it). */
 const MAX_TRIES = 20
 
@@ -37,7 +38,7 @@ function writePending(groupId: string, actions: RouletteAction[]) {
 
 function readCache(): Record<string, SharedSession> {
   try {
-    return JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') as Record<string, SharedSession>
+    return JSON.parse(localStorage.getItem(scopedStorageKey(CACHE_BASE)) ?? '{}') as Record<string, SharedSession>
   } catch {
     return {}
   }
@@ -47,7 +48,7 @@ function writeCache(groupId: string, s: SharedSession | null) {
   const all = readCache()
   if (s) all[groupId] = s
   else delete all[groupId]
-  localStorage.setItem(CACHE_KEY, JSON.stringify(all))
+  localStorage.setItem(scopedStorageKey(CACHE_BASE), JSON.stringify(all))
 }
 
 export const pendingFor = (groupId: string): RouletteAction[] => readPending()[groupId] ?? []
@@ -102,7 +103,11 @@ export interface SharedRoulette {
 }
 
 export function useSharedRoulette(groupId: string | undefined, base: BaseOptions, store: RouletteStore = rouletteStore): SharedRoulette {
-  const [state, setState] = useState<{ for?: string; shared?: SharedSession | null; offline: boolean }>({ offline: false })
+  const [state, setState] = useState<{ for?: string; shared?: SharedSession | null; offline: boolean }>(() => {
+    if (!groupId) return { offline: false }
+    const cached = cachedSession(groupId)
+    return cached ? { for: groupId, shared: cached, offline: false } : { offline: false }
+  })
   const [pending, setPending] = useState<RouletteAction[]>(() => (groupId ? pendingFor(groupId) : []))
   const baseRef = useRef(base)
   baseRef.current = base
@@ -118,18 +123,28 @@ export function useSharedRoulette(groupId: string | undefined, base: BaseOptions
 
   useEffect(() => {
     if (!groupId) return
+    const cached = cachedSession(groupId)
+    if (cached) setState((prev) => (prev.for === groupId ? prev : { for: groupId, shared: cached, offline: false }))
     void refresh()
     const kick = () => {
       void refresh()
       void requestSync() // other phones' courts: bring down their matches and scores
     }
     const stop = store.watch(groupId, kick)
-    const poll = setInterval(kick, LIVE_POLL_MS)
+    const poll = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      kick()
+    }, LIVE_POLL_MS)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') kick()
+    }
     window.addEventListener('online', kick)
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       stop()
       clearInterval(poll)
       window.removeEventListener('online', kick)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [groupId, store, refresh])
 

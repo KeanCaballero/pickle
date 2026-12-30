@@ -71,12 +71,21 @@ function retainKudosRealtime(): () => void {
         })
     }
     refresh()
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null
+    const scheduleRefresh = () => {
+      if (debounceTimer !== null) clearTimeout(debounceTimer)
+      debounceTimer = setTimeout(() => {
+        debounceTimer = null
+        refresh()
+      }, 400)
+    }
     const channel = sb
       .channel(`pickle-kudos:${crypto.randomUUID()}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'player_kudos' }, () => refresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'player_kudos' }, scheduleRefresh)
       .subscribe()
     stopKudosSub = () => {
       live = false
+      if (debounceTimer !== null) clearTimeout(debounceTimer)
       void sb.removeChannel(channel)
     }
   }

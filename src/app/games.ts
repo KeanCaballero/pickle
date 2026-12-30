@@ -6,6 +6,12 @@
  */
 import { useEffect, useState } from 'react'
 import type { Answer, Rsvp } from '../domain/games'
+import {
+  currentPlayerId,
+  objectKey,
+  scopedStorageKey,
+  useSharedResource,
+} from '../lib/resourceCache'
 import { LIVE_POLL_MS } from '../sync/liveMatch'
 import { gameStore, type ActResult, type Game, type GameStore } from './gameStore'
 import { useMyGroups } from './groups'
@@ -106,11 +112,11 @@ export function useWaitingAnswer(gameId: string): { pending: Answer | null; fail
 
 // --- cache + hooks -------------------------------------------------------------
 
-const CACHE_KEY = 'pickle.games.cache'
+const CACHE_BASE = 'pickle.games.cache'
 interface Cached { games: Record<string, Game>; rsvps: Record<string, Rsvp[]> }
 function readCache(): Cached {
   try {
-    const v = JSON.parse(localStorage.getItem(CACHE_KEY) ?? '') as Cached
+    const v = JSON.parse(localStorage.getItem(scopedStorageKey(CACHE_BASE)) ?? '') as Cached
     return { games: v.games ?? {}, rsvps: v.rsvps ?? {} }
   } catch {
     return { games: {}, rsvps: {} }
@@ -120,55 +126,51 @@ function writeCache(games: Game[], rsvps?: Record<string, Rsvp[]>) {
   const c = readCache()
   for (const g of games) c.games[g.id] = g
   Object.assign(c.rsvps, rsvps ?? {})
-  localStorage.setItem(CACHE_KEY, JSON.stringify(c))
+  localStorage.setItem(scopedStorageKey(CACHE_BASE), JSON.stringify(c))
 }
 
-function useFresh(load: () => Promise<void>, deps: unknown[], store: GameStore) {
-  useEffect(() => {
-    void load()
-    const kick = () => void load()
-    const stop = store.watch(kick)
-    const poll = setInterval(kick, LIVE_POLL_MS)
-    return () => {
-      stop()
-      clearInterval(poll)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps)
-}
-
-/** Upcoming games of these groups (last known when offline); undefined while loading. */
+/** Upcoming games of these groups (SWR cached + deduplicated); undefined while loading. */
 export function useGames(groupIds: readonly string[] | undefined, store: GameStore = gameStore): Game[] | undefined {
-  const key = groupIds ? groupIds.join() : null
-  const [value, setValue] = useState<{ key: string; list: Game[] }>()
-  useFresh(async () => {
-    if (!groupIds || key === null) return
-    const r = await store.list(groupIds)
-    if (r === 'offline') {
+  const normalized = groupIds ? [...groupIds].sort().join(',') : null
+  const key = normalized !== null ? `${currentPlayerId()}:games:list:${objectKey(store)}:${normalized}` : null
+  return useSharedResource<Game[]>(key, {
+    readInitial: () => {
+      if (!groupIds) return undefined
       const cached = Object.values(readCache().games).filter((g) => groupIds.includes(g.groupId))
-      setValue({ key, list: cached.sort((a, b) => a.startsAt.localeCompare(b.startsAt)) })
-    } else {
-      writeCache(r)
-      setValue({ key, list: r })
-    }
-  }, [key, store], store)
-  return key !== null && value?.key === key ? value.list : undefined
+      return cached.length ? cached.sort((a, b) => a.startsAt.localeCompare(b.startsAt)) : undefined
+    },
+    onOffline: () => {
+      if (!groupIds) return []
+      return Object.values(readCache().games)
+        .filter((g) => groupIds.includes(g.groupId))
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+    },
+    load: () => (groupIds ? store.list(groupIds) : Promise.resolve([])),
+    onLoaded: (list) => writeCache(list),
+    watch: (kick) => store.watch(kick),
+    pollMs: LIVE_POLL_MS,
+  })
 }
 
 /** One game and its answers; null if it doesn't exist (or isn't yours to see). */
 export function useGame(id: string, store: GameStore = gameStore): { game: Game; rsvps: Rsvp[] } | null | undefined {
-  const [value, setValue] = useState<{ id: string; v: { game: Game; rsvps: Rsvp[] } | null }>()
-  useFresh(async () => {
-    const r = await store.load(id)
-    if (r === 'offline') {
+  const key = `${currentPlayerId()}:games:item:${objectKey(store)}:${id}`
+  return useSharedResource<{ game: Game; rsvps: Rsvp[] } | null>(key, {
+    readInitial: () => {
       const c = readCache()
-      setValue({ id, v: c.games[id] ? { game: c.games[id], rsvps: c.rsvps[id] ?? [] } : null })
-    } else {
+      return c.games[id] ? { game: c.games[id], rsvps: c.rsvps[id] ?? [] } : undefined
+    },
+    onOffline: () => {
+      const c = readCache()
+      return c.games[id] ? { game: c.games[id], rsvps: c.rsvps[id] ?? [] } : null
+    },
+    load: () => store.load(id),
+    onLoaded: (r) => {
       if (r) writeCache([r.game], { [id]: r.rsvps })
-      setValue({ id, v: r })
-    }
-  }, [id, store], store)
-  return value?.id === id ? value.v : undefined
+    },
+    watch: (kick) => store.watch(kick),
+    pollMs: LIVE_POLL_MS,
+  })
 }
 
 /** The soonest upcoming (not cancelled) game in any of my groups. */
