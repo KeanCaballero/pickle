@@ -6,6 +6,18 @@
 export const HERO_LINE =
   'Score your games, track every rating, and settle every rivalry with your pickleball crew. All from your phone, right at the court.'
 
+export const CAPABILITIES = [
+  'Side-out 0-0-2 scoring',
+  'Pickle Roulette courts',
+  'Double elimination brackets',
+  'Courtside voice announcer',
+  '27 studio profile VFX',
+  'Offline-first PWA',
+  'PNG share cards',
+  'Post-game kudos',
+  'Group hall of fame',
+] as const
+
 export const STEPS = [
   { title: 'Select your friends.', body: 'Tick who showed up today. Anyone who arrives late joins the queue for the next court.' },
   { title: 'Build your teams.', body: 'Pick partners yourself, or let Roulette split everyone by rating and skip repeat partners.' },

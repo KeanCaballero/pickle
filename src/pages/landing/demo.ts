@@ -34,4 +34,8 @@ export const DEMO = {
   rivalry: { a: 'Kean', b: 'Mark', matches: 12, winsA: 7, winsB: 5 },
   duo: { a: 'Kean', b: 'Mariel', w: 7, l: 2 },
   spectator: { number: '#027', court: 3, teamA: ['Jay', 'Sam'], teamB: ['Rio', 'Nina'], scoreA: 6, scoreB: 4, scorer: 'Jay' },
+  tournament: { name: 'Sunday Open', format: 'Double elim · 8 teams', courtCall: 'Court 1 · Semifinal', score: '11-8' },
+  announcerCall: '“Eight, five, one. Game point.”',
+  vfx: ['Solar Embers', 'Plasma Arcs', 'Prism Nova'] as const,
+  kudos: ['Clutch dink', 'Brick wall', 'Great partner'] as const,
 }
