@@ -1035,3 +1035,75 @@
   border-radius: 50%;
   box-shadow: var(--pk-ring-mythic);
 }
+
+/* Flagship landing accents (Track 2): pointer spotlight, border beam, and marquee. */
+.pk-spotlight-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    320px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--color-ball) 14%, transparent),
+    transparent 65%
+  );
+  transition: opacity 220ms var(--ease-snap);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pk-spotlight-card:hover::before {
+    opacity: 1;
+  }
+}
+
+@keyframes pk-beam-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.pk-border-beam {
+  overflow: hidden;
+  padding: 1.5px;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.pk-border-beam::before {
+  content: '';
+  position: absolute;
+  inset: -65%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 260deg,
+    var(--color-ball) 315deg,
+    var(--color-pickle) 345deg,
+    transparent 360deg
+  );
+  animation: pk-beam-spin 7s linear infinite;
+}
+
+@keyframes pk-marquee-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+.pk-marquee-track {
+  animation: pk-marquee-scroll 34s linear infinite;
+  will-change: transform;
+}
+.pk-marquee:hover .pk-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-border-beam::before,
+  .pk-marquee-track {
+    animation: none;
+  }
+}
