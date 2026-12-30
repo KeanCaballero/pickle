@@ -18,7 +18,7 @@ function useCompletedVersion() {
         .between(['completed', Dexie.minKey], ['completed', Dexie.maxKey])
     const [count, latest] = await Promise.all([completedRange().count(), completedRange().last()])
     return `${count}:${latest?.finished_at ?? ''}`
-  }, [], '')
+  }, [])
 }
 
 function useCached<T>(load: () => Promise<Cached<T>>, key: string): Cached<T> | undefined {
@@ -30,6 +30,11 @@ function useCached<T>(load: () => Promise<Cached<T>>, key: string): Cached<T> | 
     void overall.readCached<T>(key).then((cached) => {
       if (!cancelled && !freshSettled && cached) setState({ key, value: cached })
     })
+    if (version === undefined) {
+      return () => {
+        cancelled = true
+      }
+    }
     void load().then((value) => {
       freshSettled = true
       if (!cancelled) setState({ key, value })

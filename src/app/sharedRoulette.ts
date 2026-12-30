@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '../domain/roulette'
 import { applyAction, type BaseOptions, type RouletteAction } from '../domain/rouletteActions'
-import { scopedStorageKey } from '../lib/resourceCache'
+import { currentPlayerId, getCacheGeneration, scopedStorageKey } from '../lib/resourceCache'
 import { LIVE_POLL_MS } from '../sync/liveMatch'
 import { requestSync } from '../sync/requestSync'
 import { rouletteStore, type RouletteStore, type SharedSession, type SharedState } from './rouletteStore'
@@ -111,11 +111,16 @@ export function useSharedRoulette(groupId: string | undefined, base: BaseOptions
   const [pending, setPending] = useState<RouletteAction[]>(() => (groupId ? pendingFor(groupId) : []))
   const baseRef = useRef(base)
   baseRef.current = base
+  const activeGroupRef = useRef<string | undefined>(groupId)
+  activeGroupRef.current = groupId
 
   const refresh = useCallback(async () => {
     if (!groupId) return
+    const gen = getCacheGeneration()
+    const owner = currentPlayerId()
     await flushPending(store, groupId, baseRef.current)
     const r = await store.load(groupId)
+    if (gen !== getCacheGeneration() || owner !== currentPlayerId() || activeGroupRef.current !== groupId) return
     setPending(pendingFor(groupId))
     if (r !== 'offline') writeCache(groupId, r)
     setState(r === 'offline' ? { for: groupId, offline: true, shared: cachedSession(groupId) } : { for: groupId, shared: r, offline: false })
@@ -173,11 +178,14 @@ export function useSharedRoulette(groupId: string | undefined, base: BaseOptions
     },
     async handover(playerId) {
       if (!shared || !groupId) return false
+      const gen = getCacheGeneration()
+      const owner = currentPlayerId()
       const prev = shared
       const optimistic: SharedSession = { ...shared, organizerId: playerId }
       writeCache(groupId, optimistic)
       setState({ for: groupId, shared: optimistic, offline: false })
       const ok = await store.handover(shared.id, playerId)
+      if (gen !== getCacheGeneration() || owner !== currentPlayerId() || activeGroupRef.current !== groupId) return ok
       if (!ok) {
         writeCache(groupId, prev)
         setState({ for: groupId, shared: prev, offline: false })
@@ -188,10 +196,13 @@ export function useSharedRoulette(groupId: string | undefined, base: BaseOptions
     },
     async end() {
       if (!shared || !groupId) return false
+      const gen = getCacheGeneration()
+      const owner = currentPlayerId()
       const prev = shared
       writeCache(groupId, null)
       setState({ for: groupId, shared: null, offline: false })
       const ok = await store.end(shared.id)
+      if (gen !== getCacheGeneration() || owner !== currentPlayerId() || activeGroupRef.current !== groupId) return ok
       if (!ok) {
         writeCache(groupId, prev)
         setState({ for: groupId, shared: prev, offline: false })

@@ -10,7 +10,7 @@ import { db } from '../db/schema'
 import type { Game } from '../domain/analytics'
 import type { DetailGame } from '../domain/breakdown'
 import type { TeamId } from '../domain/types'
-import { registerCacheClearer } from '../lib/resourceCache'
+import { getCacheGeneration, registerCacheClearer } from '../lib/resourceCache'
 import { HISTORY_PAGE, overall, type HistoryItem } from '../sync/overall'
 
 export interface PlayerGames {
@@ -37,6 +37,7 @@ export function toGame(item: HistoryItem, playerId: string): Game | null {
 function loadPlayerGames(playerId: string, cacheKey: string): Promise<PlayerGames> {
   const existing = playerGamesInflight.get(cacheKey)
   if (existing) return existing
+  const gen = getCacheGeneration()
   const run = (async () => {
     const first = await overall.fetchPlayerHistory(playerId)
     const items = [...(first.data ?? [])]
@@ -52,7 +53,9 @@ function loadPlayerGames(playerId: string, cacheKey: string): Promise<PlayerGame
     }
     const games = items.flatMap((it) => toGame(it, playerId) ?? [])
     const value: PlayerGames = { items, games, complete }
-    playerGamesCache.set(cacheKey, value)
+    if (gen === getCacheGeneration() && complete && !first.stale) {
+      playerGamesCache.set(cacheKey, value)
+    }
     return value
   })().finally(() => {
     if (playerGamesInflight.get(cacheKey) === run) playerGamesInflight.delete(cacheKey)
@@ -69,9 +72,9 @@ export function usePlayerGames(playerId: string | undefined): PlayerGames | unde
         .between(['completed', Dexie.minKey], ['completed', Dexie.maxKey])
     const [count, latest] = await Promise.all([range().count(), range().last()])
     return `${count}:${latest?.finished_at ?? ''}`
-  }, [], '')
+  }, [])
 
-  const cacheKey = playerId ? `${playerId}:${version}` : ''
+  const cacheKey = playerId && version !== undefined ? `${playerId}:${version}` : ''
   const [state, setState] = useState<{ key: string; value: PlayerGames } | null>(() => {
     const hit = cacheKey ? playerGamesCache.get(cacheKey) : undefined
     return hit ? { key: cacheKey, value: hit } : null

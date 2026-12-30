@@ -9,7 +9,7 @@ import { buildLeague } from '../app/league'
 import { db as defaultDb, type MatchPlayerRow, type MatchRow, type PickleDB } from '../db/schema'
 import { computeRatings, validRoster } from '../domain/rating'
 import type { TeamId } from '../domain/types'
-import { registerCacheClearer } from '../lib/resourceCache'
+import { getCacheGeneration, registerCacheClearer } from '../lib/resourceCache'
 import { supabase } from '../lib/supabase'
 import { summarize } from '../../supabase/functions/_shared/overall.ts'
 
@@ -92,24 +92,27 @@ export function makeOverall(db: PickleDB, remote: Remote | null) {
   async function cached<T>(key: string, load: () => Promise<T>): Promise<Cached<T>> {
     const existing = inflight.get(key) as Promise<Cached<T>> | undefined
     if (existing) return existing
+    const gen = getCacheGeneration()
     const run: Promise<Cached<T>> = (async () => {
       if (!remote) {
         const data = await load()
         const updatedAt = new Date().toISOString()
-        mem.set(key, { data, updatedAt })
+        if (gen === getCacheGeneration()) mem.set(key, { data, updatedAt })
         return { data, updatedAt, stale: false }
       }
       try {
         const data = await load()
         const updatedAt = new Date().toISOString()
-        mem.set(key, { data, updatedAt })
-        await db.meta.put({ key, value: JSON.stringify({ data, updatedAt }) })
+        if (gen === getCacheGeneration()) {
+          mem.set(key, { data, updatedAt })
+          await db.meta.put({ key, value: JSON.stringify({ data, updatedAt }) })
+        }
         return { data, updatedAt, stale: false }
       } catch {
         const saved = await db.meta.get(key)
         if (!saved) return { data: null, updatedAt: null, stale: true }
         const { data, updatedAt } = JSON.parse(saved.value) as { data: T; updatedAt: string }
-        mem.set(key, { data, updatedAt })
+        if (gen === getCacheGeneration()) mem.set(key, { data, updatedAt })
         return { data, updatedAt, stale: true }
       }
     })().finally(() => {

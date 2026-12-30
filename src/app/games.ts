@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import type { Answer, Rsvp } from '../domain/games'
 import {
   currentPlayerId,
+  findSharedResource,
   objectKey,
   registerCacheClearer,
   scopedStorageKey,
@@ -105,8 +106,33 @@ export async function answerGame(id: string, a: Answer, store: GameStore = gameS
   }
   const w = readWaiting()
   delete w.pending[id]
-  if (r.ok) delete w.failed[id]
-  else w.failed[id] = r.error
+  if (r.ok) {
+    delete w.failed[id]
+    const me = signedIn()
+    if (me) {
+      const itemKey = `${me}:games:item:${objectKey(store)}:${id}`
+      const res = findSharedResource<{ game: Game; rsvps: Rsvp[] } | null>(itemKey)
+      if (res) {
+        res.patch((prev) => {
+          if (!prev) return prev
+          const existing = prev.rsvps.find((rv) => rv.playerId === me)
+          const others = prev.rsvps.filter((rv) => rv.playerId !== me)
+          const latestMs = others.reduce((mx, rv) => Math.max(mx, Date.parse(rv.goingSince ?? '') || 0), 0)
+          const goingSince =
+            a === 'going'
+              ? existing?.answer === 'going' && existing.goingSince
+                ? existing.goingSince
+                : new Date(Math.max(Date.now(), latestMs + 1)).toISOString()
+              : null
+          const nextRsvps: Rsvp[] = [...others, { playerId: me, answer: a, goingSince }]
+          writeCache([prev.game], { [id]: nextRsvps })
+          return { game: prev.game, rsvps: nextRsvps }
+        })
+      }
+    }
+  } else {
+    w.failed[id] = r.error
+  }
   writeWaiting(w)
   return r
 }

@@ -10,6 +10,9 @@ export const currentPlayerId = (): string => localStorage.getItem('pickle.sessio
 export const scopedStorageKey = (base: string, playerId = currentPlayerId()): string =>
   `${base}.${playerId || 'anon'}`
 
+let cacheGeneration = 0
+export const getCacheGeneration = (): number => cacheGeneration
+
 const storeIds = new WeakMap<object, number>()
 let nextStoreId = 1
 export function objectKey(obj: object): number {
@@ -48,6 +51,7 @@ class ResourceEntry<T> implements SharedResource<T> {
   private pollTimer: ReturnType<typeof setInterval> | null = null
   private onVisibility: (() => void) | null = null
   private onOnline: (() => void) | null = null
+  private disposed = false
 
   constructor(private opts: ResourceOptions<T>) {
     const initial = opts.readInitial?.()
@@ -78,8 +82,11 @@ class ResourceEntry<T> implements SharedResource<T> {
 
   refresh(): Promise<void> {
     if (this.inflight) return this.inflight
+    const gen = cacheGeneration
+    const owner = currentPlayerId()
     const run = (async () => {
       const r = await this.opts.load()
+      if (this.disposed || gen !== cacheGeneration || owner !== currentPlayerId()) return
       if (r === 'offline') {
         const fallback = this.opts.onOffline?.()
         if (fallback !== undefined) {
@@ -153,6 +160,7 @@ class ResourceEntry<T> implements SharedResource<T> {
   }
 
   dispose() {
+    this.disposed = true
     this.stop()
     this.listeners.clear()
   }
@@ -188,6 +196,7 @@ export function registerCacheClearer(fn: () => void): () => void {
 }
 
 export function clearResourceCaches(): void {
+  cacheGeneration++
   for (const entry of registry.values()) entry.dispose()
   registry.clear()
   for (const fn of clearers) fn()
