@@ -99,29 +99,36 @@ export class SupabaseTransport implements Transport {
   }
 
   async pull(since: string | null): Promise<PullResult> {
-    const players = check(await this.sb.rpc('pull_players', { p_since: since })) as (PlayerRow & { updated_at: string })[]
-    const matches = check(await this.sb.rpc('pull_matches', { p_since: since })) as unknown as (RemoteMatch & { updated_at: string })[]
+    const [playersRes, matchesRes, firstEventsRes, { groups, members }] = await Promise.all([
+      this.sb.rpc('pull_players', { p_since: since }),
+      this.sb.rpc('pull_matches', { p_since: since }),
+      this.sb.rpc('pull_events', { p_since: since, p_from: 0, p_limit: PAGE }),
+      this.myGroups(),
+    ])
+    const players = check(playersRes) as (PlayerRow & { updated_at: string })[]
+    const matches = check(matchesRes) as unknown as (RemoteMatch & { updated_at: string })[]
 
-    const events: (UploadEvent & { inserted_at: string })[] = []
-    for (let from = 0; ; from += PAGE) {
-      const page = check(
-        await this.sb.rpc('pull_events', { p_since: since, p_from: from, p_limit: PAGE }),
-      ) as unknown as (UploadEvent & { inserted_at: string })[]
-      events.push(...page)
-      if (page.length < PAGE) break
+    const firstEvents = check(firstEventsRes) as unknown as (UploadEvent & { inserted_at: string })[]
+    const events: (UploadEvent & { inserted_at: string })[] = [...firstEvents]
+    if (firstEvents.length === PAGE) {
+      for (let from = PAGE; ; from += PAGE) {
+        const page = check(
+          await this.sb.rpc('pull_events', { p_since: since, p_from: from, p_limit: PAGE }),
+        ) as unknown as (UploadEvent & { inserted_at: string })[]
+        events.push(...page)
+        if (page.length < PAGE) break
+      }
     }
 
     const ids = [...new Set([...matches.map((m) => m.id), ...events.map((e) => e.match_id)])]
-    const roster: MatchPlayerRow[] = []
-    for (let i = 0; i < ids.length; i += IN_CHUNK) {
-      roster.push(
-        ...(check(
-          await this.sb.from('match_players').select('match_id,player_id,team,position').in('match_id', ids.slice(i, i + IN_CHUNK)),
-        ) as MatchPlayerRow[]),
-      )
-    }
-
-    const { groups, members } = await this.myGroups()
+    const chunks: string[][] = []
+    for (let i = 0; i < ids.length; i += IN_CHUNK) chunks.push(ids.slice(i, i + IN_CHUNK))
+    const rosterPages = await Promise.all(
+      chunks.map((chunk) =>
+        this.sb.from('match_players').select('match_id,player_id,team,position').in('match_id', chunk),
+      ),
+    )
+    const roster: MatchPlayerRow[] = rosterPages.flatMap((res) => check(res) as MatchPlayerRow[])
 
     return {
       players: players.map((p) => pick(p, ['id', 'display_name', 'avatar', 'created_at'])),
@@ -141,10 +148,12 @@ export class SupabaseTransport implements Transport {
     const mine = check(await this.sb.from('group_members').select('group_id').eq('player_id', uid)) as { group_id: string }[]
     const ids = mine.map((r) => r.group_id)
     if (!ids.length) return { groups: [], members: [] }
-    const groups = check(await this.sb.from('groups').select('id,name,created_by,created_at').in('id', ids)) as GroupRow[]
-    const members = check(
-      await this.sb.from('group_members').select('group_id,player_id,role,joined_at').in('group_id', ids),
-    ) as GroupMemberRow[]
+    const [groupsRes, membersRes] = await Promise.all([
+      this.sb.from('groups').select('id,name,created_by,created_at').in('id', ids),
+      this.sb.from('group_members').select('group_id,player_id,role,joined_at').in('group_id', ids),
+    ])
+    const groups = check(groupsRes) as GroupRow[]
+    const members = check(membersRes) as GroupMemberRow[]
     return { groups, members }
   }
 }

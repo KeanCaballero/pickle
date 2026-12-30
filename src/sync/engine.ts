@@ -143,28 +143,47 @@ export async function pull(db: PickleDB, transport: Transport): Promise<void> {
     await db.match_players.bulkPut(r.roster)
 
     const touched = new Set<string>()
-    for (const m of r.matches) {
-      const local = await db.matches.get(m.id)
-      if (local && local.sync_status !== 'synced') {
-        // Our summary is newer, but the server owns everything else — e.g. a
-        // take-over changes scorer_id, and this device must stop scoring.
-        const { status: _st, score_a: _a, score_b: _b, winner: _w, notes: _n, finished_at: _f, ...owned } = m
-        await db.matches.update(m.id, owned)
-      } else {
-        await db.matches.put({ ...m, sync_status: 'synced' })
-        touched.add(m.id)
+    if (r.matches.length) {
+      const existingMatches = await db.matches.bulkGet(r.matches.map((m) => m.id))
+      const toPut: MatchRow[] = []
+      const toUpdate: { key: string; changes: Partial<MatchRow> }[] = []
+      for (let i = 0; i < r.matches.length; i++) {
+        const m = r.matches[i]!
+        const local = existingMatches[i]
+        if (local && local.sync_status !== 'synced') {
+          // Our summary is newer, but the server owns everything else — e.g. a
+          // take-over changes scorer_id, and this device must stop scoring.
+          const { status: _st, score_a: _a, score_b: _b, winner: _w, notes: _n, finished_at: _f, ...owned } = m
+          toUpdate.push({ key: m.id, changes: owned })
+        } else {
+          toPut.push({ ...m, sync_status: 'synced' })
+          touched.add(m.id)
+        }
       }
+      if (toPut.length) await db.matches.bulkPut(toPut)
+      if (toUpdate.length) await db.matches.bulkUpdate(toUpdate)
     }
-    for (const ev of r.events) {
-      const local = await db.match_events.get(ev.event_id)
-      if (local?.sync_status === 'synced') continue
-      // Same event_id = same event; a pending local copy is now confirmed.
-      await db.match_events.put({ ...ev, sync_status: 'synced' } as MatchEvent)
-      touched.add(ev.match_id)
+
+    if (r.events.length) {
+      const existingEvents = await db.match_events.bulkGet(r.events.map((ev) => ev.event_id))
+      const toPutEvents: MatchEvent[] = []
+      for (let i = 0; i < r.events.length; i++) {
+        const ev = r.events[i]!
+        if (existingEvents[i]?.sync_status === 'synced') continue
+        // Same event_id = same event; a pending local copy is now confirmed.
+        toPutEvents.push({ ...ev, sync_status: 'synced' } as MatchEvent)
+        touched.add(ev.match_id)
+      }
+      if (toPutEvents.length) await db.match_events.bulkPut(toPutEvents)
     }
-    for (const id of touched) {
-      const m = await db.matches.get(id)
-      if (m && m.sync_status === 'synced') await refreshSummary(db, id)
+
+    if (touched.size) {
+      const touchedIds = [...touched]
+      const touchedRows = await db.matches.bulkGet(touchedIds)
+      for (let i = 0; i < touchedIds.length; i++) {
+        const m = touchedRows[i]
+        if (m && m.sync_status === 'synced') await refreshSummary(db, m.id)
+      }
     }
 
     if (r.cursor && (cursor === null || r.cursor > cursor)) await db.meta.put({ key: CURSOR_KEY, value: r.cursor })
