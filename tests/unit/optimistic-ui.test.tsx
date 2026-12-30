@@ -16,8 +16,8 @@ function makeTournament(id = 't1'): Tournament {
     status: 'upcoming',
     state: {
       name: 'Original Cup',
-      format: 'doubles',
-      kind: 'round_robin',
+      format: 'round_robin',
+      matchFormat: 'doubles',
       targetPoints: 11,
       winBy: 2,
       courts: 2,
@@ -27,7 +27,7 @@ function makeTournament(id = 't1'): Tournament {
       fixtures: [],
       called: {},
       results: {},
-    },
+    } as unknown as Tournament['state'],
     version: 1,
     updatedAt: '2026-12-30T10:00:00.000Z',
     championPlayers: [],
@@ -49,16 +49,16 @@ describe('Task 6: Optimistic UI with rollback', () => {
 
   it('answerGame applies online optimistic RSVP without triggering pendingAnswer, and rolls back on refusal', async () => {
     let resolveAnswer!: (r: ActResult) => void
-    const store: GameStore = {
+    const store = {
       list: vi.fn(async () => []),
       load: vi.fn(async () => null),
       myAnswers: vi.fn(async () => ({})),
-      create: vi.fn(),
+      post: vi.fn(),
       edit: vi.fn(),
       cancel: vi.fn(),
       answer: vi.fn(() => new Promise<ActResult>((r) => { resolveAnswer = r })),
       watch: vi.fn(() => () => {}),
-    }
+    } as unknown as GameStore
 
     const { result } = renderHook(() => useWaitingAnswer('game-1'))
     expect(result.current.optimistic).toBeNull()
@@ -90,6 +90,8 @@ describe('Task 6: Optimistic UI with rollback', () => {
       load: vi.fn(async () => initial),
       create: vi.fn(),
       save: vi.fn(() => new Promise<'ok' | 'conflict' | 'offline' | 'denied'>((r) => { resolveSave = r })),
+      join: vi.fn(),
+      leave: vi.fn(),
       handover: vi.fn(),
       watch: vi.fn(() => () => {}),
     }
@@ -128,10 +130,10 @@ describe('Task 6: Optimistic UI with rollback', () => {
       session: {
         format: 'doubles',
         courts: [],
-        waiting: ['p1', 'p2', 'p3', 'p4'],
+        queue: ['p1', 'p2', 'p3', 'p4'],
         resting: [],
         played: {},
-      },
+      } as unknown as SharedSession['session'],
     }
     let resolveEnd!: (ok: boolean) => void
     const store: RouletteStore = {
@@ -144,7 +146,7 @@ describe('Task 6: Optimistic UI with rollback', () => {
     }
 
     const { result } = renderHook(() =>
-      useSharedRoulette('g1', { mode: 'random', ratingOf: () => 1000, rand: () => 0.5 }, store),
+      useSharedRoulette('g1', { rating: () => 1000, recentPartners: new Set() }, store),
     )
     await waitFor(() => expect(result.current.view).not.toBeNull())
 

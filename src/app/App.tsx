@@ -5,9 +5,9 @@ import { AlertBanner } from '../components/AlertBanner'
 import { DemoBanner } from '../components/DemoBanner'
 import { LoadError } from '../components/LoadError'
 import { PwaUpdate } from '../components/UpdateBar'
-import { LandingPage } from '../pages/LandingPage'
 
-// The landing page loads on its own; the app (session, sync, pages) is a separate chunk.
+// The landing page and the app shell each load in their own chunks.
+const LandingPage = lazy(() => import('../pages/LandingPage').then((m) => ({ default: m.LandingPage })))
 const AppShell = lazy(() => import('./AppShell'))
 
 export function AppRoutes() {

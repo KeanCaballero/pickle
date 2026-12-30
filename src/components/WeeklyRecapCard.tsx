@@ -5,7 +5,7 @@ import type { PlayerRow } from '../db/schema'
 import { buildPlayerProfileCard, type ShareCardPayload } from '../domain/shareCard'
 import { buildWeeklyRecap, type WeeklyMatchInput } from '../domain/weeklyRecap'
 import { Button } from '../ui'
-import { ShareCardSheet } from './ShareCardSheet'
+import { LazyShareCardSheet } from './lazySheets'
 import { Sheet } from './Sheet'
 
 /**
@@ -161,7 +161,7 @@ export function WeeklyRecapCard({
         )}
       </Sheet>
 
-      <ShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
+      <LazyShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
     </section>
   )
 }

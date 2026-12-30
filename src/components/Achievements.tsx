@@ -9,7 +9,7 @@ import type { TeamId } from '../domain/types'
 import type { HistoryItem } from '../sync/overall'
 import { Button, IconButton, Segmented } from '../ui'
 import { BadgeEmblem } from './BadgeEmblem'
-import { ShareCardSheet } from './ShareCardSheet'
+import { LazyShareCardSheet } from './lazySheets'
 import { Sheet } from './Sheet'
 
 const TILES = 4
@@ -195,7 +195,7 @@ export function Achievements({ playerId, playerName }: { playerId: string; playe
           })}
         </ul>
       </Sheet>
-      <ShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
+      <LazyShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
     </section>
   )
 }

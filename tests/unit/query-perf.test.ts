@@ -1,5 +1,4 @@
 import { renderHook, waitFor } from '@testing-library/react'
-import Dexie from 'dexie'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildLeague, useGroupLeague } from '../../src/app/league'
 import { db, type GroupMemberRow, type GroupRow, type MatchPlayerRow, type MatchRow, type PlayerRow } from '../../src/db/schema'

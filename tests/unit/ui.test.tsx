@@ -27,15 +27,16 @@ const at = (path: string) =>
   )
 
 describe('landing', () => {
-  it('renders the hero headline and demo banner', () => {
+  it('renders the hero headline and demo banner', async () => {
     at('/')
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/score every rally\.\s*track every rank\./i)
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/score every rally\.\s*track every rank\./i)
     expect(screen.getByRole('note')).toHaveTextContent(/demo mode/i)
   })
 
   it('Open PICKLE goes to /profiles', { timeout: 35_000 }, async () => {
     at('/')
-    await userEvent.click(screen.getAllByRole('link', { name: /open pickle/i })[0]!)
+    const links = await screen.findAllByRole('link', { name: /open pickle/i })
+    await userEvent.click(links[0]!)
     expect(await screen.findByRole('heading', { name: /who's playing/i }, { timeout: 25_000 })).toBeInTheDocument()
   })
 })

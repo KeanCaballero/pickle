@@ -14,8 +14,8 @@ function makeTournament(id: string, groupId = 'g1', name = 'Friday Cup'): Tourna
     status: 'upcoming',
     state: {
       name,
-      format: 'doubles',
-      kind: 'round_robin',
+      format: 'round_robin',
+      matchFormat: 'doubles',
       targetPoints: 11,
       winBy: 2,
       courts: 2,
@@ -25,7 +25,7 @@ function makeTournament(id: string, groupId = 'g1', name = 'Friday Cup'): Tourna
       fixtures: [],
       called: {},
       results: {},
-    },
+    } as unknown as Tournament['state'],
     version: 1,
     updatedAt: '2026-12-30T10:00:00.000Z',
     championPlayers: [],
@@ -56,6 +56,8 @@ describe('Task 5: Shared SWR resource cache, deduplication & isolation', () => {
       load: vi.fn(async () => sample[0]!),
       create: vi.fn(),
       save: vi.fn(),
+      join: vi.fn(),
+      leave: vi.fn(),
       handover: vi.fn(),
       watch: vi.fn(() => () => {}),
     }
@@ -83,6 +85,8 @@ describe('Task 5: Shared SWR resource cache, deduplication & isolation', () => {
       load: vi.fn(),
       create: vi.fn(),
       save: vi.fn(),
+      join: vi.fn(),
+      leave: vi.fn(),
       handover: vi.fn(),
       watch: vi.fn(() => () => {}),
     }
@@ -110,6 +114,8 @@ describe('Task 5: Shared SWR resource cache, deduplication & isolation', () => {
       load: vi.fn(),
       create: vi.fn(),
       save: vi.fn(),
+      join: vi.fn(),
+      leave: vi.fn(),
       handover: vi.fn(),
       watch: vi.fn(() => () => {}),
     }

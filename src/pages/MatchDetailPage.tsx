@@ -8,9 +8,8 @@ import { useGroupLeague } from '../app/league'
 import { useSession } from '../app/session'
 import { useOrganizesSession } from '../app/sharedRoulette'
 import { Avatar } from '../components/Avatar'
-import { KudosSheet } from '../components/KudosSheet'
+import { LazyKudosSheet, LazyShareCardSheet } from '../components/lazySheets'
 import { MatchReplayCard } from '../components/MatchReplayCard'
-import { ShareCardSheet } from '../components/ShareCardSheet'
 import { Sheet } from '../components/Sheet'
 import { sideNames } from '../components/GameOverCard'
 import { eligibleKudosRecipients } from '../domain/kudos'
@@ -191,9 +190,9 @@ export function MatchDetailPage() {
         {!isDemoMode && pending > 0 && ` · ${pending} waiting to sync`}
         {rejected > 0 && ` · ${rejected} rejected`}
       </p>
-      <ShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
+      <LazyShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
       {!live && playerId && (
-        <KudosSheet
+        <LazyKudosSheet
           open={kudosOpen}
           onClose={() => setKudosOpen(false)}
           matchId={id}

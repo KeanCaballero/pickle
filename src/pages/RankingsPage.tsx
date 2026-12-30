@@ -8,7 +8,7 @@ import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
 import { ParticleOverlay } from '../components/ParticleOverlay'
 import { PlayerOverview } from '../components/PlayerOverview'
-import { ShareCardSheet } from '../components/ShareCardSheet'
+import { LazyShareCardSheet } from '../components/lazySheets'
 import type { BadgeRarity } from '../domain/achievements'
 import { defaultRankBannerFx, type ParticleFxId } from '../domain/particleFx'
 import { useWide } from '../lib/useWide'
@@ -232,7 +232,7 @@ function ChampionCard({ season, groupName, auraTier }: { season: { id: string; c
       ) : (
         <p className="mt-1 text-[0.9375rem]">No champion: no one played {CHAMPION_MIN_MATCHES} matches.</p>
       )}
-      <ShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
+      <LazyShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
     </section>
   )
 }

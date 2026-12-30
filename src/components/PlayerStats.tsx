@@ -12,9 +12,8 @@ import { rivalrySummary, type RivalryMatch } from '../domain/rivalry'
 import { buildHeadToHeadCard, type ShareCardPayload } from '../domain/shareCard'
 import type { MatchFormat, TeamId } from '../domain/types'
 import { Segmented } from '../ui'
-import { LineChart } from './LineChart'
+import { LazyLineChart, LazyShareCardSheet } from './lazySheets'
 import { RivalryPanel } from './RivalryPanel'
-import { ShareCardSheet } from './ShareCardSheet'
 
 type FormatFilter = 'all' | MatchFormat
 const pct = (r: number | null) => (r === null ? '—' : `${Math.round(r * 100)}%`)
@@ -154,7 +153,7 @@ export function PlayerStats({ playerId, name }: { playerId: string; name: string
             <p className="rounded-2xl bg-surface px-4 py-3 text-sm">{format === 'all' ? 'No games in this group yet.' : `No ${format} games yet.`}</p>
           ) : (
             <>
-              <LineChart
+              <LazyLineChart
                 title={ratingLabel}
                 label={`${ratingLabel === 'PickleRank' ? 'Rating' : ratingLabel} after each game${otherId && otherGames.length ? `: ${name} and ${otherName}` : ''}`}
                 series={[
@@ -162,7 +161,7 @@ export function PlayerStats({ playerId, name }: { playerId: string; name: string
                   ...(otherId && otherGames.length ? [{ name: otherName, values: line(other!.games, otherGames, otherId), className: 'stroke-live' }] : []),
                 ]}
               />
-              <LineChart
+              <LazyLineChart
                 title="Win rate, last 10 games"
                 label="Win rate over the last 10 games"
                 series={[{ name: 'Win rate (last 10)', values: rollingWinRate(games), className: 'stroke-win' }]}
@@ -183,7 +182,7 @@ export function PlayerStats({ playerId, name }: { playerId: string; name: string
 
         </div>
       )}
-      <ShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
+      <LazyShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
     </section>
   )
 }

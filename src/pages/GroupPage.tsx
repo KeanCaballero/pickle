@@ -14,7 +14,7 @@ import { useSession } from '../app/session'
 import { Avatar } from '../components/Avatar'
 import { MatchCard } from '../components/MatchCard'
 import { MonthlyChallengesCard } from '../components/MonthlyChallengesCard'
-import { ShareCardSheet } from '../components/ShareCardSheet'
+import { LazyShareCardSheet } from '../components/lazySheets'
 import { Sheet } from '../components/Sheet'
 import { GroupTournaments } from '../components/TournamentBits'
 import { db } from '../db/schema'
@@ -209,7 +209,7 @@ function BestDuos({ duos, nameOf, groupName }: { duos: ReturnType<typeof bestDuo
           })}
         </ol>
       )}
-      <ShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
+      <LazyShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
     </section>
   )
 }

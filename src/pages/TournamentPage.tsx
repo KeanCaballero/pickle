@@ -7,7 +7,7 @@ import { useSession } from '../app/session'
 import { tournamentStore, type Tournament, type TournamentStore } from '../app/tournamentStore'
 import { formatStart, settingsLine, teamLabel } from '../app/tournamentText'
 import { organizerSave, useTournament, useTournamentMatches } from '../app/tournaments'
-import { AnnouncerSheet } from '../components/AnnouncerSheet'
+import { LazyAnnouncerSheet } from '../components/lazySheets'
 import { Sheet } from '../components/Sheet'
 import { TournamentBracket, TournamentStandings } from '../components/TournamentBoard'
 import { announceTournamentChampion, announceTournamentMatch } from '../domain/announcer'
@@ -108,7 +108,7 @@ function TournamentView({ t, store }: { t: Tournament; store: TournamentStore })
           </div>
         }
       />
-      <AnnouncerSheet open={announcerOpen} onClose={() => setAnnouncerOpen(false)} />
+      <LazyAnnouncerSheet open={announcerOpen} onClose={() => setAnnouncerOpen(false)} />
       {linkStatus && <p key={linkStatus} role="status" className="pk-text-swap mb-2 text-xs font-semibold text-accent">{linkStatus}</p>}
       <p className="text-sm font-semibold text-muted">{settingsLine(s)}</p>
       <p className="mt-1 text-sm text-muted">Run by {nameOf(t.organizerId)}{isOrganizer ? ' (you)' : ''}</p>

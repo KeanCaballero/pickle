@@ -170,7 +170,9 @@ export function useGame(id: string, store: GameStore = gameStore): { game: Game;
   return useSharedResource<{ game: Game; rsvps: Rsvp[] } | null>(key, {
     readInitial: () => {
       const c = readCache()
-      return c.games[id] ? { game: c.games[id], rsvps: c.rsvps[id] ?? [] } : undefined
+      return c.games[id] && Object.prototype.hasOwnProperty.call(c.rsvps, id)
+        ? { game: c.games[id], rsvps: c.rsvps[id]! }
+        : undefined
     },
     onOffline: () => {
       const c = readCache()

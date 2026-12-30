@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { matchNo, useMatch, usePlayersById } from '../app/hooks'
 import { useSession } from '../app/session'
-import { AnnouncerSheet } from '../components/AnnouncerSheet'
+import { LazyAnnouncerSheet } from '../components/lazySheets'
 import { GameOverCard, sideNames } from '../components/GameOverCard'
 import { Sheet } from '../components/Sheet'
 import { SyncIndicator } from '../ui/SyncIndicator'
@@ -184,7 +184,7 @@ export function ScorePage() {
 
       <CorrectSheet open={sheet === 'correct'} state={state} name={name} side={(t) => sideNames(state.teams[t], players)} onClose={() => setSheet(null)} onSave={(d) => send({ type: 'SCORE_CORRECTED', data: d })} />
       <NoteSheet open={sheet === 'note'} onClose={() => setSheet(null)} onSave={(text) => send({ type: 'NOTE_ADDED', data: { text } })} />
-      <AnnouncerSheet open={sheet === 'announcer'} onClose={() => setSheet(null)} />
+      <LazyAnnouncerSheet open={sheet === 'announcer'} onClose={() => setSheet(null)} />
     </div>
   )
 }

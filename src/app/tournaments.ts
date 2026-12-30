@@ -90,7 +90,7 @@ export function patchTournamentCaches(next: Tournament, store: TournamentStore =
   const listPrefix = `${currentPlayerId()}:tournaments:list:${sid}:`
   forEachSharedResource(itemPrefix, (res) => res.patch(next))
   forEachSharedResource(listPrefix, (res) =>
-    res.patch((prev) => {
+    res.patch((prev: unknown) => {
       const list = prev as Tournament[] | undefined
       if (!list) return list
       const idx = list.findIndex((t) => t.id === next.id)

@@ -22,12 +22,11 @@ import { HISTORY_PAGE, overall, type HistoryItem } from '../sync/overall'
 import { Avatar, Button, Card, FormStrip, List, ListRow } from '../ui'
 import { Achievements, toAchievementMatch } from './Achievements'
 import { HistoryRow } from './HistoryRow'
-import { ParticleFxSheet } from './ParticleFxSheet'
+import { LazyParticleFxSheet, LazyShareCardSheet } from './lazySheets'
 import { ParticleOverlay, type FxBurst } from './ParticleOverlay'
 import { PlayerStats } from './PlayerStats'
 import { ProfileKudos } from './ProfileKudos'
 import { RivalryPanel } from './RivalryPanel'
-import { ShareCardSheet } from './ShareCardSheet'
 import { ChampionBadge, useTitles } from './TournamentBits'
 
 type Who = { display_name: string; avatar: string }
@@ -375,8 +374,8 @@ export function PlayerOverview({
           </section>
         </div>
       </div>
-      <ShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
-      <ParticleFxSheet
+      <LazyShareCardSheet card={shareCard} onClose={() => setShareCard(null)} />
+      <LazyParticleFxSheet
         open={fxOpen}
         onClose={() => setFxOpen(false)}
         aura={aura}

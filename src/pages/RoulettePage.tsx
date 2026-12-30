@@ -8,7 +8,7 @@ import { useGroupLeague } from '../app/league'
 import type { SharedState } from '../app/rouletteStore'
 import { LAST_GROUP_KEY, useSharedRoulette, type SharedRoulette } from '../app/sharedRoulette'
 import { useSession } from '../app/session'
-import { AnnouncerSheet } from '../components/AnnouncerSheet'
+import { LazyAnnouncerSheet } from '../components/lazySheets'
 import { Avatar } from '../components/Avatar'
 import { Sheet } from '../components/Sheet'
 import { startMatch } from '../db/repo'
@@ -367,7 +367,7 @@ function Board({ groupId, r }: { groupId: string; r: SharedRoulette }) {
           </button>
         </div>
       </div>
-      <AnnouncerSheet open={announcerOpen} onClose={() => setAnnouncerOpen(false)} />
+      <LazyAnnouncerSheet open={announcerOpen} onClose={() => setAnnouncerOpen(false)} />
 
       <div className="pk-stage-item mt-4 flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2" aria-live="polite">
         <p key={`${myCourt}-${myPlace}`} className="pk-text-swap font-bold">

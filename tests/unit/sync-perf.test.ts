@@ -45,7 +45,8 @@ describe('Task 3: Sync pull batching & parallel RPCs', () => {
     await testDb.open()
 
     const localPending: MatchRow = {
-      ...remoteMatch('m-pending', { number: null, scorer_id: 'p1', score_a: 9, score_b: 6 }),
+      ...remoteMatch('m-pending', { scorer_id: 'p1', score_a: 9, score_b: 6 }),
+      number: null,
       sync_status: 'pending',
     }
     await testDb.matches.put(localPending)
